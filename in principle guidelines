@@ -1,651 +1,546 @@
-deployment.yml : 
+apiVersion: v1
+kind: ConfigMap
+metadata:
+name: config-ldap
+namespace: backend
+data:
+Corrected from UAT (dc=UATAD,dc=SBI / UATAD.SBI) to Prod CORP.AD.SBI
+LDAP_BASE: "DC=CORP,DC=AD,DC=SBI"
+LDAP_DOMAIN: "CORP.AD.SBI"
+LDAP_USERNAME: "fincorecbops@CORP.AD.SBI"
+LDAP_TRUSTSTORE_PATH: "file:/etc/fincore/secrets/ad-truststore.jks"
+List-separated failover URLs (Primary GBL 1-4 -> DR RBL 1-4)
+Compatible with both current LdapConfig (split("\s+")) and updated LdapConfig (split("[,\s]+"))
+LDAP_URL: "ldaps://corpdcmdgbl1.corp.ad.sbi:636 ldaps://corpdcmdgbl2.corp.ad.sbi:636 ldaps://corpdcmdgbl3.corp.ad.sbi:636 ldaps://corpdcmdgbl4.corp.ad.sbi:636 ldaps://corpdcmdrbl1.corp.ad.sbi:636 ldaps://corpdcmdrbl2.corp.ad.sbi:636 ldaps://corpdcmdrbl3.corp.ad.sbi:636 ldaps://corpdcmdrbl4.corp.ad.sbi:636"
 
 
-[root@fcprodkubjump Microservices]# cat prod-login-deployment.yaml
-# =====================================================
-# Service Account
-# =====================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=====================================================
+Service Account
+=====================================================
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: login-sa
-  namespace: backend
+name: login-sa
+namespace: backend
 automountServiceAccountToken: false
-
----
-# =====================================================
-# Pod Disruption Budget
-# =====================================================
+=====================================================
+Pod Disruption Budget
+=====================================================
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: login-pdb
-  namespace: backend
+name: login-pdb
+namespace: backend
 spec:
-  minAvailable: 1
-  selector:
-    matchLabels:
-      app: login-backend
-
----
-# =====================================================
-# Deployment
-# =====================================================
+minAvailable: 1
+selector:
+matchLabels:
+app: login-backend
+=====================================================
+Deployment
+=====================================================
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: login-deployment
-  namespace: backend
-
+name: login-deployment
+namespace: backend
 spec:
-  replicas: 1
-  revisionHistoryLimit: 5
-
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
-
-  selector:
-    matchLabels:
-      app: login-backend
-
-  template:
-    metadata:
-      labels:
-        app: login-backend
-
-    spec:
-      serviceAccountName: login-sa
-      terminationGracePeriodSeconds: 30
-      enableServiceLinks: false
-
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        fsGroup: 10001
-            # =================================================
-      # Deterministic Pod DNS (Zero-Latency Resolution)
-      # WARNING: Do NOT add generic "corp.ad.sbi" here.
-      # =================================================
-      hostAliases:
-        # --- PRIMARY (GBL) ---
-        - ip: "10.176.53.145"
-          hostnames:
-            - "corpdcmdgbl01.corp.ad.sbi"
-        - ip: "10.176.54.30"
-          hostnames:
-            - "corpdcmdgbl02.corp.ad.sbi"
-        - ip: "10.176.54.31"
-          hostnames:
-            - "corpdcmdgbl03.corp.ad.sbi"
-        - ip: "10.176.54.32"
-          hostnames:
-            - "corpdcmdgbl04.corp.ad.sbi"
-        # --- SECONDARY / DR (RBL) ---
-        - ip: "10.189.37.135"
-          hostnames:
-            - "corpdcmdrbl01.corp.ad.sbi"
-        - ip: "10.189.37.136"
-          hostnames:
-            - "corpdcmdrbl02.corp.ad.sbi"
-        - ip: "10.189.37.137"
-          hostnames:
-            - "corpdcmdrbl03.corp.ad.sbi"
-        - ip: "10.189.37.138"
-          hostnames:
-            - "corpdcmdrbl04.corp.ad.sbi"
-
-      # =================================================
-      # Volumes
-      # =================================================
-      volumes:
-        - name: truststore-volume
-          secret:
-            secretName: ldap-truststore-file
-            items:
-              - key: ad-truststore.jks
-                path: ad-truststore.jks
-
-        - name: logs-volume
-          emptyDir: {}
-
-      containers:
-        - name: login-backend-container
-          image: a2p05vksharbor.corp.ad.sbi/cbops/login-service:PR-09
-          imagePullPolicy: Always
-
-          ports:
-            - containerPort: 8085
-
-          # =================================================
-          # Volume Mounts
-          # =================================================
-          volumeMounts:
-            - name: truststore-volume
-              mountPath: /etc/fincore/secrets
-              readOnly: true
-            - name: logs-volume
-              mountPath: /logs
-
-          envFrom:
-            - configMapRef:
-                name: config-redis
-            - configMapRef:
-                name: config-oracle
-            - configMapRef:
-                name: config-ldap
-            - configMapRef:
-                name: config-kafka
-            - secretRef:
-                name: secret-oracle
-            - secretRef:
-                name: ldap-secret
-            - secretRef:
-                name: kafka-aes-secret
-            - secretRef:
-                name: rsa-private-secret
-            - secretRef:
-                name: rsa-public-secret
-            - secretRef:
-                name: jwt-secret
-            - secretRef:
-                name: blocked-login-ip
-
-          env:
-            - name: SPRING_PROFILES_ACTIVE
-              value: "prod"
-            - name: JAVA_TOOL_OPTIONS
-              value: "-Djava.net.preferIPv4Stack=true -Djavax.net.debug=ssl:handshake"
-
-          # =================================================
-          # Resources
-          # =================================================
-          resources:
-            requests:
-              cpu: "250m"
-              memory: "512Mi"
-            limits:
-              cpu: "500m"
-              memory: "1Gi"
-
-          # =================================================
-          # Probes
-          # =================================================
-          readinessProbe:
-            tcpSocket:
-              port: 8085
-            initialDelaySeconds: 30
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 5
-
-          livenessProbe:
-            tcpSocket:
-              port: 8085
-            initialDelaySeconds: 90
-            periodSeconds: 15
-            timeoutSeconds: 5
-            failureThreshold: 5
-
-          startupProbe:
-            tcpSocket:
-              port: 8085
-            failureThreshold: 60
-            periodSeconds: 10
-
-          lifecycle:
-            preStop:
-              exec:
-                command: ["/bin/sh", "-c", "sleep 10"]
-
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
-            capabilities:
-              drop:
-                - ALL
-
----
-# =====================================================
-# Horizontal Pod Autoscaler
-# =====================================================
+replicas: 1
+revisionHistoryLimit: 5
+strategy:
+type: RollingUpdate
+rollingUpdate:
+maxUnavailable: 0
+maxSurge: 1
+selector:
+matchLabels:
+app: login-backend
+template:
+metadata:
+labels:
+app: login-backend
+spec:
+serviceAccountName: login-sa
+terminationGracePeriodSeconds: 30
+enableServiceLinks: false
+securityContext:
+runAsNonRoot: true
+runAsUser: 10001
+fsGroup: 10001
+# =================================================
+# Deterministic Pod DNS (Zero-Latency Resolution)
+# Updated to New CORP.AD.SBI AD Servers (1..4)
+# WARNING: Do NOT add generic "corp.ad.sbi" here.
+# =================================================
+hostAliases:
+# --- PRIMARY (Meghdoot-GBL) ---
+- ip: "10.177.228.50"
+hostnames:
+- "corpdcmdgbl1.corp.ad.sbi"
+- ip: "10.177.228.51"
+hostnames:
+- "corpdcmdgbl2.corp.ad.sbi"
+- ip: "10.177.228.52"
+hostnames:
+- "corpdcmdgbl3.corp.ad.sbi"
+- ip: "10.177.228.53"
+hostnames:
+- "corpdcmdgbl4.corp.ad.sbi"
+# --- SECONDARY / DR (Meghdoot-RBL) ---
+- ip: "10.190.192.36"
+hostnames:
+- "corpdcmdrbl1.corp.ad.sbi"
+- ip: "10.190.192.37"
+hostnames:
+- "corpdcmdrbl2.corp.ad.sbi"
+- ip: "10.190.192.38"
+hostnames:
+- "corpdcmdrbl3.corp.ad.sbi"
+- ip: "10.190.192.39"
+hostnames:
+- "corpdcmdrbl4.corp.ad.sbi"
+# =================================================
+# Volumes
+# =================================================
+volumes:
+- name: truststore-volume
+secret:
+secretName: ldap-truststore-file
+items:
+- key: ad-truststore.jks
+path: ad-truststore.jks
+- name: logs-volume
+emptyDir: {}
+containers:
+- name: login-backend-container
+image: a2p05vksharbor.corp.ad.sbi/cbops/login-service:PR-09
+imagePullPolicy: Always
+ports:
+- containerPort: 8085
+# =================================================
+# Volume Mounts
+# =================================================
+volumeMounts:
+- name: truststore-volume
+mountPath: /etc/fincore/secrets
+readOnly: true
+- name: logs-volume
+mountPath: /logs
+envFrom:
+- configMapRef:
+name: config-redis
+- configMapRef:
+name: config-oracle
+- configMapRef:
+name: config-ldap
+- configMapRef:
+name: config-kafka
+- secretRef:
+name: secret-oracle
+- secretRef:
+name: ldap-secret
+- secretRef:
+name: kafka-aes-secret
+- secretRef:
+name: rsa-private-secret
+- secretRef:
+name: rsa-public-secret
+- secretRef:
+name: jwt-secret
+- secretRef:
+name: blocked-login-ip
+env:
+- name: SPRING_PROFILES_ACTIVE
+value: "prod"
+# Removed -Djavax.net.debug=ssl:handshake for Production stability & log hygiene.
+# Enabled JNDI SSL pool eviction (5 min idle timeout) for clean AD failover.
+- name: JAVA_TOOL_OPTIONS
+value: "-Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=plain\ ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000"
+# =================================================
+# Resources
+# =================================================
+resources:
+requests:
+cpu: "250m"
+memory: "512Mi"
+limits:
+cpu: "500m"
+memory: "1Gi"
+# =================================================
+# Probes
+# =================================================
+readinessProbe:
+tcpSocket:
+port: 8085
+initialDelaySeconds: 30
+periodSeconds: 10
+timeoutSeconds: 5
+failureThreshold: 5
+livenessProbe:
+tcpSocket:
+port: 8085
+initialDelaySeconds: 90
+periodSeconds: 15
+timeoutSeconds: 5
+failureThreshold: 5
+startupProbe:
+tcpSocket:
+port: 8085
+failureThreshold: 60
+periodSeconds: 10
+lifecycle:
+preStop:
+exec:
+command: ["/bin/sh", "-c", "sleep 10"]
+securityContext:
+allowPrivilegeEscalation: false
+readOnlyRootFilesystem: false
+capabilities:
+drop:
+- ALL
+=====================================================
+Horizontal Pod Autoscaler
+=====================================================
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: login-hpa
-  namespace: backend
-
+name: login-hpa
+namespace: backend
 spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: login-deployment
-
-  minReplicas: 1
-  maxReplicas: 3
-
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 70
-
----
-# =====================================================
-# Service
-# =====================================================
+scaleTargetRef:
+apiVersion: apps/v1
+kind: Deployment
+name: login-deployment
+minReplicas: 1
+maxReplicas: 3
+metrics:
+- type: Resource
+resource:
+name: cpu
+target:
+type: Utilization
+averageUtilization: 70
+=====================================================
+Service
+=====================================================
 apiVersion: v1
 kind: Service
 metadata:
-  name: login-service
-  namespace: backend
-
+name: login-service
+namespace: backend
 spec:
-  selector:
-    app: login-backend
+selector:
+app: login-backend
+ports:
+- name: http
+protocol: TCP
+port: 80
+targetPort: 8085
+type: ClusterIP
 
-  ports:
-    - name: http
-      protocol: TCP
-      port: 80
-      targetPort: 8085
 
-  type: ClusterIP
-
-
 
-
-
 
 
-ldapConfig.java : 
-
-package com.fincore.gateway.Config;
-
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
-import org.springframework.ldap.core.LdapTemplate;
-import org.springframework.ldap.core.support.LdapContextSource;
-import java.io.IOException;
-import java.net.InetAddress;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-@Slf4j
-@Configuration
-public class LdapConfig {
-
-    private final ResourceLoader resourceLoader;
-
-    @Value("${spring.ldap.urls:ldaps://uatrootdc1.uatad.sbi:3269}")
-    private String ldapUrls; // Note: Can be space-separated
-
-    @Value("${spring.ldap.base:DC=UATAD,DC=SBI}")
-    private String ldapBaseDn;
-
-    @Value("${spring.ldap.username:}")
-    private String ldapUsername;
-
-    @Value("${spring.ldap.password:}")
-    private String ldapPassword;
-
-    @Value("${security.ldap.truststore-path:}")
-    private String trustStorePath;
-
-    @Value("${security.ldap.truststore-password:changeit}")
-    private String trustStorePassword;
-
-    public LdapConfig(ResourceLoader resourceLoader) {
-        this.resourceLoader = resourceLoader;
-    }
-
-    @Bean
-    public LdapContextSource contextSource() {
-        log.info("===================================================");
-        log.info("INITIALIZING LDAP CONTEXT SOURCE");
-        log.info("Configured URLs: {}", ldapUrls);
-
-        // 0. DIAGNOSTIC: Print DNS Resolution for all configured URLs
-        printDnsResolution(ldapUrls);
-
-        // 1. SSL TRUSTSTORE SETUP
-        if (ldapUrls.toLowerCase().contains("ldaps") && trustStorePath != null && !trustStorePath.isBlank()) {
-            try {
-                Resource trustStore = resourceLoader.getResource(trustStorePath);
-                if (trustStore.exists()) {
-                    String absolutePath = trustStore.getFile().getAbsolutePath();
-                    log.info("Loading External Truststore from: {}", absolutePath);
-                    System.setProperty("javax.net.ssl.trustStore", absolutePath);
-                    System.setProperty("javax.net.ssl.trustStorePassword", trustStorePassword);
-                } else {
-                    log.error("CRITICAL: Truststore configured at '{}' but FILE NOT FOUND.", trustStorePath);
-                }
-            } catch (IOException e) {
-                log.error("Error loading truststore file", e);
-            }
-        }
-
-        // 2. CONFIGURE CONNECTION
-        LdapContextSource contextSource = new LdapContextSource();
-        // Spring natively parses space-separated URLs for High Availability
-        contextSource.setUrls(ldapUrls.split("\\s+"));
-        contextSource.setBase(ldapBaseDn);
-
-        // 3. SET BIND CREDENTIALS
-        if (ldapUsername != null && !ldapUsername.isBlank()) {
-            log.info("Setting LDAP Bind User (Service Account): {}", ldapUsername);
-            contextSource.setUserDn(ldapUsername);
-            contextSource.setPassword(ldapPassword);
-        }
-
-        // 4. TIMEOUTS & PROTOCOL SETTINGS
-        Map<String, Object> baseEnv = new HashMap<>();
-        if (ldapUrls.toLowerCase().contains("ldaps")) {
-            baseEnv.put("java.naming.security.protocol", "ssl");
-        }
-
-        // 10 Second Timeouts as requested
-        baseEnv.put("com.sun.jndi.ldap.connect.timeout", "2000");
-        baseEnv.put("com.sun.jndi.ldap.read.timeout", "5000");
-
-        // Follow referrals across PR/DR
-        baseEnv.put("java.naming.referral", "follow");
-
-        // Native pooling enabled (Fallback since commons-pool2 is missing)
-        contextSource.setPooled(true);
-        contextSource.setBaseEnvironmentProperties(baseEnv);
-
-        log.info("===================================================");
-        return contextSource;
-    }
-
-    @Bean
-    public LdapTemplate ldapTemplate() {
-        LdapTemplate template = new LdapTemplate(contextSource());
-        template.setIgnorePartialResultException(true);
-        template.setIgnoreNameNotFoundException(true);
-        return template;
-    }
-
-    /**
-     * Utility method to print the exact IP addresses the JVM resolves
-     * at startup to diagnose DNS Round-Robin blind spots.
-     */
-    private void printDnsResolution(String urls) {
-        String[] urlArray = urls.split("\\s+");
-        for (String url : urlArray) {
-            try {
-                URI uri = new URI(url);
-                String host = uri.getHost();
-                if (host != null) {
-                    InetAddress[] addresses = InetAddress.getAllByName(host);
-                    log.info("DNS Lookup for Host [{}]:", host);
-                    for (InetAddress addr : addresses) {
-                        log.info("  -> Resolved IP: {}", addr.getHostAddress());
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("  -> Failed to resolve DNS for URL: {}", url, e);
-            }
-        }
-    }
-}
-
-
-
-
-
-
-
-
-
-application.proipertis : 
-
-spring:
-  application:
-    name: LoginService
-  ldap:
-    domain: ${LDAP_DOMAIN}
-    urls: ${LDAP_URL}
-    base: ${LDAP_BASE}
-    username: ${LDAP_USERNAME}
-    password: ${LDAP_PASSWORD}
-
-  profiles:
-    active: dev
-  main:
-    web-application-type: reactive
-  jackson:
-    deserialization:
-      fail-on-null-for-primitives: false
-  config:
-    import: "optional:file:.env[.properties]"
-
-# ========== DB Details ==========
-  datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
-    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
-
-  # ========== kafka Details ==========
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
-      acks: all
-      retries: 2147483647
-      properties:
-        enable.idempotence: true
-        linger.ms: 0
-        request.timeout.ms: 5000
-
-server:
-  port: 8085
-
-# ========== JWT MODE ==========
-security:
-  jwt:
-    mode: hmac
-    hmac-base64-secret: ${JWT_SECRET}
-    #    Timeout in 15 Min (900 Sec)
-    ttl-seconds: 900
-#    ttl-seconds: 60
-    refresh-ttl-seconds: 43200
-  ldap:
-    # LOCAL WINDOWS PATH EXAMPLE (Note the forward slashes /)
-    truststore-path: ${LDAP_TRUSTSTORE_PATH}
-    truststore-password: ${LDAP_TRUSTSTORE_PASSWORD}
-  payload:
-    rsa-private: ${RSA_PRIVATE}
-    rsa-public: ${RSA_PUBLIC}
-  rate-limit:
-    auth:
-      max-per-minute: 20
-
-# ========== Redis ==========
-redis:
-  enabled: true
-  data:
-    redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
-      database: 0
-      # password: ""  # if needed
-
-# ========== Logging ==========
-logging:
-  pattern:
-    console: "%d{yyyy-MM-dd :: HH:mm:ss.SSS ||} %highlight(%-5level:: %file: | %line |){ERROR=bold red, WARN=yellow, INFO=white, DEBUG=green, TRACE=green} :: %msg%n"
-
-
-# ========= Actuator ==========
-management:
-  endpoints:
-    web:
-      base-path: /actuator
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: always
-  metrics:
-    tags:
-      application: ${spring.application.name}
-  info:
-    env:
-      enabled: true
-
-info:
-  app:
-    name: LoginService
-    description: Service to handle Login Related Active User check, Login, Logout, Refresh token, Update Password
-    version: 1.0.0
-
-
-
-
-
-
-
-
-
-
-
-
-
-application-prod.proipertis :
-
-security:
-  jwt:
-    mode: hmac
-    hmac-base64-secret: ${JWT_SECRET}
-    ttl-seconds: 900
-  internal:
-    kafka-aes-key: ${KAFKA_AES_SECRET}
-
-spring:
-  ldap:
-    domain: ${LDAP_DOMAIN}
-    urls: ${LDAP_URL}
-    base: ${LDAP_BASE}
-    username: ${LDAP_USERNAME}
-    password: ${LDAP_PASSWORD}
-  data:
-    redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
-      database: 0
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
-      acks: all
-      retries: 2147483647
-      properties:
-        enable.idempotence: true
-        linger.ms: 0
-        request.timeout.ms: 5000
-  datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
-    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
-  jpa:
-    database-platform : org.hibernate.dialect.OracleDialect
-
-
-
-
-
-
-
-
-kubernetss cofig maps, below there are two config maps, i am not suire whiuch was in use currently, please check all the mapings and the main ldap config file, and provide correct implmentations, also i want to connect with list seperated url instesad of the direct dns.
-
-[root@fcprodkubjump Microservices]# k describe cm config-ldap
-Name:         config-ldap
-Namespace:    backend
-Labels:       <none>
-Annotations:  <none>
-
-Data
-====
-LDAP_BASE:
-----
-dc=UATAD,dc=SBI
-
-LDAP_DOMAIN:
-----
-UATAD.SBI
-
-LDAP_TRUSTSTORE_PATH:
-----
-file:/etc/fincore/secrets/ad-truststore.jks
-
-LDAP_URL:
-----
-ldaps://corp.ad.sbi:636
-
-LDAP_USERNAME:
-----
-fincorecbops@CORP.AD.SBI
-
-
-BinaryData
-====
-
-Events:  <none>
-[root@fcprodkubjump Microservices]# k describe cm ldap-config
-Name:         ldap-config
-Namespace:    backend
-Labels:       <none>
-Annotations:  <none>
-
-Data
-====
-LDAP_TRUSTSTORE_PATH:
-----
-file:/etc/fincore/secrets/ad-truststore.jks
-
-SPRING_LDAP_URLS:
-----
-ldaps://corpdcmdgbl01.corp.ad.sbi:636 ldaps://corpdcmdgbl02.corp.ad.sbi:636 ldaps://corpdcmdgbl03.corp.ad.sbi:636 ldaps://corpdcmdgbl04.corp.ad.sbi:636 ldaps://corpdcmdrbl01.corp.ad.sbi:636 ldaps://corpdcmdrbl02.corp.ad.sbi:636 ldaps://corpdcmdrbl03.corp.ad.sbi:636 ldaps://corpdcmdrbl04.corp.ad.sbi:636
-
-SPRING_LDAP_USERNAME:
-----
-fincorecbops@CORP.AD.SBI
-
-
-BinaryData
-====
-
-Events:  <none>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=====================================================
+Service Account
+=====================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+name: login-sa
+namespace: backend
+automountServiceAccountToken: false
+=====================================================
+Pod Disruption Budget
+=====================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+name: login-pdb
+namespace: backend
+spec:
+minAvailable: 1
+selector:
+matchLabels:
+app: login-backend
+=====================================================
+Deployment
+=====================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+name: login-deployment
+namespace: backend
+spec:
+replicas: 1
+revisionHistoryLimit: 5
+strategy:
+type: RollingUpdate
+rollingUpdate:
+maxUnavailable: 0
+maxSurge: 1
+selector:
+matchLabels:
+app: login-backend
+template:
+metadata:
+labels:
+app: login-backend
+spec:
+serviceAccountName: login-sa
+terminationGracePeriodSeconds: 30
+enableServiceLinks: false
+securityContext:
+runAsNonRoot: true
+runAsUser: 10001
+fsGroup: 10001
+# =================================================
+# Deterministic Pod DNS (Zero-Latency Resolution)
+# Updated to New CORP.AD.SBI AD Servers (1..4)
+# WARNING: Do NOT add generic "corp.ad.sbi" here.
+# =================================================
+hostAliases:
+# --- PRIMARY (Meghdoot-GBL) ---
+- ip: "10.177.228.50"
+hostnames:
+- "corpdcmdgbl1.corp.ad.sbi"
+- ip: "10.177.228.51"
+hostnames:
+- "corpdcmdgbl2.corp.ad.sbi"
+- ip: "10.177.228.52"
+hostnames:
+- "corpdcmdgbl3.corp.ad.sbi"
+- ip: "10.177.228.53"
+hostnames:
+- "corpdcmdgbl4.corp.ad.sbi"
+# --- SECONDARY / DR (Meghdoot-RBL) ---
+- ip: "10.190.192.36"
+hostnames:
+- "corpdcmdrbl1.corp.ad.sbi"
+- ip: "10.190.192.37"
+hostnames:
+- "corpdcmdrbl2.corp.ad.sbi"
+- ip: "10.190.192.38"
+hostnames:
+- "corpdcmdrbl3.corp.ad.sbi"
+- ip: "10.190.192.39"
+hostnames:
+- "corpdcmdrbl4.corp.ad.sbi"
+# =================================================
+# Volumes
+# =================================================
+volumes:
+- name: truststore-volume
+secret:
+secretName: ldap-truststore-file
+items:
+- key: ad-truststore.jks
+path: ad-truststore.jks
+- name: logs-volume
+emptyDir: {}
+containers:
+- name: login-backend-container
+image: a2p05vksharbor.corp.ad.sbi/cbops/login-service:PR-09
+imagePullPolicy: Always
+ports:
+- containerPort: 8085
+# =================================================
+# Volume Mounts
+# =================================================
+volumeMounts:
+- name: truststore-volume
+mountPath: /etc/fincore/secrets
+readOnly: true
+- name: logs-volume
+mountPath: /logs
+envFrom:
+- configMapRef:
+name: config-redis
+- configMapRef:
+name: config-oracle
+- configMapRef:
+name: config-ldap
+- configMapRef:
+name: config-kafka
+- secretRef:
+name: secret-oracle
+- secretRef:
+name: ldap-secret
+- secretRef:
+name: kafka-aes-secret
+- secretRef:
+name: rsa-private-secret
+- secretRef:
+name: rsa-public-secret
+- secretRef:
+name: jwt-secret
+- secretRef:
+name: blocked-login-ip
+env:
+- name: SPRING_PROFILES_ACTIVE
+value: "prod"
+# Removed -Djavax.net.debug=ssl:handshake for Production stability & log hygiene.
+# Enabled JNDI SSL pool eviction (5 min idle timeout) for clean AD failover.
+- name: JAVA_TOOL_OPTIONS
+value: "-Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=plain\ ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000"
+# =================================================
+# Resources
+# =================================================
+resources:
+requests:
+cpu: "250m"
+memory: "512Mi"
+limits:
+cpu: "500m"
+memory: "1Gi"
+# =================================================
+# Probes
+# =================================================
+readinessProbe:
+tcpSocket:
+port: 8085
+initialDelaySeconds: 30
+periodSeconds: 10
+timeoutSeconds: 5
+failureThreshold: 5
+livenessProbe:
+tcpSocket:
+port: 8085
+initialDelaySeconds: 90
+periodSeconds: 15
+timeoutSeconds: 5
+failureThreshold: 5
+startupProbe:
+tcpSocket:
+port: 8085
+failureThreshold: 60
+periodSeconds: 10
+lifecycle:
+preStop:
+exec:
+command: ["/bin/sh", "-c", "sleep 10"]
+securityContext:
+allowPrivilegeEscalation: false
+readOnlyRootFilesystem: false
+capabilities:
+drop:
+- ALL
+=====================================================
+Horizontal Pod Autoscaler
+=====================================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+name: login-hpa
+namespace: backend
+spec:
+scaleTargetRef:
+apiVersion: apps/v1
+kind: Deployment
+name: login-deployment
+minReplicas: 1
+maxReplicas: 3
+metrics:
+- type: Resource
+resource:
+name: cpu
+target:
+type: Utilization
+averageUtilization: 70
+=====================================================
+Service
+=====================================================
+apiVersion: v1
+kind: Service
+metadata:
+name: login-service
+namespace: backend
+spec:
+selector:
+app: login-backend
+ports:
+- name: http
+protocol: TCP
+port: 80
+targetPort: 8085
+type: ClusterIP
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# 1. Inspect Issuer & SANs on new AD server
+openssl s_client -connect 10.177.228.50:636 -servername corpdcmdgbl1.corp.ad.sbi </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+
+# 2. Compare against CAs inside your existing K8s truststore secret
+kubectl get secret ldap-truststore-file -n backend -o jsonpath='{.data.ad-truststore\.jks}' | base64 -d > /tmp/ad-truststore.jks
+keytool -list -v -keystore /tmp/ad-truststore.jks | grep -E "Alias name|Owner:|Issuer:|Valid from"
+rm -f /tmp/ad-truststore.jks
+
+
+
+
+
+
+
+
+
+for ip in 10.177.228.50 10.177.228.51 10.177.228.52 10.177.228.53 \
+          10.190.192.36 10.190.192.37 10.190.192.38 10.190.192.39; do
+  timeout 3 bash -c "</dev/tcp/$ip/636" 2>/dev/null \
+    && echo "$ip:636 -> OPEN" \
+    || echo "$ip:636 -> BLOCKED"
+done
