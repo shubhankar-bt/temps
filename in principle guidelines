@@ -1,489 +1,651 @@
-DETAILS
-Demand
-ID DM2026100147 Project ID PM2026102689
-Document
-Type
-ISD IPA
-Document STATUS APPROVED
-AUDIT LOG
-When Whom Department Remarks
-30-11
-2026
-Saurabh Rajput
-(1330663)
-IT-INFORMATION
-SECURITY
-DEPARTMENT
-ISD In principle Approved
-30-11
-2026
-Ratan Lal
-(6959008)
-IT-INFORMATION
-SECURITY
-DEPARTMENT
-ISD In-principle approval verified
-by ISD TL
-30-11
-2026
-Aniket Arjun
-Pawar(8599122)
-IT-INFORMATION
-SECURITY
-DEPARTMENT
-ISD In-principle approval
-submitted by ISD SPOC
-21-11
-2026
-Afsteen Manoj
-Mithran M
-(7313985)
-IT-CORE BANKING
-OPERATIONS
-Clarification regarding ISD in
-principle approval provided by IT
-PM
-09-11
-2026
-Aniket Arjun
-Pawar(8599122)
-IT-INFORMATION
-SECURITY
-DEPARTMENT
-ISD SPOC Sentback for more
-clarification to IT PM
-30-10
-2026
-Ratan Lal
-(6959008)
-IT-INFORMATION
-SECURITY
-DEPARTMENT
-ISD In-principle SPOC Assigned
-30-10
-2026
-Saurabh Rajput
-(1330663)
-IT-INFORMATION
-SECURITY
-DEPARTMENT
-ISD In-principle TL Assigned
-30-10
-2026
-Afsteen Manoj
-Mithran M
-(7313985)
-IT-CORE BANKING
-OPERATIONS
-Request for ISD in-principle
-approval has been submitted
-No. GITC/CISO/ISD/CBOPS/30112026/ 
-Dy. General Manager (IT – Core Banking Operations) 
-In-Principle Approval For DM2026100147 FINCORE Phase III Multifactor implementation 
-PM2026102689 
-We refer to the captioned In-principle request for “DM2026100147 FINCORE Phase III Multifactor 
-implementation PM2026102689”, and our subsequent discussions on the requirement. Based on the 
-documents shared and clarifications our understanding is as under- 
-To introduce multifactor authentication in FinCore application. 
-Existing Flow- 
-Currently on entering the valid User ID and password user is allowed to access the FinCore 
-application. 
-Page 1 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-Proposed Flow- 
-Page 2 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-With this change upon submitting the valid credentials application will send the One Time Passcode. 
-To implement the OTP verification in FinCore application following changes are in scope.  
-• Mobile/Email Check  
-• Code generation  
-• Code sending  
-• Resending  
-• Wrong Attempts  
-• Expiry  
-• Verification OTP will be compulsory for every user trying to login in the FinCore application. 
-The other details are as stipulated in the shared solution document. 
-Threat Surface: 
-Threat Impact 
-Threat Event Type 
-Threat Event 
-Authorization 
-Elevation of Privilege 
-Cross-Site Attacks 
-Broken Function Level Authorization 
-Information Disclosure 
-Cross-Site Attacks 
-Cross-Site Scripting (XSS) 
-Information Disclosure 
-Data Manipulation 
-Cross-Site Script Inclusion (XSSI) 
-Spoofing 
-Code Injection 
-Field Manipulation 
-Code Injection 
-Protocol Flaws 
-HTTP Parameter Pollution (HPP) 
-Elevation of Privilege 
-Protocol Flaws 
-HTTP Request Smuggling 
-Information Disclosure 
-Error Handling 
-HTTP Response Splitting 
-Information Disclosure 
-Input Validation 
-Improper Error Handling 
-Code Injection 
-Improper Input Validation 
-Inadequate 
-Encryption 
-Cryptographic Flaws 
-Information Disclosure 
-Code Injection 
-and 
-Cryptography, Breach of cipher mode 
-Code Injection 
-Network Security 
-Information Disclosure 
-Injection attacks (SQL, LDAP, XML, 
-command injection, Unicode attacks 
-etc) 
-Access Control 
-Insecure Communication Channels 
-Elevation of Privilege 
-Logging 
-Insecure Direct Object References 
-and 
-Monitoring 
-Information Disclosure 
-Process Management Elevation of Privilege 
-Insufficient Logging and Monitoring 
-Network Security 
-Insufficient Process Validation 
-Information Disclosure 
-Access Control 
-Man-in-the-Middle (MitM) 
-Information Disclosure 
-Path Traversal 
-Code Injection 
-Code Injection 
-Script Insertion 
-Configuration 
-Management 
-Information Disclosure 
-Data Exposure 
-Security Misconfiguration 
-Information Disclosure 
-Security Controls 
-Elevation of Privilege 
-OTP Bypass 
-Attacker removes or 
-manipulates the OTP 
-validation parameter. 
-Sensitive Data Exposure 
-Using Components with Known 
-Vulnerabilities 
-Unauthorized access 
-Rate Limit Bypass 
-Attacker bypasses rate 
-limits. 
-Brute-forcing the OTP 
-Expired/Replay 
-Attacker uses a previously 
-submitted or expired OTP 
-to authenticate. 
-Session management issues. 
-Weak Generation 
-OTP is generated using a 
-predictable algorithm. 
-Prediction of future OTPs 
-Page 3 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-Missing Server-Side 
-validations 
-Missing Auditing 
-Client-side validation only; 
-server does not re-validate 
-the OTP status after 
-processing. 
-No logging of 
-failed/successful OTP 
-attempts, making forensic 
-analysis impossible. 
-Successful verification with invalid/old 
-OTP. 
-Inability to track attacker, detect 
-breaches, or audit user action. 
-ISD’s In-Principle Approval:- 
-You have our in-principle approval from information security perspective subject to compliance of 
-latest Information Security Policy in general and implementing following measures in particular: 
-Specific recommendations –  
-• Legacy issues with respect to FinanceOne application to be taken care of in FINCORE application 
-and the recommendations provided in the previously issued IPAs to be referred for holistic inputs. 
-• Confidentiality, Integrity, availability and non-repudiation should also be taken care of. 
-• Maker Checker process to be ensured. 
-• Manual intervention not to be there as it will create integrity issues and may lead to financial loss 
-accompanied by reputational loss. It has been observed that certain data inputs are received over 
-email and there is no integration as such except the CBS integration reflected in the architecture 
-diagram as well. 
-• Design flaws should be sorted out at the initial stage itself by incorporating security by design 
-approach. 
-• Business logic bypasses should be taken care of. 
-• Kindly ensure that all the legal implications and regulatory advisory in this regard has been duly 
-complied. If not, kindly devise the approach that complies with legal and regulatory requirements. 
-• Data security should be ensured at all the stages. 
-• The type of data and their classification should be done appropriately as per extant bank policy 
-and guidelines. 
-• Do refer the RBI - C229260416_2 PDF (Annex-II) shared on Teams chat, if applicable. 
-• Please ensure that file related attacks like below but not just limited the same are taken are of- 
-▪ BOLA, BOPLA and BOFLA 
-▪ Forced browsing 
-▪ Parameter manipulation 
-▪ IDOR 
-• Kindly take care of- 
-▪ Injection attacks. 
-▪ XSS (Reflected, DOM and Stored). 
-▪ Privilege escalation 
-• Session management flaws to be taken care of. 
-• MFA implementation to be secure - OTP related test cases including but not limited to below 
-should be paid attention- 
-• OTP bypass/OTP rate limit bypass cases. 
-• Expired OTP - Check that the system rejects OTPs that have exceeded their validity period.  
-• Single use verification - Confirm that an OTP, once used, cannot be used for another 
-authentication attempt.  
-• Predictability - Ensure the OTP is generated using a secure algorithm and is not predictable. 
-• Retry limit - Verify that after a certain number of invalid attempts, the user is prevented from 
-retrying for a specific period. 
-• Brute force protection - Test the system's response to rapid, repeated OTP attempts, ensuring 
-a "Too Many Requests" response or similar mechanism is in place. 
-• Server side validation - Ensure the server re-validates the OTP's status after initial processing 
-to prevent tampering. 
-Page 4 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-• Cryptographic & Storage Controls 
-o Constant-Time Comparison. Compare submitted OTPs against stored values using 
-constant-time functions to eliminate timing side-channel attacks. 
-o Hashed Storage at Rest. Never store plaintext OTPs in databases or caches. Store 
-salted cryptographic hashes (HMAC-SHA256) so read-only database compromises or 
-cache dumps do not expose active codes. 
-o Generate codes strictly via a Cryptographically Secure Pseudorandom Number 
-Generator , avoiding seeded PRNGs or timestamp-based algorithms. 
-• Context & Identity Binding 
-o Session and Action Binding. Bind the OTP strictly to the session_id, user_id, and 
-specific workflow (purpose: "password_reset" vs. "login"). An OTP generated for a 
-login flow must not validate a password reset or step-up transaction. 
-o Do not allow multiple accounts to share a phone number or email. 
-o Pre-Authentication State Enforcement. Ensure the session remains in an 
-unauthenticated/restricted 
-state 
-(mfa_pending) until verification succeeds. 
-Subsequent API endpoints must verify the upgraded session state rather than trusting 
-a client-side redirect or boolean flag. 
-• Rate-Limiting & Anti-Automation Architecture 
-o Input Canonicalization. Normalize identifiers before evaluating rate-limit keys. 
-Attackers routinely bypass limits by appending trailing spaces ("9876543210 ") or 
-varying case. 
-o Multi-Dimensional Throttling. Enforce independent rate limits across user_id, 
-normalized destination (phone/email), and verified client IP. Do not trust 
-unauthenticated headers as primary rate-limit keys without strict edge validation. 
-o OTP Resend Throttling & Invalidation. Limit how frequently a new OTP can be 
-requested to prevent SMS pumping/toll fraud. Generating a new OTP must 
-immediately invalidate any previously issued active OTP for that session. 
-• Concurrency & Edge-Case Handling 
-o Atomic Verification (Race Condition Prevention). Concurrent parallel requests can 
-otherwise exploit check-then-act gaps to bypass attempt caps or reuse a single OTP 
-multiple times. 
-o Strict Type & Payload Validation. Reject non-string inputs (arrays, objects, null, 
-booleans) at the schema validation layer before comparison logic runs to prevent type
-juggling or truthy evaluation bypasses. 
-o Zero Leakage in Responses & Logs. Verify that neither the generation response 
-headers/body nor application debug logs echo the generated OTP or expose internal 
-verification tokens. 
-• Enforce principle of least privileges and role-based access controls. 
-• Sensitive information should not be hardcoded. 
-Refer below sections (API security, Web/Application security, DB security, Source code security, Data 
-security, Policy and regulatory controls, Cryptographic controls, Integration with security solutions, 
-DFRA) as well, whichever is applicable as per the changes done in the proposed demand. 
-API Security –  
-o Recommended to use an API gateway and implement object-level authorization checks. 
-o Use access tokens to permit access, and only allow access to those with the proper authorization 
-credentials. 
-o Implementation of secure user authentication, and only ensure trusted users are authenticated. 
-o Rate limits on APIs request and response using an API gateway or management solution. 
-o Payload encryption and use of dynamic keys to be put in place. 
-o Mitigate broken object property level authorisation. 
-o Mitigate unrestricted access to sensitive business flows. 
-o Mitigate improper inventory management. 
-o Mitigate unsafe consumption of APIs. 
-Page 5 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-o Insecure block modes, padding modes, ciphers with small block sizes, and weak hashing 
-algorithms (e.g. MD5, SHA1, etc.) should not be used. 
-o Verify that sensitive data and APIs are protected against API Security Breach (IDOR, Broken 
-Access Control, Broken Authentication Issues, Broken Authorization Issue (Function and Object 
-Level), Excessive Data Exposure of Sensitive Data, Lack of Rate Limiting) attacks targeting 
-creation, reading, updating and deletion of records, such as creating or updating someone else's 
-record, viewing everyone's records, or deleting all records. 
-o Ensure that Adequate authentication, session management and authorization of all web services. 
-o Ensure that Input validation of all parameters is in place that transit from a lower to higher trust 
-level. 
-o Ensure that API URLs do not expose sensitive information, such as the API key, session ID. URL 
-expiry should be set. 
-o Security headers should be in place. 
-o EIS route to be adopted. 
-o API security guidelines as stipulated in note “NT/NFIN/CC/GCRO/ISD/20260318/SARA-5680” 
-should be followed in toto. Also the changes in the revised version to be noted in addition to below- 
-• New API is to be registered in centralized inventory managed by E&TA Department. 
-• Prescribed API security checklist received duly approved by IT-AO. 
-• Please ensure that API checklist duly approved by all stake holders is kept in the secure 
-manner by IT-AO and readily accessible whenever required by the stake holders. 
-• Same process to be followed for any existing API and third-party API to which respective 
-department intends to integrate with its system. 
-Web Application Security 
-o All the parameters in the request and response should be properly validated at client and server 
-end and also ensure that vulnerabilities like parameter manipulation, privilege escalation, IDOR 
-etc. 
-o The parameter manipulation/flag manipulation check to be put in place by implementing client 
-and server-side level controls. 
-o Appropriate test to be conducted for third party libraries to detect vulnerabilities before 
-implementation or taking the application to production. 
-o It is recommended to allow access to privileged content only after proper authentication and 
-authorization checks. 
-o Session management by properly configuring Session cookie, Session expire to facilitate secure 
-interactions and prevent session replay attacks. 
-o Any changes in UI shouldn’t affect the existing security risk and working of the application. XSS, 
-CSRF and Hidden Fields based attacks should be prevented. 
-o Verify that unstructured data is sanitized to enforce safety measures such as allowed characters 
-and length. 
-o Session ID and Value, Passwords, security tokens, and API keys should not appear in the URL. 
-o Ensure that SSL versions supported do not have cryptographic weaknesses. 
-o Ensure the application uses valid digital certificates and appropriate SSL key length. 
-o Ensure that weak algorithms are not available and anonymous SSL key exchange methods are 
-not allowed. 
-o Ensure that any part of the application that allows input does not process scripts as part of the 
-input. 
-o Input validation should be performed. 
-o Consider using File Integrity Monitoring (FIM) solution on web servers to identify unauthorized 
-changes to files on the server. 
-o Ensure the application will not process SQL and OS commands from the user. 
-o Ensure that the application is not susceptible to any format of buffer overflow, stack overflow, 
-heap overflow and string overflows. 
-o Ensure that common configuration issues such as directory listings and sample files have been 
-addressed. 
-o Ensure that administrative interfaces to infrastructure, such as web servers and application 
-servers and to applications, are not accessible to the Internet. 
-Page 6 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-o Ensure that multi-factor authentication is implemented as per the extant regulatory guidelines and 
-bank policy. 
-Database Security- 
-o Event logs to be enabled for recording the user activities, exceptions, faults and information 
-security events produced and also to be kept and regularly reviewed for all DB system servers. 
-o Configure the database to only allow encrypted connections.  
-o Configure the client application to connect using TLSv1.3 with modern ciphers. 
-o Only grant the account access to the specific databases it needs. 
-o Data retention & Backup policy should be applied on Application and database level. 
-o It should be ensured that the database is integrated with SIEM / DAM etc. 
-o DB should be accessible only on non-default ports. 
-o Passwords should be vaulted. 
-o DB links are prohibited. 
-Policy and regulatory compliance - 
-o Arrange to take a separate approval from other involved departments. 
-o Implementation of E &TA guidelines. 
-Data Security 
-o Critical, Sensitive and PII data should be identified in the application and classified based on 
-Bank’s IS Policy. Data Register for application should be maintained. 
-o The customer sensitive data/PII data should be secured for all scenarios while in use, in transit or 
-in rest. 
-o The Channel and Payload encryption should be implemented in the proposed solution. 
-o Use standardised, well-understood algorithms and protocols (such as TLS 1.3 and IPsec) to 
-protect data and easy to implement data in transit protections in Bank’s application. 
-o Data retention & Backup policy should be applied on Application and database level. 
-o Encryption algorithm and mode of operation used should be approved for general use. 
-o For securing data in transit, a note “CC/CRO/ISD/20210320/AGIS-942” must be referred. 
-o DPDP Act should be complied with. 
-Source code security- 
-o Secure coding practices and Information security controls as per bank’s latest secure coding 
-practices manual/checklist, must be adhered to during the application development and 
-integration. 
-o Appropriate test to be conducted for third party libraries to detect vulnerabilities before 
-implementation. 
-o Secure system engineering principles followed for development and implementation of software 
-such as following but not limited to  
-• vague naming of coding primitives such as classes, methods, functions and variables 
-• confusing file naming conventions and folder structures 
-• lack of additional supporting documentation (for example inline code comments, specifications, 
-or system design documentation) 
-o Multistage Code Review process should be enforced within deployment pipeline to help reduce 
-the likelihood of damaging code changes being pushed to production environment. 
-o Code should be stored in a version control system that has strong authentication controls 
-regulating who can review and accept code changes. 
-o Use GCM(Galois/Counter Mode) mode instead of CBC or ECB Mode. 
-o Sensitive information should not be hardcoded. 
-Integration with security solutions 
-o Assets must be integrated with ITAM, WAF, SIEM, NBAD, DAM and must ensure that the logs 
-also flow to these solutions to ensure continuous monitoring of network traffic and transactions 
-(application logs). 
-o Based on threat modelling policy/signatures/rules should be in place at IPS/IDS, WAF level. 
-Cryptographic controls 
-o Custody of the encryption keys, and appropriate key-management should be ensured. 
-Page 7 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
-o Key backups should be protected through access restriction and secure storage mechanisms at 
-least as stringent as enforced for operational keys. 
-o Key should not be static. The periodicity of change in the use of key should be defined. 
-o For AES encryption, GCM or any other mode with no known vulnerabilities to be used (CBC mode 
-has been found vulnerable). 
-o OAEP padding should be used with RSA. 
-o Discontinue the use of MD2, MD4, MD5, RIPEMD-160, and SHA-1 for data-verification in security
-critical contexts. Currently, SHA-256, SHA-384, SHA-512 are good alternatives. 
-DFRA 
-o All application/OS/System/Network event to be logged appropriately to ensure DFRA. 
-o Implement secure controls for remote access include logging remote access communications, 
-analyzing them in a timely manner and following up on anomalies. 
-o Logging and monitoring the date, time, user, user location, duration, and purpose for all remote 
-access including all activities carried out through remote access. 
-o Audit trails should be secured to ensure the integrity of the information captured, including the 
-preservation of evidence. Retention of audit trails should be in line with business, regulatory and 
-legal requirements. 
-o Sensitive information should be masked in logs of Web, Application, Database or any device 
-capable of capturing of logs. 
-o Application to log - security relevant events including successful and failed authentication events, 
-access control failures, deserialization failures and input validation failures. 
-o User session track logs to be captured. 
-o It is recommended not to include unnecessary information in the log files and not disclose 
-application internal paths in the log. 
-o Secured maintenance of web server, app server, DB server and network device logs so that Digital 
-Forensic readiness can be ensured. 
-o Maintain and secure complete log/audit trail and monitoring mechanism for user activities. 
-o Maintain and secure complete log/audit trail and monitoring mechanism for changes made by 
-automation services. 
-However, final roll-out of the solution in production will be subjected to conducting of a Security 
-Review and closure of findings thereof, if any. The security review will be conducted after confirmation 
-of UAT completion is received.  
-Please ensure to provide the following documents while requesting for conducting security review:  
-• Approved final Business Processes proposed by Business Owner. 
-• Details of System Architecture, Network Architecture Diagram with port details, IT Processes, 
-Data Flow and/or Applications to meet the Business Processes defined above and confirmation 
-of testing completion report. 
-Information Security Department,                                                    
-SBI Global IT Centre, CBD, Belapur,                                        
-Date: 30.11.2026 
-Senior Vice President (ISO)   
-Page 8 of 8 
-DM2026100147 FINCORE Phase 3 Multifactor implementation PM2026102689 
-EPM - Approved
-Mon Nov 30 15:36:04 IST 2026
+deployment.yml : 
+
+
+[root@fcprodkubjump Microservices]# cat prod-login-deployment.yaml
+# =====================================================
+# Service Account
+# =====================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: login-sa
+  namespace: backend
+automountServiceAccountToken: false
+
+---
+# =====================================================
+# Pod Disruption Budget
+# =====================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: login-pdb
+  namespace: backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: login-backend
+
+---
+# =====================================================
+# Deployment
+# =====================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: login-deployment
+  namespace: backend
+
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: login-backend
+
+  template:
+    metadata:
+      labels:
+        app: login-backend
+
+    spec:
+      serviceAccountName: login-sa
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+            # =================================================
+      # Deterministic Pod DNS (Zero-Latency Resolution)
+      # WARNING: Do NOT add generic "corp.ad.sbi" here.
+      # =================================================
+      hostAliases:
+        # --- PRIMARY (GBL) ---
+        - ip: "10.176.53.145"
+          hostnames:
+            - "corpdcmdgbl01.corp.ad.sbi"
+        - ip: "10.176.54.30"
+          hostnames:
+            - "corpdcmdgbl02.corp.ad.sbi"
+        - ip: "10.176.54.31"
+          hostnames:
+            - "corpdcmdgbl03.corp.ad.sbi"
+        - ip: "10.176.54.32"
+          hostnames:
+            - "corpdcmdgbl04.corp.ad.sbi"
+        # --- SECONDARY / DR (RBL) ---
+        - ip: "10.189.37.135"
+          hostnames:
+            - "corpdcmdrbl01.corp.ad.sbi"
+        - ip: "10.189.37.136"
+          hostnames:
+            - "corpdcmdrbl02.corp.ad.sbi"
+        - ip: "10.189.37.137"
+          hostnames:
+            - "corpdcmdrbl03.corp.ad.sbi"
+        - ip: "10.189.37.138"
+          hostnames:
+            - "corpdcmdrbl04.corp.ad.sbi"
+
+      # =================================================
+      # Volumes
+      # =================================================
+      volumes:
+        - name: truststore-volume
+          secret:
+            secretName: ldap-truststore-file
+            items:
+              - key: ad-truststore.jks
+                path: ad-truststore.jks
+
+        - name: logs-volume
+          emptyDir: {}
+
+      containers:
+        - name: login-backend-container
+          image: a2p05vksharbor.corp.ad.sbi/cbops/login-service:PR-09
+          imagePullPolicy: Always
+
+          ports:
+            - containerPort: 8085
+
+          # =================================================
+          # Volume Mounts
+          # =================================================
+          volumeMounts:
+            - name: truststore-volume
+              mountPath: /etc/fincore/secrets
+              readOnly: true
+            - name: logs-volume
+              mountPath: /logs
+
+          envFrom:
+            - configMapRef:
+                name: config-redis
+            - configMapRef:
+                name: config-oracle
+            - configMapRef:
+                name: config-ldap
+            - configMapRef:
+                name: config-kafka
+            - secretRef:
+                name: secret-oracle
+            - secretRef:
+                name: ldap-secret
+            - secretRef:
+                name: kafka-aes-secret
+            - secretRef:
+                name: rsa-private-secret
+            - secretRef:
+                name: rsa-public-secret
+            - secretRef:
+                name: jwt-secret
+            - secretRef:
+                name: blocked-login-ip
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djava.net.preferIPv4Stack=true -Djavax.net.debug=ssl:handshake"
+
+          # =================================================
+          # Resources
+          # =================================================
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+
+          # =================================================
+          # Probes
+          # =================================================
+          readinessProbe:
+            tcpSocket:
+              port: 8085
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          livenessProbe:
+            tcpSocket:
+              port: 8085
+            initialDelaySeconds: 90
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          startupProbe:
+            tcpSocket:
+              port: 8085
+            failureThreshold: 60
+            periodSeconds: 10
+
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 10"]
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+
+---
+# =====================================================
+# Horizontal Pod Autoscaler
+# =====================================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: login-hpa
+  namespace: backend
+
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: login-deployment
+
+  minReplicas: 1
+  maxReplicas: 3
+
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+---
+# =====================================================
+# Service
+# =====================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: login-service
+  namespace: backend
+
+spec:
+  selector:
+    app: login-backend
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8085
+
+  type: ClusterIP
+
+
+
+
+
+
+
+ldapConfig.java : 
+
+package com.fincore.gateway.Config;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.ldap.core.LdapTemplate;
+import org.springframework.ldap.core.support.LdapContextSource;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.URI;
+import java.util.HashMap;
+import java.util.Map;
+
+@Slf4j
+@Configuration
+public class LdapConfig {
+
+    private final ResourceLoader resourceLoader;
+
+    @Value("${spring.ldap.urls:ldaps://uatrootdc1.uatad.sbi:3269}")
+    private String ldapUrls; // Note: Can be space-separated
+
+    @Value("${spring.ldap.base:DC=UATAD,DC=SBI}")
+    private String ldapBaseDn;
+
+    @Value("${spring.ldap.username:}")
+    private String ldapUsername;
+
+    @Value("${spring.ldap.password:}")
+    private String ldapPassword;
+
+    @Value("${security.ldap.truststore-path:}")
+    private String trustStorePath;
+
+    @Value("${security.ldap.truststore-password:changeit}")
+    private String trustStorePassword;
+
+    public LdapConfig(ResourceLoader resourceLoader) {
+        this.resourceLoader = resourceLoader;
+    }
+
+    @Bean
+    public LdapContextSource contextSource() {
+        log.info("===================================================");
+        log.info("INITIALIZING LDAP CONTEXT SOURCE");
+        log.info("Configured URLs: {}", ldapUrls);
+
+        // 0. DIAGNOSTIC: Print DNS Resolution for all configured URLs
+        printDnsResolution(ldapUrls);
+
+        // 1. SSL TRUSTSTORE SETUP
+        if (ldapUrls.toLowerCase().contains("ldaps") && trustStorePath != null && !trustStorePath.isBlank()) {
+            try {
+                Resource trustStore = resourceLoader.getResource(trustStorePath);
+                if (trustStore.exists()) {
+                    String absolutePath = trustStore.getFile().getAbsolutePath();
+                    log.info("Loading External Truststore from: {}", absolutePath);
+                    System.setProperty("javax.net.ssl.trustStore", absolutePath);
+                    System.setProperty("javax.net.ssl.trustStorePassword", trustStorePassword);
+                } else {
+                    log.error("CRITICAL: Truststore configured at '{}' but FILE NOT FOUND.", trustStorePath);
+                }
+            } catch (IOException e) {
+                log.error("Error loading truststore file", e);
+            }
+        }
+
+        // 2. CONFIGURE CONNECTION
+        LdapContextSource contextSource = new LdapContextSource();
+        // Spring natively parses space-separated URLs for High Availability
+        contextSource.setUrls(ldapUrls.split("\\s+"));
+        contextSource.setBase(ldapBaseDn);
+
+        // 3. SET BIND CREDENTIALS
+        if (ldapUsername != null && !ldapUsername.isBlank()) {
+            log.info("Setting LDAP Bind User (Service Account): {}", ldapUsername);
+            contextSource.setUserDn(ldapUsername);
+            contextSource.setPassword(ldapPassword);
+        }
+
+        // 4. TIMEOUTS & PROTOCOL SETTINGS
+        Map<String, Object> baseEnv = new HashMap<>();
+        if (ldapUrls.toLowerCase().contains("ldaps")) {
+            baseEnv.put("java.naming.security.protocol", "ssl");
+        }
+
+        // 10 Second Timeouts as requested
+        baseEnv.put("com.sun.jndi.ldap.connect.timeout", "2000");
+        baseEnv.put("com.sun.jndi.ldap.read.timeout", "5000");
+
+        // Follow referrals across PR/DR
+        baseEnv.put("java.naming.referral", "follow");
+
+        // Native pooling enabled (Fallback since commons-pool2 is missing)
+        contextSource.setPooled(true);
+        contextSource.setBaseEnvironmentProperties(baseEnv);
+
+        log.info("===================================================");
+        return contextSource;
+    }
+
+    @Bean
+    public LdapTemplate ldapTemplate() {
+        LdapTemplate template = new LdapTemplate(contextSource());
+        template.setIgnorePartialResultException(true);
+        template.setIgnoreNameNotFoundException(true);
+        return template;
+    }
+
+    /**
+     * Utility method to print the exact IP addresses the JVM resolves
+     * at startup to diagnose DNS Round-Robin blind spots.
+     */
+    private void printDnsResolution(String urls) {
+        String[] urlArray = urls.split("\\s+");
+        for (String url : urlArray) {
+            try {
+                URI uri = new URI(url);
+                String host = uri.getHost();
+                if (host != null) {
+                    InetAddress[] addresses = InetAddress.getAllByName(host);
+                    log.info("DNS Lookup for Host [{}]:", host);
+                    for (InetAddress addr : addresses) {
+                        log.info("  -> Resolved IP: {}", addr.getHostAddress());
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("  -> Failed to resolve DNS for URL: {}", url, e);
+            }
+        }
+    }
+}
+
+
+
+
+
+
+
+
+
+application.proipertis : 
+
+spring:
+  application:
+    name: LoginService
+  ldap:
+    domain: ${LDAP_DOMAIN}
+    urls: ${LDAP_URL}
+    base: ${LDAP_BASE}
+    username: ${LDAP_USERNAME}
+    password: ${LDAP_PASSWORD}
+
+  profiles:
+    active: dev
+  main:
+    web-application-type: reactive
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+  config:
+    import: "optional:file:.env[.properties]"
+
+# ========== DB Details ==========
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+
+  # ========== kafka Details ==========
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 2147483647
+      properties:
+        enable.idempotence: true
+        linger.ms: 0
+        request.timeout.ms: 5000
+
+server:
+  port: 8085
+
+# ========== JWT MODE ==========
+security:
+  jwt:
+    mode: hmac
+    hmac-base64-secret: ${JWT_SECRET}
+    #    Timeout in 15 Min (900 Sec)
+    ttl-seconds: 900
+#    ttl-seconds: 60
+    refresh-ttl-seconds: 43200
+  ldap:
+    # LOCAL WINDOWS PATH EXAMPLE (Note the forward slashes /)
+    truststore-path: ${LDAP_TRUSTSTORE_PATH}
+    truststore-password: ${LDAP_TRUSTSTORE_PASSWORD}
+  payload:
+    rsa-private: ${RSA_PRIVATE}
+    rsa-public: ${RSA_PUBLIC}
+  rate-limit:
+    auth:
+      max-per-minute: 20
+
+# ========== Redis ==========
+redis:
+  enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      database: 0
+      # password: ""  # if needed
+
+# ========== Logging ==========
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd :: HH:mm:ss.SSS ||} %highlight(%-5level:: %file: | %line |){ERROR=bold red, WARN=yellow, INFO=white, DEBUG=green, TRACE=green} :: %msg%n"
+
+
+# ========= Actuator ==========
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: LoginService
+    description: Service to handle Login Related Active User check, Login, Logout, Refresh token, Update Password
+    version: 1.0.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+application-prod.proipertis :
+
+security:
+  jwt:
+    mode: hmac
+    hmac-base64-secret: ${JWT_SECRET}
+    ttl-seconds: 900
+  internal:
+    kafka-aes-key: ${KAFKA_AES_SECRET}
+
+spring:
+  ldap:
+    domain: ${LDAP_DOMAIN}
+    urls: ${LDAP_URL}
+    base: ${LDAP_BASE}
+    username: ${LDAP_USERNAME}
+    password: ${LDAP_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      database: 0
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 2147483647
+      properties:
+        enable.idempotence: true
+        linger.ms: 0
+        request.timeout.ms: 5000
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+  jpa:
+    database-platform : org.hibernate.dialect.OracleDialect
+
+
+
+
+
+
+
+
+kubernetss cofig maps, below there are two config maps, i am not suire whiuch was in use currently, please check all the mapings and the main ldap config file, and provide correct implmentations, also i want to connect with list seperated url instesad of the direct dns.
+
+[root@fcprodkubjump Microservices]# k describe cm config-ldap
+Name:         config-ldap
+Namespace:    backend
+Labels:       <none>
+Annotations:  <none>
+
+Data
+====
+LDAP_BASE:
+----
+dc=UATAD,dc=SBI
+
+LDAP_DOMAIN:
+----
+UATAD.SBI
+
+LDAP_TRUSTSTORE_PATH:
+----
+file:/etc/fincore/secrets/ad-truststore.jks
+
+LDAP_URL:
+----
+ldaps://corp.ad.sbi:636
+
+LDAP_USERNAME:
+----
+fincorecbops@CORP.AD.SBI
+
+
+BinaryData
+====
+
+Events:  <none>
+[root@fcprodkubjump Microservices]# k describe cm ldap-config
+Name:         ldap-config
+Namespace:    backend
+Labels:       <none>
+Annotations:  <none>
+
+Data
+====
+LDAP_TRUSTSTORE_PATH:
+----
+file:/etc/fincore/secrets/ad-truststore.jks
+
+SPRING_LDAP_URLS:
+----
+ldaps://corpdcmdgbl01.corp.ad.sbi:636 ldaps://corpdcmdgbl02.corp.ad.sbi:636 ldaps://corpdcmdgbl03.corp.ad.sbi:636 ldaps://corpdcmdgbl04.corp.ad.sbi:636 ldaps://corpdcmdrbl01.corp.ad.sbi:636 ldaps://corpdcmdrbl02.corp.ad.sbi:636 ldaps://corpdcmdrbl03.corp.ad.sbi:636 ldaps://corpdcmdrbl04.corp.ad.sbi:636
+
+SPRING_LDAP_USERNAME:
+----
+fincorecbops@CORP.AD.SBI
+
+
+BinaryData
+====
+
+Events:  <none>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
