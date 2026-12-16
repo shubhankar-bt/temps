@@ -138,3 +138,705 @@ Address: 10.190.192.36
 ~ $ getent hosts corpdcmdrbl1.corp.ad.sbi
 10.190.192.36     corpdcmdrbl1.corp.ad.sbi  corpdcmdrbl1.corp.ad.sbi
 ~ $
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[root@fcprodkubjump Microservices]# kubectl get pods -n backend -l login-deployment-6d9559576b-7n92k -o wide
+No resources found in backend namespace.
+[root@fcprodkubjump Microservices]# kubectl get pods -n backend -l app=login-backend^Co wide
+
+[root@fcprodkubjump Microservices]# ^C
+[root@fcprodkubjump Microservices]# ^C
+[root@fcprodkubjump Microservices]# kubectl exec -it login-deployment-6d9559576b-jq9d9
+-n backend
+-c login-backend-container
+-- /bin/sh
+error: you must specify at least one command for the container
+bash: -n: command not found...
+bash: -c: command not found...
+bash: --: command not found...
+[root@fcprodkubjump Microservices]# kubectl exec -it login-deployment-6d9559576b-jq9d9
+error: you must specify at least one command for the container
+[root@fcprodkubjump Microservices]# kc exec -it kubectl exec -it login-deployment-6d9559576b-jq9d9
+error: exec [POD] [COMMAND] is not supported anymore. Use exec [POD] -- [COMMAND] instead
+See 'kubectl exec -h' for help and examples
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- /sh
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "e2600c40c3dafa56f9b2777e421ed7a9fcb7d9517e06888962eaa515f905e705": OCI runtime exec failed: exec failed: unable to start container process: exec: "/sh": stat /sh: no such file or directory
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- bash
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "54a2f6bc693123d4759b671d2a3ce97075409ca958082777d8ee56158cdffd45": OCI runtime exec failed: exec failed: unable to start container process: exec: "bash": executable file not found in $PATH
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- /bash
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "2304d34d06b844247d3d6329116415161a6ce65f8be01100eb4ee70f2dc6f841": OCI runtime exec failed: exec failed: unable to start container process: exec: "/bash": stat /bash: no such file or directory
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- /sh
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "cf730fa94eb36ff2d8dc6b6150240e15b0726fed81715b9eb265a2f80aaf48e0": OCI runtime exec failed: exec failed: unable to start container process: exec: "/sh": stat /sh: no such file or directory
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- sh
+~ $ cat /etc/os-release
+NAME="Alpine Linux"
+ID=alpine
+VERSION_ID=3.20.2
+PRETTY_NAME="Alpine Linux v3.20"
+HOME_URL="https://alpinelinux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"
+~ $ cat /etc/hosts
+# Kubernetes-managed hosts file.
+127.0.0.1       localhost
+::1     localhost ip6-localhost ip6-loopback
+fe00::0 ip6-localnet
+fe00::0 ip6-mcastprefix
+fe00::1 ip6-allnodes
+fe00::2 ip6-allrouters
+192.168.6.251   login-deployment-6d9559576b-7n92k
+
+# Entries added by HostAliases.
+10.177.228.50   corpdcmdgbl1.corp.ad.sbi
+10.177.228.51   corpdcmdgbl2.corp.ad.sbi
+10.177.228.52   corpdcmdgbl3.corp.ad.sbi
+10.177.228.53   corpdcmdgbl4.corp.ad.sbi
+10.190.192.36   corpdcmdrbl1.corp.ad.sbi
+10.190.192.37   corpdcmdrbl2.corp.ad.sbi
+10.190.192.38   corpdcmdrbl3.corp.ad.sbi
+10.190.192.39   corpdcmdrbl4.corp.ad.sbi
+~ $ for cmd in nslookup dig getent nc openssl ldapsearch keytool jshell jcmd; do
+>    if command -v "$cmd" >/dev/null 2>&1; then
+>        echo "$cmd : AVAILABLE"
+>    else
+>        echo "$cmd : NOT AVAILABLE"
+>    fi
+> done
+nslookup : AVAILABLE
+dig : NOT AVAILABLE
+getent : AVAILABLE
+nc : AVAILABLE
+openssl : AVAILABLE
+ldapsearch : NOT AVAILABLE
+keytool : AVAILABLE
+jshell : AVAILABLE
+jcmd : AVAILABLE
+~ $ java -version
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+openjdk version "22.0.2" 2024-07-16
+OpenJDK Runtime Environment Temurin-22.0.2+9 (build 22.0.2+9)
+OpenJDK 64-Bit Server VM Temurin-22.0.2+9 (build 22.0.2+9, mixed mode, sharing)
+~ $ cat /etc/resolv.conf
+search backend.svc.cluster.local svc.cluster.local cluster.local
+nameserver 10.96.0.10
+options ndots:5
+~ $ printenv JAVA_TOOL_OPTIONS
+-Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+~ $ nslookup corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corp.ad.sbi
+Address: 10.177.228.50
+Name:   corp.ad.sbi
+Address: 10.177.228.51
+Name:   corp.ad.sbi
+Address: 10.190.192.37
+Name:   corp.ad.sbi
+Address: 10.176.54.31
+Name:   corp.ad.sbi
+Address: 10.190.192.38
+Name:   corp.ad.sbi
+Address: 10.190.192.39
+Name:   corp.ad.sbi
+Address: 10.176.54.30
+Name:   corp.ad.sbi
+Address: 10.189.37.135
+Name:   corp.ad.sbi
+Address: 10.177.228.53
+Name:   corp.ad.sbi
+Address: 10.176.54.32
+Name:   corp.ad.sbi
+Address: 10.176.53.145
+Name:   corp.ad.sbi
+Address: 10.177.228.52
+Name:   corp.ad.sbi
+Address: 10.189.37.138
+Name:   corp.ad.sbi
+Address: 10.190.192.36
+Name:   corp.ad.sbi
+Address: 10.189.37.137
+
+
+~ $ nslookup -type=SRV \
+> _ldap._tcp.dc._msdcs.corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl04.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl02.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl01.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl1.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl3.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl4.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl3.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl01.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl4.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl2.corp.ad.sbi
+
+~ $ nslookup corpdcmdgbl1.corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl1.corp.ad.sbi
+Address: 10.177.228.50
+
+
+~ $ nslookup corpdcmdrbl1.corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdrbl1.corp.ad.sbi
+Address: 10.190.192.36
+
+
+~ $ getent hosts corpdcmdgbl1.corp.ad.sbi
+10.177.228.50     corpdcmdgbl1.corp.ad.sbi  corpdcmdgbl1.corp.ad.sbi
+~ $ getent hosts corpdcmdrbl1.corp.ad.sbi
+10.190.192.36     corpdcmdrbl1.corp.ad.sbi  corpdcmdrbl1.corp.ad.sbi
+~ $ for dc in gbl1 gbl2 gbl3 gbl4 gbl01 gbl02 rbl1 rbl2 rbl3 rbl4 rbl01 rbl04; do
+>    host="corpdcmd${dc}.corp.ad.sbi"
+>    echo ""
+>    echo "========== $host =========="
+>    nslookup "$host"
+> done
+
+========== corpdcmdgbl1.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl1.corp.ad.sbi
+Address: 10.177.228.50
+
+
+
+========== corpdcmdgbl2.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdgbl2.corp.ad.sbi
+Address: 10.177.228.51
+
+
+========== corpdcmdgbl3.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl3.corp.ad.sbi
+Address: 10.177.228.52
+
+
+
+========== corpdcmdgbl4.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl4.corp.ad.sbi
+Address: 10.177.228.53
+
+
+
+========== corpdcmdgbl01.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdgbl01.corp.ad.sbi
+Address: 10.176.53.145
+
+
+========== corpdcmdgbl02.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl02.corp.ad.sbi
+Address: 10.176.54.30
+
+
+
+========== corpdcmdrbl1.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdrbl1.corp.ad.sbi
+Address: 10.190.192.36
+
+
+
+========== corpdcmdrbl2.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl2.corp.ad.sbi
+Address: 10.190.192.37
+
+
+========== corpdcmdrbl3.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl3.corp.ad.sbi
+Address: 10.190.192.38
+
+
+========== corpdcmdrbl4.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl4.corp.ad.sbi
+Address: 10.190.192.39
+
+
+========== corpdcmdrbl01.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl01.corp.ad.sbi
+Address: 10.189.37.135
+
+
+========== corpdcmdrbl04.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdrbl04.corp.ad.sbi
+Address: 10.189.37.138
+
+
+~ $ clear
+~ $ for dc in gbl1 gbl2 gbl3 gbl4 gbl01 gbl02 rbl1 rbl2 rbl3 rbl4 rbl01 rbl04; do
+>    host="corpdcmd${dc}.corp.ad.sbi"
+>    echo ""
+>    echo "========== $host =========="
+>    nslookup "$host"
+> done
+
+========== corpdcmdgbl1.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdgbl1.corp.ad.sbi
+Address: 10.177.228.50
+
+
+========== corpdcmdgbl2.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdgbl2.corp.ad.sbi
+Address: 10.177.228.51
+
+
+========== corpdcmdgbl3.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdgbl3.corp.ad.sbi
+Address: 10.177.228.52
+
+
+========== corpdcmdgbl4.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdgbl4.corp.ad.sbi
+Address: 10.177.228.53
+
+
+========== corpdcmdgbl01.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl01.corp.ad.sbi
+Address: 10.176.53.145
+
+
+
+========== corpdcmdgbl02.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdgbl02.corp.ad.sbi
+Address: 10.176.54.30
+
+
+
+========== corpdcmdrbl1.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl1.corp.ad.sbi
+Address: 10.190.192.36
+
+
+========== corpdcmdrbl2.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl2.corp.ad.sbi
+Address: 10.190.192.37
+
+
+========== corpdcmdrbl3.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+Name:   corpdcmdrbl3.corp.ad.sbi
+Address: 10.190.192.38
+
+
+
+========== corpdcmdrbl4.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl4.corp.ad.sbi
+Address: 10.190.192.39
+
+
+========== corpdcmdrbl01.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl01.corp.ad.sbi
+Address: 10.189.37.135
+
+
+========== corpdcmdrbl04.corp.ad.sbi ==========
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+
+
+Name:   corpdcmdrbl04.corp.ad.sbi
+Address: 10.189.37.138
+
+~ $ for site in gbl rbl; do
+>    for i in 1 2 3 4; do
+>        host="corpdcmd${site}${i}.corp.ad.sbi"
+>        echo ""
+>        echo "========== $host =========="
+>        if nc -z -w 3 "$host" 636; then
+>            echo "LDAPS TCP: SUCCESS"
+>        else
+>            echo "LDAPS TCP: FAILED"
+>        fi
+>    done
+> done
+
+========== corpdcmdgbl1.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdgbl2.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdgbl3.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdgbl4.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdrbl1.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdrbl2.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdrbl3.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+
+========== corpdcmdrbl4.corp.ad.sbi ==========
+LDAPS TCP: SUCCESS
+~ $ openssl s_client \
+> -connect corpdcmdgbl1.corp.ad.sbi:636 \
+> -servername corpdcmdgbl1.corp.ad.sbi \
+> -verify_hostname corpdcmdgbl1.corp.ad.sbi \
+> -verify_return_error </dev/null
+Connecting to 10.177.228.50
+CONNECTED(00000003)
+depth=0
+verify error:num=20:unable to get local issuer certificate
+280BC25FAE7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2091:
+---
+Certificate chain
+ 0 s:
+   i:DC=SBI, DC=AD, CN=SBI-PROD-RCA
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Sep  7 10:20:45 2026 GMT; NotAfter: Sep  7 10:20:45 2027 GMT
+---
+no peer certificate available
+---
+No client certificate CA names sent
+Requested Signature Algorithms: RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA1:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA1:DSA+SHA1:RSA+SHA512:ECDSA+SHA512
+Shared Requested Signature Algorithms: RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:ECDSA+SHA256:ECDSA+SHA384:RSA+SHA512:ECDSA+SHA512
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 2041 bytes and written 339 bytes
+Verification error: unable to get local issuer certificate
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+This TLS version forbids renegotiation.
+No ALPN negotiated
+Early data was not sent
+Verify return code: 20 (unable to get local issuer certificate)
+---
+~ $ openssl s_client \
+> -connect corpdcmdrbl1.corp.ad.sbi:636 \
+> -servername corpdcmdrbl1.corp.ad.sbi \
+> -verify_hostname corpdcmdrbl1.corp.ad.sbi \
+> -verify_return_error </dev/null
+Connecting to 10.190.192.36
+CONNECTED(00000003)
+depth=0
+verify error:num=20:unable to get local issuer certificate
+28DB0D679C7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2091:
+---
+Certificate chain
+ 0 s:
+   i:DC=SBI, DC=AD, CN=SBI-PROD-RCA
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Sep  7 10:18:24 2026 GMT; NotAfter: Sep  7 10:18:24 2027 GMT
+---
+no peer certificate available
+---
+No client certificate CA names sent
+Requested Signature Algorithms: RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA1:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA1:DSA+SHA1:RSA+SHA512:ECDSA+SHA512
+Shared Requested Signature Algorithms: RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:ECDSA+SHA256:ECDSA+SHA384:RSA+SHA512:ECDSA+SHA512
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 2041 bytes and written 339 bytes
+Verification error: unable to get local issuer certificate
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+This TLS version forbids renegotiation.
+No ALPN negotiated
+Early data was not sent
+Verify return code: 20 (unable to get local issuer certificate)
+---
+~ $ -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl
+sh: -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl: not found
+~ $ -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+sh: -Dcom.sun.jndi.ldap.connect.pool.timeout=300000: not found
+~ $ jcmd -l
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+~ $ jcmd <PID> VM.system_properties | \
+> grep -E 'com.sun.jndi.ldap.connect.pool|java.net.preferIPv4Stack'
+sh: can't open PID: no such file
+~ $ jshell
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+Dec 16, 2026 11:42:43 AM java.util.prefs.FileSystemPreferences$1 run
+WARNING: Couldn't create user preferences directory. User preferences are unusable.
+Dec 16, 2026 11:42:43 AM java.util.prefs.FileSystemPreferences$1 run
+WARNING: java.io.IOException: No such file or directory
+|  Welcome to JShell -- Version 22.0.2
+|  For an introduction type: /help intro
+
+jshell> Dec 16, 2026 11:43:14 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:43:14 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+import jimportaming.*;
+   ...>
+   ...> import javax.naming.directory.*;
+   ...>
+   ...> import java.util.*;
+   ...>
+   ...> var env = new Hashtable<String, String>();
+   ...>
+   ...> env.put(Context.INITIAL_CONTEXT_FACTORY,
+   ...>
+   ...>         "com.sun.jndi.dns.DnsContextFactory");
+>....                                                                                                                                                                                                                                           ...>         }
+   ...>
+   ...>     } finally {
+   ...>
+   ...>         entries.close();
+   ...>
+   ...>     }
+   ...>
+   ...> }
+   ...>
+   ...> dns.close();
+   ...>  import javax.naming.*;
+   ...>
+   ...> import javax.naming.directory.*;
+   ...>
+   ...> import java.util.*;
+   ...>
+   ...> var env = new Hashtable<String, String>();
+   ...>
+   ...> env.put(Context.INITIAL_CONTEXT_FACTORY,
+   ...>
+   ...>         "com.sun.jndi.dns.DnsContextFactory");
+   ...>
+   ...> env.put(Context.PROVIDER_URL, "dns:");
+   ...>
+   ...> env.put("com.sun.jndi.dns.timeout.initial", "2000");
+   ...>
+   ...> env.put("com.sun.jndi.dns.timeout.retries", "1");
+   ...>
+   ...> var dns = new InitialDirContext(env);
+   ...>
+   ...> var attrs = dns.getAttributes(
+   ...>
+   ...>     "_ldap._tcp.dc._msdcs.corp.ad.sbi.",
+   ...>
+   ...>     new String[]{"SRV"}
+   ...>
+   ...> );
+   ...>
+   ...> var records = attrs.get("SRV");util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING:
+Dec 16, if (records != null) {util.prefs.FileSystemPreferences syncWorld
+WARNING:
+Dec 16,     var entries = records.getAll();leSystemPreferences checkLockFile0ErrorCode
+WARNING:
+Dec 16,     try {4:14 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING:
+Dec 16,         while (entries.hasMore()) {leSystemPreferences checkLockFile0ErrorCode
+WARNING:
+Dec 16,             System.out.println(entries.next());erences syncWorld
+WARNING:
+                }
+   ...>
+   ...>     } finally {
+   ...>
+   ...>         entries.close();
+   ...>
+   ...>     }
+   ...>
+   ...> }
+   ...>
+   ...> dns.close();Dec 16, 2026 11:45:14 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:45:14 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+
+
+jshell> exit
+|  Error:
+|  cannot find symbol
+|    symbol:   variable exit
+|  exit
+|  ^--^
+
+jshell> /exit
+|  Goodbye
+Dec 16, 2026 11:45:36 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:45:37 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Exception in thread "main" java.lang.IllegalStateException: java.util.prefs.BackingStoreException: Couldn't get file lock.
+        at jdk.jshell/jdk.internal.jshell.tool.JShellToolBuilder$PreferencesStorage.flush(JShellToolBuilder.java:313)
+        at jdk.jshell/jdk.internal.jshell.tool.JShellTool$ReplayableHistory.storeHistory(JShellTool.java:692)
+        at jdk.jshell/jdk.internal.jshell.tool.JShellTool.start(JShellTool.java:1008)
+        at jdk.jshell/jdk.internal.jshell.tool.JShellToolBuilder.start(JShellToolBuilder.java:261)
+        at jdk.jshell/jdk.internal.jshell.tool.JShellToolProvider.main(JShellToolProvider.java:120)
+Caused by: java.util.prefs.BackingStoreException: Couldn't get file lock.
+        at java.prefs/java.util.prefs.FileSystemPreferences.sync(FileSystemPreferences.java:769)
+        at java.prefs/java.util.prefs.FileSystemPreferences.flush(FileSystemPreferences.java:864)
+        at jdk.jshell/jdk.internal.jshell.tool.JShellToolBuilder$PreferencesStorage.flush(JShellToolBuilder.java:311)
+        ... 4 more
+Dec 16, 2026 11:45:44 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:45:44 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+Dec 16, 2026 11:46:14 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:46:14 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+Dec 16, 2026 11:46:44 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:46:44 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+Dec 16, 2026 11:47:14 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:47:14 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+Dec 16, 2026 11:47:44 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:47:44 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+[1]+  Stopped                    jshell
+~ $ jobs -l
+[1]+  9139 Stopped               jshell
+~ $ kill -KILL %1
+~ $
+[1]+  Killed                     jshell
+~ $ jobs -l
+~ $ jcmd -l
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+~ $ ps -ef
+PID   USER     TIME  COMMAND
+    1 10001    12:50 java -jar app.jar
+ 9045 10001     0:00 sh
+ 9153 10001     0:00 [java]
+ 9203 10001     0:00 ps -ef
+~ $ jshell -J-Djava.util.prefs.userRoot="$PREF_DIR" --feedback concise
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+Dec 16, 2026 11:50:33 AM java.util.prefs.FileSystemPreferences$1 run
+WARNING: Couldn't create user preferences directory. User preferences are unusable.
+Dec 16, 2026 11:50:33 AM java.util.prefs.FileSystemPreferences$1 run
+WARNING: java.io.IOException: No such file or directory
+jshell> command -v javacDec 16, 2026 11:51:04 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:51:04 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+Dec 16, 2026 11:51:34 AM java.util.prefs.FileSystemPreferences checkLockFile0ErrorCode
+WARNING: Could not lock User prefs.  Unix error code 2.
+Dec 16, 2026 11:51:34 AM java.util.prefs.FileSystemPreferences syncWorld
+WARNING: Couldn't flush user prefs: java.util.prefs.BackingStoreException: Couldn't get file lock.
+
+jshell> [1]+  Stopped                    jshell -J-Djava.util.prefs.userRoot="${PREF_DIR}" --feedback concise
+~ $ jobs -l
+[1]+  9204 Stopped               jshell -J-Djava.util.prefs.userRoot="${PREF_DIR}" --feedback concise
+~ $ kill -KILL %1
