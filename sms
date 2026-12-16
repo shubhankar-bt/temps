@@ -1,244 +1,140 @@
-
-2026-12-14 :: 06:21:21.710 || INFO :: LoginUtility.java: | 11 | :: X-Forwarded-For ip : 10.0.26.124
-2026-12-14 :: 06:21:21.715 || INFO :: LoginUtility.java: | 11 | :: X-Forwarded-For ip : 10.0.26.124
-2026-12-14 :: 06:21:21.715 || INFO :: AuthController.java: | 124 | :: Login request for user: v1018405 from IP: 10.0.26.124
-2026-12-14 :: 06:21:21.731 || WARN :: SqlExceptionHelper.java: | 143 | :: HHH000247: ErrorCode: 942, SQLState: 42000
-2026-12-14 :: 06:21:21.731 || WARN :: SqlExceptionHelper.java: | 144 | :: ORA-00942: table or view does not exist
-
-https://docs.oracle.com/error-help/db/ora-00942/
-2026-12-14 :: 06:21:22.244 || WARN :: SqlExceptionHelper.java: | 143 | :: HHH000247: ErrorCode: 942, SQLState: 42000
-2026-12-14 :: 06:21:22.244 || WARN :: SqlExceptionHelper.java: | 144 | :: ORA-00942: table or view does not exist
-
-https://docs.oracle.com/error-help/db/ora-00942/
-2026-12-14 :: 06:21:22.757 || WARN :: SqlExceptionHelper.java: | 143 | :: HHH000247: ErrorCode: 942, SQLState: 42000
-2026-12-14 :: 06:21:22.757 || WARN :: SqlExceptionHelper.java: | 144 | :: ORA-00942: table or view does not exist
-
-https://docs.oracle.com/error-help/db/ora-00942/
-2026-12-14 :: 06:21:22.758 || ERROR:: GlobalExceptionHandler.java: | 56 | :: System Error
-org.springframework.dao.InvalidDataAccessResourceUsageException: JDBC exception executing SQL [ORA-00942: table or view does not exist
-
-https://docs.oracle.com/error-help/db/ora-00942/] [SELECT u.USER_ID AS USER_ID,
-       r.ROLE_ID AS ROLE_ID,
-       r.ROLE_NAME AS ROLE_NAME,
-       r.DESCRIPTION AS ROLE_DESCRIPTION,
-       r.ROLE_STATUS AS ROLE_STATUS,
-       r.ROLE_ACCESS AS ROLE_ACCESS,
-       ra.ACCESS_NAME AS ACCESS_NAME,
-       ra.ACCESS_DESCRIPTION AS ACCESS_DESCRIPTION,
-       ra.ACCESS_STATUS AS ACCESS_STATUS
-FROM user_roles u
-LEFT JOIN roles r ON u.ROLE_ID = r.ROLE_ID
-LEFT JOIN ROLE_ACCESS ra ON r.ROLE_ACCESS = ra.ACCESS_FLAG
-WHERE u.USER_ID = ?
-FETCH FIRST 1 ROWS ONLY
-]; SQL [SELECT u.USER_ID AS USER_ID,
-       r.ROLE_ID AS ROLE_ID,
-       r.ROLE_NAME AS ROLE_NAME,
-       r.DESCRIPTION AS ROLE_DESCRIPTION,
-       r.ROLE_STATUS AS ROLE_STATUS,
-       r.ROLE_ACCESS AS ROLE_ACCESS,
-       ra.ACCESS_NAME AS ACCESS_NAME,
-       ra.ACCESS_DESCRIPTION AS ACCESS_DESCRIPTION,
-       ra.ACCESS_STATUS AS ACCESS_STATUS
-FROM user_roles u
-LEFT JOIN roles r ON u.ROLE_ID = r.ROLE_ID
-LEFT JOIN ROLE_ACCESS ra ON r.ROLE_ACCESS = ra.ACCESS_FLAG
-WHERE u.USER_ID = ?
-FETCH FIRST 1 ROWS ONLY
-]
-        at org.springframework.orm.jpa.hibernate.HibernateExceptionTranslator.convertHibernateAccessException(HibernateExceptionTranslator.java:156)
-        Suppressed: The stacktrace has been enhanced by Reactor, refer to additional information below:
-Error has been observed at the following site(s):
-        *__checkpoint ⇢ Handler com.fincore.gateway.Controller.AuthController#login(ServerHttpRequest, ServerHttpResponse, UserDto) [DispatcherHandler]
-Original Stack Trace:
-                at org.springframework.orm.jpa.hibernate.HibernateExceptionTranslator.convertHibernateAccessException(HibernateExceptionTranslator.java:156)
-                at org.springframework.orm.jpa.hibernate.HibernateExceptionTranslator.convertHibernateAccessException(HibernateExceptionTranslator.java:131)
-                at org.springframework.orm.jpa.hibernate.HibernateExceptionTranslator.translateExceptionIfPossible(HibernateExceptionTranslator.java:105)
-                at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:223)
-                at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:577)
-                at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
-                at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:346)
-                at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:157)
-                at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-                at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:137)
-                at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-                at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:222)
-                at jdk.proxy2/jdk.proxy2.$Proxy155.getUserRole(Unknown Source)
-                at com.fincore.gateway.Service.LoginServiceImpl.verifyUserCredentials(LoginServiceImpl.java:169)
-                at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-                at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-                at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
-                at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
-                at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
-                at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
-                at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-                at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
-                at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
-                at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$4(Retry.java:211)
-                at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
-                at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
-                at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-                at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-                at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
-                at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
-                at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
-                at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-                at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
-                at com.fincore.gateway.Service.LoginServiceImpl$$SpringCGLIB$$0.verifyUserCredentials(<generated>)
-                at com.fincore.gateway.Controller.AuthController.lambda$login$0(AuthController.java:132)
-                at reactor.core.publisher.MonoCallable.call(MonoCallable.java:69)
-                at reactor.core.publisher.FluxSubscribeOnCallable$CallableSubscribeOnSubscription.run(FluxSubscribeOnCallable.java:228)
-                at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:72)
-                at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:28)
-                at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-                at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304)
-                at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-                at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-                at java.base/java.lang.Thread.run(Thread.java:1570)
-Caused by: org.hibernate.exception.SQLGrammarException: JDBC exception executing SQL [ORA-00942: table or view does not exist
-
-https://docs.oracle.com/error-help/db/ora-00942/] [SELECT u.USER_ID AS USER_ID,
-       r.ROLE_ID AS ROLE_ID,
-       r.ROLE_NAME AS ROLE_NAME,
-       r.DESCRIPTION AS ROLE_DESCRIPTION,
-       r.ROLE_STATUS AS ROLE_STATUS,
-       r.ROLE_ACCESS AS ROLE_ACCESS,
-       ra.ACCESS_NAME AS ACCESS_NAME,
-       ra.ACCESS_DESCRIPTION AS ACCESS_DESCRIPTION,
-       ra.ACCESS_STATUS AS ACCESS_STATUS
-FROM user_roles u
-LEFT JOIN roles r ON u.ROLE_ID = r.ROLE_ID
-LEFT JOIN ROLE_ACCESS ra ON r.ROLE_ACCESS = ra.ACCESS_FLAG
-WHERE u.USER_ID = ?
-FETCH FIRST 1 ROWS ONLY
-]
-        at org.hibernate.exception.internal.SQLExceptionTypeDelegate.convert(SQLExceptionTypeDelegate.java:64)
-        at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:34)
-        at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:115)
-        at org.hibernate.sql.results.jdbc.internal.DeferredResultSetAccess.executeQuery(DeferredResultSetAccess.java:292)
-        at org.hibernate.sql.results.jdbc.internal.DeferredResultSetAccess.getResultSet(DeferredResultSetAccess.java:188)
-        at org.hibernate.sql.results.jdbc.internal.AbstractResultSetAccess.getResultSetMetaData(AbstractResultSetAccess.java:52)
-        at org.hibernate.sql.results.jdbc.internal.AbstractResultSetAccess.getColumnCount(AbstractResultSetAccess.java:66)
-        at org.hibernate.query.results.internal.ResultSetMappingImpl.resolve(ResultSetMappingImpl.java:183)
-        at org.hibernate.sql.exec.internal.JdbcSelectExecutorStandardImpl.resolveJdbcValues(JdbcSelectExecutorStandardImpl.java:409)
-        at org.hibernate.sql.exec.internal.JdbcSelectExecutorStandardImpl.resolveJdbcValuesSource(JdbcSelectExecutorStandardImpl.java:349)
-        at org.hibernate.sql.exec.internal.JdbcSelectExecutorStandardImpl.doExecuteQuery(JdbcSelectExecutorStandardImpl.java:143)
-        at org.hibernate.sql.exec.internal.JdbcSelectExecutorStandardImpl.executeQuery(JdbcSelectExecutorStandardImpl.java:100)
-        at org.hibernate.sql.exec.spi.JdbcSelectExecutor.executeQuery(JdbcSelectExecutor.java:63)
-        at org.hibernate.sql.exec.spi.JdbcSelectExecutor.list(JdbcSelectExecutor.java:137)
-        at org.hibernate.sql.exec.spi.JdbcSelectExecutor.list(JdbcSelectExecutor.java:114)
-        at org.hibernate.sql.exec.spi.JdbcSelectExecutor.list(JdbcSelectExecutor.java:104)
-        at org.hibernate.query.sql.internal.NativeSelectQueryPlanImpl.performList(NativeSelectQueryPlanImpl.java:138)
-        at org.hibernate.query.sql.internal.NativeQueryImpl.doList(NativeQueryImpl.java:756)
-        at org.hibernate.query.spi.AbstractSelectionQuery.list(AbstractSelectionQuery.java:153)
-        at org.hibernate.query.spi.AbstractSelectionQuery.getSingleResultOrNull(AbstractSelectionQuery.java:320)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.orm.jpa.SharedEntityManagerCreator$DeferredQueryInvocationHandler.invoke(SharedEntityManagerCreator.java:567)
-        at jdk.proxy2/jdk.proxy2.$Proxy197.getSingleResultOrNull(Unknown Source)
-        at org.springframework.data.jpa.repository.query.JpaQueryExecution$SingleEntityExecution.doExecute(JpaQueryExecution.java:337)
-        at org.springframework.data.jpa.repository.query.JpaQueryExecution.execute(JpaQueryExecution.java:100)
-        at org.springframework.data.jpa.repository.query.AbstractJpaQuery.doExecute(AbstractJpaQuery.java:166)
-        at org.springframework.data.jpa.repository.query.AbstractJpaQuery.execute(AbstractJpaQuery.java:156)
-        at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:169)
-        at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
-        at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:167)
-        at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:146)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:133)
-        at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:371)
-        at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:135)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:137)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:222)
-        at jdk.proxy2/jdk.proxy2.$Proxy155.getUserRole(Unknown Source)
-        at com.fincore.gateway.Service.LoginServiceImpl.verifyUserCredentials(LoginServiceImpl.java:169)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
-        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
-        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$4(Retry.java:211)
-        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
-        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
-        at com.fincore.gateway.Service.LoginServiceImpl$$SpringCGLIB$$0.verifyUserCredentials(<generated>)
-        at com.fincore.gateway.Controller.AuthController.lambda$login$0(AuthController.java:132)
-        at reactor.core.publisher.MonoCallable.call(MonoCallable.java:69)
-        at reactor.core.publisher.FluxSubscribeOnCallable$CallableSubscribeOnSubscription.run(FluxSubscribeOnCallable.java:228)
-        at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:72)
-        at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:28)
-        at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-        at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304)
-        at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-        at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-        at java.base/java.lang.Thread.run(Thread.java:1570)
-Caused by: java.sql.SQLSyntaxErrorException: ORA-00942: table or view does not exist
-
-https://docs.oracle.com/error-help/db/ora-00942/
-        at oracle.jdbc.driver.T4CTTIoer11.processError(T4CTTIoer11.java:719)
-        at oracle.jdbc.driver.T4CTTIoer11.processError(T4CTTIoer11.java:619)
-        at oracle.jdbc.driver.T4C8Oall.processError(T4C8Oall.java:1376)
-        at oracle.jdbc.driver.T4CTTIfun.receive(T4CTTIfun.java:997)
-        at oracle.jdbc.driver.T4CTTIfun.receive(T4CTTIfun.java:813)
-        at oracle.jdbc.driver.T4CTTIfun.doRPC(T4CTTIfun.java:241)
-        at oracle.jdbc.driver.T4C8Oall.doOALL(T4C8Oall.java:525)
-        at oracle.jdbc.driver.T4CPreparedStatement.doOall8(T4CPreparedStatement.java:307)
-        at oracle.jdbc.driver.T4CPreparedStatement.executeForDescribe(T4CPreparedStatement.java:1268)
-        at oracle.jdbc.driver.OracleStatement.prepareDefineBufferAndExecute(OracleStatement.java:1426)
-        at oracle.jdbc.driver.OracleStatement.executeMaybeDescribe(OracleStatement.java:1300)
-        at oracle.jdbc.driver.OracleStatement.executeSQLSelect(OracleStatement.java:1857)
-        at oracle.jdbc.driver.OracleStatement.doExecuteWithTimeout(OracleStatement.java:1633)
-        at oracle.jdbc.driver.OraclePreparedStatement.executeInternal(OraclePreparedStatement.java:3974)
-        at oracle.jdbc.driver.OraclePreparedStatement.executeQuery(OraclePreparedStatement.java:4161)
-        at oracle.jdbc.driver.OraclePreparedStatementWrapper.executeQuery(OraclePreparedStatementWrapper.java:1121)
-        at com.zaxxer.hikari.pool.ProxyPreparedStatement.executeQuery(ProxyPreparedStatement.java:52)
-        at com.zaxxer.hikari.pool.HikariProxyPreparedStatement.executeQuery(HikariProxyPreparedStatement.java)
-        at org.hibernate.sql.results.jdbc.internal.DeferredResultSetAccess.executeQuery(DeferredResultSetAccess.java:269)
-        ... 72 common frames omitted
-Caused by: Error : 942, Position : 409, SQL = SELECT u.USER_ID AS USER_ID,
-       r.ROLE_ID AS ROLE_ID,
-       r.ROLE_NAME AS ROLE_NAME,
-       r.DESCRIPTION AS ROLE_DESCRIPTION,
-       r.ROLE_STATUS AS ROLE_STATUS,
-       r.ROLE_ACCESS AS ROLE_ACCESS,
-       ra.ACCESS_NAME AS ACCESS_NAME,
-       ra.ACCESS_DESCRIPTION AS ACCESS_DESCRIPTION,
-       ra.ACCESS_STATUS AS ACCESS_STATUS
-FROM user_roles u
-LEFT JOIN roles r ON u.ROLE_ID = r.ROLE_ID
-LEFT JOIN ROLE_ACCESS ra ON r.ROLE_ACCESS = ra.ACCESS_FLAG
-WHERE u.USER_ID = :1 FETCH FIRST 1 ROWS ONLY
-, Original SQL = SELECT u.USER_ID AS USER_ID,
-       r.ROLE_ID AS ROLE_ID,
-       r.ROLE_NAME AS ROLE_NAME,
-       r.DESCRIPTION AS ROLE_DESCRIPTION,
-       r.ROLE_STATUS AS ROLE_STATUS,
-       r.ROLE_ACCESS AS ROLE_ACCESS,
-       ra.ACCESS_NAME AS ACCESS_NAME,
-       ra.ACCESS_DESCRIPTION AS ACCESS_DESCRIPTION,
-       ra.ACCESS_STATUS AS ACCESS_STATUS
-FROM user_roles u
-LEFT JOIN roles r ON u.ROLE_ID = r.ROLE_ID
-LEFT JOIN ROLE_ACCESS ra ON r.ROLE_ACCESS = ra.ACCESS_FLAG
-WHERE u.USER_ID = ?
-FETCH FIRST 1 ROWS ONLY
-, Error Message = ORA-00942: table or view does not exist
-
-        at oracle.jdbc.driver.T4CTTIoer11.processError(T4CTTIoer11.java:727)
-        ... 90 common frames omitted
+[root@fcprodkubjump Microservices]# kubectl exec -it login-deployment-6d9559576b-jq9d9
+error: you must specify at least one command for the container
+[root@fcprodkubjump Microservices]# kc exec -it kubectl exec -it login-deployment-6d9559576b-jq9d9
+error: exec [POD] [COMMAND] is not supported anymore. Use exec [POD] -- [COMMAND] instead
+See 'kubectl exec -h' for help and examples
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- /sh
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "e2600c40c3dafa56f9b2777e421ed7a9fcb7d9517e06888962eaa515f905e705": OCI runtime exec failed: exec failed: unable to start container process: exec: "/sh": stat /sh: no such file or directory
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- bash
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "54a2f6bc693123d4759b671d2a3ce97075409ca958082777d8ee56158cdffd45": OCI runtime exec failed: exec failed: unable to start container process: exec: "bash": executable file not found in $PATH
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- /bash
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "2304d34d06b844247d3d6329116415161a6ce65f8be01100eb4ee70f2dc6f841": OCI runtime exec failed: exec failed: unable to start container process: exec: "/bash": stat /bash: no such file or directory
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- /sh
+error: Internal error occurred: Internal error occurred: error executing command in container: failed to exec in container: failed to start exec "cf730fa94eb36ff2d8dc6b6150240e15b0726fed81715b9eb265a2f80aaf48e0": OCI runtime exec failed: exec failed: unable to start container process: exec: "/sh": stat /sh: no such file or directory
+[root@fcprodkubjump Microservices]# kc exec -it login-deployment-6d9559576b-7n92k -- sh
+~ $ cat /etc/os-release
+NAME="Alpine Linux"
+ID=alpine
+VERSION_ID=3.20.2
+PRETTY_NAME="Alpine Linux v3.20"
+HOME_URL="https://alpinelinux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"
+~ $ cat /etc/hosts
+# Kubernetes-managed hosts file.
+127.0.0.1       localhost
+::1     localhost ip6-localhost ip6-loopback
+fe00::0 ip6-localnet
+fe00::0 ip6-mcastprefix
+fe00::1 ip6-allnodes
+fe00::2 ip6-allrouters
+192.168.6.251   login-deployment-6d9559576b-7n92k
+ 
+# Entries added by HostAliases.
+10.177.228.50   corpdcmdgbl1.corp.ad.sbi
+10.177.228.51   corpdcmdgbl2.corp.ad.sbi
+10.177.228.52   corpdcmdgbl3.corp.ad.sbi
+10.177.228.53   corpdcmdgbl4.corp.ad.sbi
+10.190.192.36   corpdcmdrbl1.corp.ad.sbi
+10.190.192.37   corpdcmdrbl2.corp.ad.sbi
+10.190.192.38   corpdcmdrbl3.corp.ad.sbi
+10.190.192.39   corpdcmdrbl4.corp.ad.sbi
+~ $ for cmd in nslookup dig getent nc openssl ldapsearch keytool jshell jcmd; do
+>    if command -v "$cmd" >/dev/null 2>&1; then
+>        echo "$cmd : AVAILABLE"
+>    else
+>        echo "$cmd : NOT AVAILABLE"
+>    fi
+> done
+nslookup : AVAILABLE
+dig : NOT AVAILABLE
+getent : AVAILABLE
+nc : AVAILABLE
+openssl : AVAILABLE
+ldapsearch : NOT AVAILABLE
+keytool : AVAILABLE
+jshell : AVAILABLE
+jcmd : AVAILABLE
+~ $ java -version
+Picked up JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+openjdk version "22.0.2" 2024-07-16
+OpenJDK Runtime Environment Temurin-22.0.2+9 (build 22.0.2+9)
+OpenJDK 64-Bit Server VM Temurin-22.0.2+9 (build 22.0.2+9, mixed mode, sharing)
+~ $ cat /etc/resolv.conf
+search backend.svc.cluster.local svc.cluster.local cluster.local
+nameserver 10.96.0.10
+options ndots:5
+~ $ printenv JAVA_TOOL_OPTIONS
+-Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000
+~ $ nslookup corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+ 
+Name:   corp.ad.sbi
+Address: 10.177.228.50
+Name:   corp.ad.sbi
+Address: 10.177.228.51
+Name:   corp.ad.sbi
+Address: 10.190.192.37
+Name:   corp.ad.sbi
+Address: 10.176.54.31
+Name:   corp.ad.sbi
+Address: 10.190.192.38
+Name:   corp.ad.sbi
+Address: 10.190.192.39
+Name:   corp.ad.sbi
+Address: 10.176.54.30
+Name:   corp.ad.sbi
+Address: 10.189.37.135
+Name:   corp.ad.sbi
+Address: 10.177.228.53
+Name:   corp.ad.sbi
+Address: 10.176.54.32
+Name:   corp.ad.sbi
+Address: 10.176.53.145
+Name:   corp.ad.sbi
+Address: 10.177.228.52
+Name:   corp.ad.sbi
+Address: 10.189.37.138
+Name:   corp.ad.sbi
+Address: 10.190.192.36
+Name:   corp.ad.sbi
+Address: 10.189.37.137
+ 
+ 
+~ $ nslookup -type=SRV \
+> _ldap._tcp.dc._msdcs.corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+ 
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl04.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl02.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl01.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl1.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl3.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl4.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl3.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdgbl01.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl4.corp.ad.sbi
+_ldap._tcp.dc._msdcs.corp.ad.sbi        service = 0 100 389 corpdcmdrbl2.corp.ad.sbi
+ 
+~ $ nslookup corpdcmdgbl1.corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+ 
+Name:   corpdcmdgbl1.corp.ad.sbi
+Address: 10.177.228.50
+ 
+ 
+~ $ nslookup corpdcmdrbl1.corp.ad.sbi
+Server:         10.96.0.10
+Address:        10.96.0.10:53
+ 
+Name:   corpdcmdrbl1.corp.ad.sbi
+Address: 10.190.192.36
+ 
+ 
+~ $ getent hosts corpdcmdgbl1.corp.ad.sbi
+10.177.228.50     corpdcmdgbl1.corp.ad.sbi  corpdcmdgbl1.corp.ad.sbi
+~ $ getent hosts corpdcmdrbl1.corp.ad.sbi
+10.190.192.36     corpdcmdrbl1.corp.ad.sbi  corpdcmdrbl1.corp.ad.sbi
+~ $
