@@ -265,3 +265,60 @@ E:\Workspace\Fincore Main>
 
 
 
+E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO memory
+# Memory
+used_memory:2387184
+used_memory_human:2.28M
+used_memory_rss:19980288
+used_memory_rss_human:19.05M
+used_memory_peak:34439576
+used_memory_peak_human:32.84M
+used_memory_peak_perc:6.93%
+used_memory_overhead:1342752
+used_memory_startup:1296248
+used_memory_dataset:1044432
+used_memory_dataset_perc:95.74%
+allocator_allocated:4603912
+allocator_active:15335424
+allocator_resident:18087936
+allocator_muzzy:0
+total_system_memory:16764121088
+total_system_memory_human:15.61G
+used_memory_lua:32768
+used_memory_vm_eval:32768
+used_memory_lua_human:32.00K
+used_memory_scripts_eval:0
+number_of_cached_scripts:0
+number_of_functions:0
+number_of_libraries:0
+used_memory_vm_functions:33792
+used_memory_vm_total:66560
+used_memory_vm_total_human:65.00K
+used_memory_functions:192
+used_memory_scripts:192
+used_memory_scripts_human:192B
+maxmemory:0
+maxmemory_human:0B
+maxmemory_policy:noeviction
+allocator_frag_ratio:3.94
+allocator_frag_bytes:7483640
+allocator_rss_ratio:1.18
+allocator_rss_bytes:2752512
+rss_overhead_ratio:1.10
+rss_overhead_bytes:1892352
+mem_fragmentation_ratio:8.51
+mem_fragmentation_bytes:17631496
+mem_not_counted_for_evict:0
+mem_replication_backlog:0
+mem_total_replication_buffers:0
+mem_clients_slaves:0
+mem_clients_normal:36688
+mem_cluster_links:0
+mem_aof_buffer:0
+mem_allocator:jemalloc-5.3.0
+mem_overhead_db_hashtable_rehashing:0
+active_defrag_running:0
+lazyfree_pending_objects:0
+lazyfreed_objects:0
+
+E:\Workspace\Fincore Main>
