@@ -68,6 +68,34 @@ E:\Workspace\Fincore Main>
 
 
 
+E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli CONFIG GET maxmemory maxmemory-policy save appendonly appendfsync dir dbfilename repl-backlog-size protected-mode
+ 1) "dir"
+ 2) "/data"
+ 3) "appendonly"
+ 4) "no"
+ 5) "maxmemory"
+ 6) "0"
+ 7) "dbfilename"
+ 8) "dump.rdb"
+ 9) "maxmemory-policy"
+10) "noeviction"
+11) "repl-backlog-size"
+12) "1048576"
+13) "save"
+14) "3600 1 300 100 60 10000"
+15) "appendfsync"
+16) "everysec"
+17) "protected-mode"
+18) "no"
+
+E:\Workspace\Fincore Main>
+
+
+
+
+
+
+
 
 
 
