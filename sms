@@ -1,223 +1,74 @@
 
-E:\Workspace\Fincore Main>kubectl get pods -n backend --kubeconfig h06vksuatcbopscls-kubeconfig | findstr redis
-redis-deployment-5679fdc97d-wnzv8             1/1     Running   0          29d
+E:\Workspace\Fincore Main>kubectl get pod redis-deployment-5679fdc97d-wnzv8 -n backend --kubeconfig h06vksuatcbopscls-kubeconfig -o jsonpath="{.status.containerStatuses[0].imageID}"
+h06vksharbor.corp.ad.sbi/cbops/redis-server@sha256:39adcbb083b240642cd5738a75c4959c0393ef2a40fa545f2e1c7b55798eeda4
+E:\Workspace\Fincore Main>
 
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO server | findstr redis_version
-redis_version:7.4.7
 
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- ps aux | findstr sentinel
 
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- ls /etc/redis/
-ls: cannot access '/etc/redis/': No such file or directory
-command terminated with exit code 2
-
-E:\Workspace\Fincore Main>kubectl get pods -n backend --kubeconfig h06vksuatcbopscls-kubeconfig | findstr sentinel
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli -p 26379 PING
-Could not connect to Redis at 127.0.0.1:26379: Connection refused
-command terminated with exit code 1
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-sentinel --version
-Redis server v=7.4.7 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=7ff529a4e8a149e0
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-server --help
-Usage: ./redis-server [/path/to/redis.conf] [options] [-]
-       ./redis-server - (read config from stdin)
-       ./redis-server -v or --version
-       ./redis-server -h or --help
-       ./redis-server --test-memory <megabytes>
-       ./redis-server --check-system
-
-Examples:
-       ./redis-server (run the server with default conf)
-       echo 'maxmemory 128mb' | ./redis-server -
-       ./redis-server /etc/redis/6379.conf
-       ./redis-server --port 7777
-       ./redis-server --port 7777 --replicaof 127.0.0.1 8888
-       ./redis-server /etc/myredis.conf --loglevel verbose -
-       ./redis-server /etc/myredis.conf --loglevel verbose
-
-Sentinel mode:
-       ./redis-server /etc/sentinel.conf --sentinel
-command terminated with exit code 1
+in>kubectl get nodes --kubeconfig h06vksuatcbopscls-kubeconfig
+NAME                                              STATUS   ROLES           AGE    VERSION
+h06vksuatcbopscls-2cchf-5rtns                     Ready    control-plane   29d    v1.33.6+vmware.1-fips
+h06vksuatcbopscls-2cchf-7ngvg                     Ready    control-plane   29d    v1.33.6+vmware.1-fips
+h06vksuatcbopscls-2cchf-fjz9h                     Ready    control-plane   29d    v1.33.6+vmware.1-fips
+h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-7lmbb   Ready    <none>          29d    v1.33.6+vmware.1-fips
+h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-c7qgs   Ready    <none>          2d2h   v1.33.6+vmware.1-fips
+h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-kbtdk   Ready    <none>          29d    v1.33.6+vmware.1-fips
+h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-z7n7m   Ready    <none>          29d    v1.33.6+vmware.1-fips
 
 E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>kubectl get deployment redis-deployment -n backend --kubeconfig h06vksuatcbopscls-kubeconfig -o yaml
-apiVersion: apps/v1
-kind: Deployment
+
+
+
+
+
+E:\Workspace\Fincore Main>kubectl get svc redis-service -n backend --kubeconfig h06vksuatcbopscls-kubeconfig -o yaml
+apiVersion: v1
+kind: Service
 metadata:
   annotations:
-    deployment.kubernetes.io/revision: "4"
     meta.helm.sh/release-name: redis-service
     meta.helm.sh/release-namespace: backend
-  creationTimestamp: "2026-09-21T07:03:25Z"
-  generation: 4
+  creationTimestamp: "2026-09-21T07:03:24Z"
   labels:
     app.kubernetes.io/instance: redis-service
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: redis
     app.kubernetes.io/version: 1.16.0
     helm.sh/chart: redis-service-0.1.0
-  name: redis-deployment
+  name: redis-service
   namespace: backend
-  resourceVersion: "214457127"
-  uid: 2aa7d9c0-cc33-4011-969f-b38192ac0e0c
+  resourceVersion: "172124446"
+  uid: bb54c6ff-0aac-44f7-8c25-0c2d3533f1ef
 spec:
-  progressDeadlineSeconds: 600
-  replicas: 1
-  revisionHistoryLimit: 5
+  clusterIP: 10.99.77.122
+  clusterIPs:
+  - 10.99.77.122
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 6379
+    protocol: TCP
+    targetPort: 6379
   selector:
-    matchLabels:
-      app.kubernetes.io/instance: redis-service
-      app.kubernetes.io/name: redis
-  strategy:
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 1
-    type: RollingUpdate
-  template:
-    metadata:
-      annotations:
-        kubectl.kubernetes.io/restartedAt: "2026-10-21T12:12:44+05:30"
-      creationTimestamp: null
-      labels:
-        app.kubernetes.io/instance: redis-service
-        app.kubernetes.io/name: redis
-    spec:
-      automountServiceAccountToken: false
-      containers:
-      - image: h06vksharbor.corp.ad.sbi/cbops/redis-server:latest
-        imagePullPolicy: Always
-        lifecycle:
-          preStop:
-            exec:
-              command:
-              - sleep
-              - "5"
-        livenessProbe:
-          failureThreshold: 3
-          initialDelaySeconds: 20
-          periodSeconds: 10
-          successThreshold: 1
-          tcpSocket:
-            port: http
-          timeoutSeconds: 3
-        name: redis
-        ports:
-        - containerPort: 6379
-          name: http
-          protocol: TCP
-        readinessProbe:
-          failureThreshold: 3
-          initialDelaySeconds: 10
-          periodSeconds: 5
-          successThreshold: 1
-          tcpSocket:
-            port: http
-          timeoutSeconds: 3
-        resources:
-          limits:
-            cpu: 750m
-            memory: 768Mi
-          requests:
-            cpu: 200m
-            memory: 256Mi
-        securityContext:
-          allowPrivilegeEscalation: true
-          readOnlyRootFilesystem: false
-        terminationMessagePath: /dev/termination-log
-        terminationMessagePolicy: File
-      dnsPolicy: ClusterFirst
-      enableServiceLinks: false
-      restartPolicy: Always
-      schedulerName: default-scheduler
-      securityContext:
-        runAsNonRoot: false
-      serviceAccount: redis-sa
-      serviceAccountName: redis-sa
-      terminationGracePeriodSeconds: 30
+    app.kubernetes.io/instance: redis-service
+    app.kubernetes.io/name: redis
+  sessionAffinity: None
+  type: ClusterIP
 status:
-  availableReplicas: 1
-  conditions:
-  - lastTransitionTime: "2026-09-21T07:03:25Z"
-    lastUpdateTime: "2026-09-21T07:03:25Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
-  - lastTransitionTime: "2026-09-21T07:03:25Z"
-    lastUpdateTime: "2026-10-21T06:42:55Z"
-    message: ReplicaSet "redis-deployment-5679fdc97d" has successfully progressed.
-    reason: NewReplicaSetAvailable
-    status: "True"
-    type: Progressing
-  observedGeneration: 4
-  readyReplicas: 1
-  replicas: 1
-  updatedReplicas: 1
+  loadBalancer: {}
 
 E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>
-E:\Workspace\Fincore Main>kubectl get svc -n backend --kubeconfig h06vksuatcbopscls-kubeconfig | findstr redis
-redis-service             ClusterIP   10.99.77.122     <none>        6379/TCP                            91d
 
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO replication
-# Replication
-role:master
-connected_slaves:0
-master_failover_state:no-failover
-master_replid:32a849856fa4cf1f9e792665d326fa38deefb7d6
-master_replid2:0000000000000000000000000000000000000000
-master_repl_offset:0
-second_repl_offset:-1
-repl_backlog_active:0
-repl_backlog_size:1048576
-repl_backlog_first_byte_offset:0
-repl_backlog_histlen:0
 
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO persistence
-# Persistence
-loading:0
-async_loading:0
-current_cow_peak:0
-current_cow_size:0
-current_cow_size_age:0
-current_fork_perc:0.00
-current_save_keys_processed:0
-current_save_keys_total:0
-rdb_changes_since_last_save:52
-rdb_bgsave_in_progress:0
-rdb_last_save_time:1797854153
-rdb_last_bgsave_status:ok
-rdb_last_bgsave_time_sec:0
-rdb_current_bgsave_time_sec:-1
-rdb_saves:746
-rdb_last_cow_size:7938048
-rdb_last_load_keys_expired:0
-rdb_last_load_keys_loaded:0
-aof_enabled:0
-aof_rewrite_in_progress:0
-aof_rewrite_scheduled:0
-aof_last_rewrite_time_sec:-1
-aof_current_rewrite_time_sec:-1
-aof_last_bgrewrite_status:ok
-aof_rewrites:0
-aof_rewrites_consecutive_failures:0
-aof_last_write_status:ok
-aof_last_cow_size:0
-module_fork_in_progress:0
-module_fork_last_cow_size:0
 
-E:\Workspace\Fincore Main>kubectl get pvc -n backend --kubeconfig h06vksuatcbopscls-kubeconfig
-NAME                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-debezium-pvc         Bound    pvc-b6a2575d-a8d7-4f5f-8f93-a294e56117ec   50Gi       RWO            h06-vks-sp-6   <unset>                 95d
-kafka-data-kafka-0   Bound    pvc-34360a99-be86-4953-9d7d-00d5f54947e6   50Gi       RWO            h06-vks-sp-6   <unset>                 95d
 
-E:\Workspace\Fincore Main>
+
+
+
+
+
+
 
