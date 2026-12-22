@@ -1,324 +1,76 @@
+class Dsu {
+    int[] parent;
+    int size[];
 
-E:\Workspace\Fincore Main>kubectl get pod redis-deployment-5679fdc97d-wnzv8 -n backend --kubeconfig h06vksuatcbopscls-kubeconfig -o jsonpath="{.status.containerStatuses[0].imageID}"
-h06vksharbor.corp.ad.sbi/cbops/redis-server@sha256:39adcbb083b240642cd5738a75c4959c0393ef2a40fa545f2e1c7b55798eeda4
-E:\Workspace\Fincore Main>
+    public Dsu(int x) {
+        parent = new int[x];
+        size = new int[x];
 
+        for (int i = 0; i < x; i++) {
+            parent[i] = i;
+            size[i] = 1;
+        }
+    }
 
+    public int find(int n) {
 
-in>kubectl get nodes --kubeconfig h06vksuatcbopscls-kubeconfig
-NAME                                              STATUS   ROLES           AGE    VERSION
-h06vksuatcbopscls-2cchf-5rtns                     Ready    control-plane   29d    v1.33.6+vmware.1-fips
-h06vksuatcbopscls-2cchf-7ngvg                     Ready    control-plane   29d    v1.33.6+vmware.1-fips
-h06vksuatcbopscls-2cchf-fjz9h                     Ready    control-plane   29d    v1.33.6+vmware.1-fips
-h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-7lmbb   Ready    <none>          29d    v1.33.6+vmware.1-fips
-h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-c7qgs   Ready    <none>          2d2h   v1.33.6+vmware.1-fips
-h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-kbtdk   Ready    <none>          29d    v1.33.6+vmware.1-fips
-h06vksuatcbopscls-node-pool-1-xg7gx-77xrn-z7n7m   Ready    <none>          29d    v1.33.6+vmware.1-fips
+        if (parent[n] == n)
+            return n;
 
-E:\Workspace\Fincore Main>
+        return parent[n] = find(parent[n]);
+    }
 
+    public boolean unionSet(int u, int v) {
 
+        int pu = find(u);
+        int pv = find(v);
 
+        if (pu == pv)
+            return false;
 
+        if (size[pu] >= size[pv]) {
+            parent[pv] = pu;
+            size[pu] += size[pv];
+        } else {
+            parent[pu] = pv;
+            size[pv] += size[pu];
+        }
 
-E:\Workspace\Fincore Main>kubectl get svc redis-service -n backend --kubeconfig h06vksuatcbopscls-kubeconfig -o yaml
-apiVersion: v1
-kind: Service
-metadata:
-  annotations:
-    meta.helm.sh/release-name: redis-service
-    meta.helm.sh/release-namespace: backend
-  creationTimestamp: "2026-09-21T07:03:24Z"
-  labels:
-    app.kubernetes.io/instance: redis-service
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: redis
-    app.kubernetes.io/version: 1.16.0
-    helm.sh/chart: redis-service-0.1.0
-  name: redis-service
-  namespace: backend
-  resourceVersion: "172124446"
-  uid: bb54c6ff-0aac-44f7-8c25-0c2d3533f1ef
-spec:
-  clusterIP: 10.99.77.122
-  clusterIPs:
-  - 10.99.77.122
-  internalTrafficPolicy: Cluster
-  ipFamilies:
-  - IPv4
-  ipFamilyPolicy: SingleStack
-  ports:
-  - name: http
-    port: 6379
-    protocol: TCP
-    targetPort: 6379
-  selector:
-    app.kubernetes.io/instance: redis-service
-    app.kubernetes.io/name: redis
-  sessionAffinity: None
-  type: ClusterIP
-status:
-  loadBalancer: {}
+        return true;
+    }
+}
 
-E:\Workspace\Fincore Main>
+class Solution {
+    public List<List<String>> accountsMerge(List<List<String>> accounts) {
+        Dsu dsu = new Dsu(accounts.size());
 
+        HashMap<String, Integer> emails = new HashMap<>();
 
+        for (int i = 0; i < accounts.size(); i++) {
+            for (int j = 1; j < accounts.get(i).size(); j++) {
+                if (emails.containsKey(accounts.get(i).get(j))) {
+                    dsu.unionSet(i, emails.get(accounts.get(i).get(j)));
+                }
+                emails.putIfAbsent(accounts.get(i).get(j), i);
+            }
+        }
 
+        Map<Integer, List<String>> merged = new HashMap<>(); // root 1 -> [a,b,c,d]
 
+        // now find the ultimate parent for all the emaails stored in the emails map
+        for (var entry : emails.entrySet()) {
+            String email = entry.getKey().toString();
+            int parent = dsu.find(entry.getValue());
 
+            merged.putIfAbsent(parent, new ArrayList<>());
+            merged.get(parent).add(email);
+        }
 
+        
 
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli CONFIG GET maxmemory maxmemory-policy save appendonly appendfsync dir dbfilename repl-backlog-size protected-mode
- 1) "dir"
- 2) "/data"
- 3) "appendonly"
- 4) "no"
- 5) "maxmemory"
- 6) "0"
- 7) "dbfilename"
- 8) "dump.rdb"
- 9) "maxmemory-policy"
-10) "noeviction"
-11) "repl-backlog-size"
-12) "1048576"
-13) "save"
-14) "3600 1 300 100 60 10000"
-15) "appendfsync"
-16) "everysec"
-17) "protected-mode"
-18) "no"
-
-E:\Workspace\Fincore Main>
+        List<List<String>> res = new ArrayList<>();
 
 
-
-
-
-
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO clients
-# Clients
-connected_clients:20
-cluster_connections:0
-maxclients:10000
-client_recent_max_input_buffer:8
-client_recent_max_output_buffer:0
-blocked_clients:0
-tracking_clients:0
-pubsub_clients:1
-watching_clients:0
-clients_in_timeout_table:0
-total_watched_keys:0
-total_blocking_keys:0
-total_blocking_keys_on_nokey:0
-
-E:\Workspace\Fincore Main>
-
-
-
-
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO stats
-# Stats
-total_connections_received:765412
-total_commands_processed:50949
-instantaneous_ops_per_sec:0
-total_net_input_bytes:51081976
-total_net_output_bytes:144110298
-total_net_repl_input_bytes:0
-total_net_repl_output_bytes:0
-instantaneous_input_kbps:0.00
-instantaneous_output_kbps:0.00
-instantaneous_input_repl_kbps:0.00
-instantaneous_output_repl_kbps:0.00
-rejected_connections:0
-sync_full:0
-sync_partial_ok:0
-sync_partial_err:0
-expired_subkeys:0
-expired_keys:1619
-expired_stale_perc:0.00
-expired_time_cap_reached_count:0
-expire_cycle_cpu_milliseconds:81966
-evicted_keys:0
-evicted_clients:0
-evicted_scripts:0
-total_eviction_exceeded_time:0
-current_eviction_exceeded_time:0
-keyspace_hits:23100
-keyspace_misses:543
-pubsub_channels:1
-pubsub_patterns:0
-pubsubshard_channels:0
-latest_fork_usec:506
-total_forks:747
-migrate_cached_sockets:0
-slave_expires_tracked_keys:0
-active_defrag_hits:0
-active_defrag_misses:0
-active_defrag_key_hits:0
-active_defrag_key_misses:0
-total_active_defrag_time:0
-current_active_defrag_time:0
-tracking_total_keys:0
-tracking_total_items:0
-tracking_total_prefixes:0
-unexpected_error_replies:0
-total_error_replies:252
-dump_payload_sanitizations:0
-total_reads_processed:816225
-total_writes_processed:49731
-io_threaded_reads_processed:0
-io_threaded_writes_processed:0
-client_query_buffer_limit_disconnections:0
-client_output_buffer_limit_disconnections:0
-reply_buffer_shrinks:292
-reply_buffer_expands:66
-eventloop_cycles:26973077
-eventloop_duration_sum:6986915947
-eventloop_duration_cmd_sum:1212107
-instantaneous_eventloop_cycles_per_sec:10
-instantaneous_eventloop_duration_usec:320
-acl_access_denied_auth:0
-acl_access_denied_cmd:0
-acl_access_denied_key:0
-acl_access_denied_channel:0
-
-E:\Workspace\Fincore Main>
-
-
-
-
-
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO stats
-# Stats
-total_connections_received:765412
-total_commands_processed:50949
-instantaneous_ops_per_sec:0
-total_net_input_bytes:51081976
-total_net_output_bytes:144110298
-total_net_repl_input_bytes:0
-total_net_repl_output_bytes:0
-instantaneous_input_kbps:0.00
-instantaneous_output_kbps:0.00
-instantaneous_input_repl_kbps:0.00
-instantaneous_output_repl_kbps:0.00
-rejected_connections:0
-sync_full:0
-sync_partial_ok:0
-sync_partial_err:0
-expired_subkeys:0
-expired_keys:1619
-expired_stale_perc:0.00
-expired_time_cap_reached_count:0
-expire_cycle_cpu_milliseconds:81966
-evicted_keys:0
-evicted_clients:0
-evicted_scripts:0
-total_eviction_exceeded_time:0
-current_eviction_exceeded_time:0
-keyspace_hits:23100
-keyspace_misses:543
-pubsub_channels:1
-pubsub_patterns:0
-pubsubshard_channels:0
-latest_fork_usec:506
-total_forks:747
-migrate_cached_sockets:0
-slave_expires_tracked_keys:0
-active_defrag_hits:0
-active_defrag_misses:0
-active_defrag_key_hits:0
-active_defrag_key_misses:0
-total_active_defrag_time:0
-current_active_defrag_time:0
-tracking_total_keys:0
-tracking_total_items:0
-tracking_total_prefixes:0
-unexpected_error_replies:0
-total_error_replies:252
-dump_payload_sanitizations:0
-total_reads_processed:816225
-total_writes_processed:49731
-io_threaded_reads_processed:0
-io_threaded_writes_processed:0
-client_query_buffer_limit_disconnections:0
-client_output_buffer_limit_disconnections:0
-reply_buffer_shrinks:292
-reply_buffer_expands:66
-eventloop_cycles:26973077
-eventloop_duration_sum:6986915947
-eventloop_duration_cmd_sum:1212107
-instantaneous_eventloop_cycles_per_sec:10
-instantaneous_eventloop_duration_usec:320
-acl_access_denied_auth:0
-acl_access_denied_cmd:0
-acl_access_denied_key:0
-acl_access_denied_channel:0
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO keyspace
-# Keyspace
-db0:keys=104,expires=23,avg_ttl=30894653,subexpiry=0
-
-E:\Workspace\Fincore Main>
-
-
-
-E:\Workspace\Fincore Main>kubectl exec -it -n backend --kubeconfig h06vksuatcbopscls-kubeconfig redis-deployment-5679fdc97d-wnzv8 -- redis-cli INFO memory
-# Memory
-used_memory:2387184
-used_memory_human:2.28M
-used_memory_rss:19980288
-used_memory_rss_human:19.05M
-used_memory_peak:34439576
-used_memory_peak_human:32.84M
-used_memory_peak_perc:6.93%
-used_memory_overhead:1342752
-used_memory_startup:1296248
-used_memory_dataset:1044432
-used_memory_dataset_perc:95.74%
-allocator_allocated:4603912
-allocator_active:15335424
-allocator_resident:18087936
-allocator_muzzy:0
-total_system_memory:16764121088
-total_system_memory_human:15.61G
-used_memory_lua:32768
-used_memory_vm_eval:32768
-used_memory_lua_human:32.00K
-used_memory_scripts_eval:0
-number_of_cached_scripts:0
-number_of_functions:0
-number_of_libraries:0
-used_memory_vm_functions:33792
-used_memory_vm_total:66560
-used_memory_vm_total_human:65.00K
-used_memory_functions:192
-used_memory_scripts:192
-used_memory_scripts_human:192B
-maxmemory:0
-maxmemory_human:0B
-maxmemory_policy:noeviction
-allocator_frag_ratio:3.94
-allocator_frag_bytes:7483640
-allocator_rss_ratio:1.18
-allocator_rss_bytes:2752512
-rss_overhead_ratio:1.10
-rss_overhead_bytes:1892352
-mem_fragmentation_ratio:8.51
-mem_fragmentation_bytes:17631496
-mem_not_counted_for_evict:0
-mem_replication_backlog:0
-mem_total_replication_buffers:0
-mem_clients_slaves:0
-mem_clients_normal:36688
-mem_cluster_links:0
-mem_aof_buffer:0
-mem_allocator:jemalloc-5.3.0
-mem_overhead_db_hashtable_rehashing:0
-active_defrag_running:0
-lazyfree_pending_objects:0
-lazyfreed_objects:0
-
-E:\Workspace\Fincore Main>
+        return res;
+    }
+}
