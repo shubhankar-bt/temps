@@ -1,0 +1,17 @@
+# Merge into each DEV consumer's deployment template. Preserve existing labels/env.
+spec:
+  template:
+    metadata:
+      labels:
+        fc-ha-client: "true"
+    spec:
+      containers:
+        - name: REPLACE_WITH_APPLICATION_CONTAINER
+          env:
+            - name: FC_HA_TLS
+              value: "true" # Set to "false" only for the isolated DEV plaintext demo
+            - name: FC_HA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fc-ha-app
+                  key: password

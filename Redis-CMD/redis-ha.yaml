@@ -1,0 +1,219 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: fc-ha
+  namespace: backend
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    fincore-redis: ha-v1
+  ports:
+  - name: redis
+    port: 6379
+  - name: sentinel
+    port: 26379
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fc-ha
+  namespace: backend
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      fincore-redis: ha-v1
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fc-ha
+  namespace: backend
+spec:
+  podSelector:
+    matchLabels:
+      fincore-redis: ha-v1
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          fincore-redis: ha-v1
+    - podSelector:
+        matchLabels:
+          fc-ha-client: 'true'
+    ports:
+    - port: 6379
+      protocol: TCP
+    - port: 26379
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: fc-ha
+  namespace: backend
+spec:
+  serviceName: fc-ha
+  replicas: 3
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: OnDelete
+  selector:
+    matchLabels:
+      fincore-redis: ha-v1
+  template:
+    metadata:
+      labels:
+        fincore-redis: ha-v1
+    spec:
+      serviceAccountName: redis-sa
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                fincore-redis: ha-v1
+      volumes:
+      - name: scripts
+        configMap:
+          name: fc-ha
+      - name: tls
+        secret:
+          secretName: fc-ha-tls
+          optional: true
+          defaultMode: 288
+      containers:
+      - name: redis
+        image: replace-me.invalid/redis-server:replace-me
+        imagePullPolicy: IfNotPresent
+        command:
+        - /bin/sh
+        - /scripts/start.sh
+        - redis
+        env:
+        - name: PASS
+          valueFrom:
+            secretKeyRef:
+              name: fc-ha-auth
+              key: password
+        - name: APP
+          valueFrom:
+            secretKeyRef:
+              name: fc-ha-app
+              key: password
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: redis
+          containerPort: 6379
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 750m
+            memory: 768Mi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
+        - name: tls
+          mountPath: /cert
+          readOnly: true
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - /scripts/probe.sh
+            - redis
+          periodSeconds: 10
+          timeoutSeconds: 6
+          failureThreshold: 2
+        envFrom:
+        - configMapRef:
+            name: fc-ha-settings
+      - name: sentinel
+        image: replace-me.invalid/redis-server:replace-me
+        imagePullPolicy: IfNotPresent
+        command:
+        - /bin/sh
+        - /scripts/start.sh
+        - sentinel
+        env:
+        - name: PASS
+          valueFrom:
+            secretKeyRef:
+              name: fc-ha-auth
+              key: password
+        - name: APP
+          valueFrom:
+            secretKeyRef:
+              name: fc-ha-app
+              key: password
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: sentinel
+          containerPort: 26379
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
+        - name: tls
+          mountPath: /cert
+          readOnly: true
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - /scripts/probe.sh
+            - sentinel
+          periodSeconds: 10
+          timeoutSeconds: 6
+          failureThreshold: 2
+        envFrom:
+        - configMapRef:
+            name: fc-ha-settings
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: replace-me-storage-class
+      resources:
+        requests:
+          storage: 5Gi
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
