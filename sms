@@ -1,74 +1,289 @@
-2026-12-23 06:21:29.758 ERROR [http-nio-8087-exec-2] c.t.u.e.GlobalExceptionHandler: An unexpected error occurred: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
-        ''
-]
-org.springframework.ldap.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
-        ''
-]
-        at org.springframework.ldap.support.LdapUtils.convertLdapException(LdapUtils.java:186)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:388)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:326)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:632)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:602)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:1498)
-        at com.tcs.userservice.service.AdAuthenticationService.checkIfUserAbsent(AdAuthenticationService.java:32)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
-        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
-        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$5(Retry.java:301)
-        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
-        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
-        at com.tcs.userservice.service.AdAuthenticationService$$SpringCGLIB$$0.checkIfUserAbsent(<generated>)
-        at com.tcs.userservice.service.UserRequestServiceImpl.createNewRequest(UserRequestServiceImpl.java:71)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
-        at org.springframework.aop.framework.adapter.AfterReturningAdviceInterceptor.invoke(AfterReturningAdviceInterceptor.java:56)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:168)
-        at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:133)
-        at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:371)
-        at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
-        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$5(Retry.java:301)
-        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
-        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
-        at com.tcs.userservice.service.UserRequestServiceImpl$$SpringCGLIB$$0.createNewRequest(<generated>)
-        at com.tcs.userservice.controller.UserRequestController.createNewRequest(UserRequestController.java:41)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:252)
-        at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:184)
-        at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)
-        at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:934)
-        at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:853)
-        at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:86)
-        at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963)
 
-Caused by: javax.naming.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
-leted - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500
-{"@timestamp":"2026-12-23T11:51:29.761497802+05:30","level":"INFO","service":"UserService","traceId":"8fe62eb5-ab2a-4b55-906c-2a818cc62a35","userId":"v1018405","clientIp":"10.0.57.36","apiPath":"/api/user/create-request","class":"c.f.c.logging.MdcLoggingFilter","message":"API Execution Completed - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500","stack_trace":""}
+[root@fcprodkubjump Microservices]# kubectl exec -n backend deploy/user-deployment -- env | grep -i LDAP
+LDAP_DOMAIN=CORP.AD.SBI
+SPRING_LDAP_PASSWORD=Cb0ps#fc6101
+LDAP_TRUSTSTORE_PATH=file:/etc/fincore/secrets/ad-truststore.jks
+SPRING_LDAP_URLS=ldaps://corpdcmdgbl1.corp.ad.sbi:636 ldaps://corpdcmdgbl2.corp.ad.sbi:636 ldaps://corpdcmdgbl3.corp.ad.sbi:636 ldaps://corpdcmdgbl4.corp.ad.sbi:636 ldaps://corpdcmdrbl1.corp.ad.sbi:636 ldaps://corpdcmdrbl2.corp.ad.sbi:636 ldaps://corpdcmdrbl3.corp.ad.sbi:636 ldaps://corpdcmdrbl4.corp.ad.sbi:636
+SPRING_LDAP_USERNAME=fincorecbops@CORP.AD.SBI
+LDAP_BASE=DC=CORP,DC=AD,DC=SBI
+LDAP_TRUSTSTORE_PASSWORD=fincorecertprodcbops
+[root@fcprodkubjump Microservices]# kubectl describe cm config-ldap -n backend
+Name:         config-ldap
+Namespace:    backend
+Labels:       <none>
+Annotations:  <none>
+
+Data
+====
+LDAP_BASE:
+----
+dc=UATAD,dc=SBI
+
+LDAP_DOMAIN:
+----
+UATAD.SBI
+
+LDAP_TRUSTSTORE_PATH:
+----
+file:/etc/fincore/secrets/ad-truststore.jks
+
+LDAP_URL:
+----
+ldaps://corp.ad.sbi:636
+
+LDAP_USERNAME:
+----
+fincorecbops@CORP.AD.SBI
+
+
+BinaryData
+====
+
+Events:  <none>
+[root@fcprodkubjump Microservices]#
+
+
+
+
+
+[root@fcprodkubjump Microservices]# cat prod-user-deployment.yaml
+# --------------------------------------------
+# Service Account
+# --------------------------------------------
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: user-sa
+  namespace: backend
+
+---
+# --------------------------------------------
+# Deployment
+# --------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-deployment
+  namespace: backend
+
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: user-backend
+
+  template:
+    metadata:
+      labels:
+        app: user-backend
+
+    spec:
+      serviceAccountName: user-sa
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 2000
+
+      hostAliases:
+        # --- PRIMARY (GBL) ---
+        - ip: "10.177.228.50"
+          hostnames:
+            - "corpdcmdgbl1.corp.ad.sbi"
+        - ip: "10.177.228.51"
+          hostnames:
+            - "corpdcmdgbl2.corp.ad.sbi"
+        - ip: "10.177.228.52"
+          hostnames:
+            - "corpdcmdgbl3.corp.ad.sbi"
+        - ip: "10.177.228.53"
+          hostnames:
+            - "corpdcmdgbl4.corp.ad.sbi"
+        # --- SECONDARY / DR (RBL) ---
+        - ip: "10.190.192.36"
+          hostnames:
+            - "corpdcmdrbl1.corp.ad.sbi"
+        - ip: "10.190.192.37"
+          hostnames:
+            - "corpdcmdrbl2.corp.ad.sbi"
+        - ip: "10.190.192.38"
+          hostnames:
+            - "corpdcmdrbl3.corp.ad.sbi"
+        - ip: "10.190.192.39"
+          hostnames:
+            - "corpdcmdrbl4.corp.ad.sbi"
+
+      volumes:
+        - name: truststore-volume
+          secret:
+            secretName: ldap-truststore-file
+            items:
+              - key: ad-truststore.jks
+                path: ad-truststore.jks
+
+      containers:
+        - name: user-container
+          image: a2p05vksharbor.corp.ad.sbi/cbops/user-service:PR-08
+          imagePullPolicy: Always
+
+          volumeMounts:
+            - name: truststore-volume
+              mountPath: /etc/fincore/secrets
+              readOnly: true
+
+          envFrom:
+            - configMapRef:
+                name: redis-config
+            - configMapRef:
+                name: config-oracle
+            - configMapRef:
+                name: config-kafka
+            - secretRef:
+                name: kafka-aes-secret
+            - secretRef:
+                name: rsa-private-secret
+            - secretRef:
+                name: rsa-public-secret
+            - secretRef:
+                name: secret-oracle
+            - configMapRef:
+                name: ldap-config-new
+            - secretRef:
+                name: ldap-secret
+            - secretRef:
+                name: jwt-secret
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djava.net.preferIPv4Stack=true"
+            - name: SPRING_KAFKA_CONSUMER_GROUP_ID
+              value: "rbac-cache-group"
+
+          ports:
+            - containerPort: 8087
+
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          startupProbe:
+            tcpSocket:
+              port: 8087
+            failureThreshold: 60
+            periodSeconds: 10
+
+          livenessProbe:
+            tcpSocket:
+              port: 8087
+            initialDelaySeconds: 90
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          readinessProbe:
+            tcpSocket:
+              port: 8087
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 10"]
+
+---
+# --------------------------------------------
+# Service
+# --------------------------------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: backend
+
+spec:
+  selector:
+    app: user-backend
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8087
+
+  type: ClusterIP
+
+---
+# --------------------------------------------
+# Horizontal Pod Autoscaler
+# --------------------------------------------
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user-hpa
+  namespace: backend
+
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-deployment
+
+  minReplicas: 1
+  maxReplicas: 5
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300
+
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+---
+# --------------------------------------------
+# Pod Disruption Budget
+# --------------------------------------------
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: user-pdb
+  namespace: backend
+
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: user-backend
+[root@fcprodkubjump Microservices]#
+
+
+
+
+
+
