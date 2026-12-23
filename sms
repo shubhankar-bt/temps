@@ -205,3 +205,242 @@ Caused by: javax.naming.NameNotFoundException: [LDAP: error code 32 - 0000208D: 
 {"@timestamp":"2026-12-23T12:16:41.519602855+05:30","level":"ERROR","service":"UserService","traceId":"853c507a-e42e-4f22-954e-9bcab78040ca","userId":"v1018405","clientIp":"10.0.57.36","apiPath":"/api/user/create-request","class":"c.t.u.exception.GlobalExceptionHandler","message":"An unexpected error occurred: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:\n\t''\n\u0000]","stack_trace":"org.springframework.ldap.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:\n\t''\n\u0000]\n\tat org.springframework.ldap.support.LdapUtils.convertLdapException(LdapUtils.java:186)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:388)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:326)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:632)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:602)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:1498)\n\tat com.tcs.userservice.service.AdAuthenticationService.checkIfUserAbsent(AdAuthenticationService.java:32)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)\nCaused by: javax.naming.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:\n\t''\n\u0000]; remaining name '/'\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.mapErrorCode(LdapCtx.java:3310)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.processReturnCode(LdapCtx.java:3231)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.processReturnCode(LdapCtx.java:3022)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.searchAux(LdapCtx.java:1878)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.c_search(LdapCtx.java:1801)\n\tat java.naming/com.sun.jndi.toolkit.ctx.ComponentDirContext.p_search(ComponentDirContext.java:392)\n\tat java.naming/com.sun.jndi.toolkit.ctx.PartialCompositeDirContext.search(PartialCompositeDirContext.java:358)\n\tat java.naming/javax.naming.directory.InitialDirContext.search(InitialDirContext.java:359)\n\tat org.springframework.ldap.core.LdapTemplate.lambda$search$2(LdapTemplate.java:320)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:375)\n"}
 2026-12-23 06:46:41.525 INFO  [http-nio-8087-exec-1] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500
 {"@timestamp":"2026-12-23T12:16:41.525105361+05:30","level":"INFO","service":"UserService","traceId":"853c507a-e42e-4f22-954e-9bcab78040ca","userId":"v1018405","clientIp":"10.0.57.36","apiPath":"/api/user/create-request","class":"c.f.c.logging.MdcLoggingFilter","message":"API Execution Completed - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500","stack_trace":""}
+
+
+
+
+
+
+
+
+
+===============
+
+
+package com.tcs.userservice.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.ldap.CommunicationException;
+import org.springframework.ldap.core.AttributesMapper;
+import org.springframework.ldap.core.LdapTemplate;
+import org.springframework.ldap.query.LdapQueryBuilder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Service responsible for interacting with Active Directory.
+ * Handles the "Bind" operation to verify credentials.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AdAuthenticationService {
+
+    private final LdapTemplate ldapTemplate;
+
+    public boolean checkIfUserAbsent(String username) {
+        if (username == null || username.isBlank()) {
+            log.warn("LDAP User Check Failed: Empty username");
+            return true;
+        }
+
+        try {
+
+            List<String> existingUsers = ldapTemplate.search(
+                    LdapQueryBuilder.query().base("").filter("(sAMAccountName={0})", username),
+                    (AttributesMapper<String>) attributes -> attributes.get("sAMAccountName").get().toString()
+            );
+
+            log.error("LDAP User Check: {}", existingUsers.toString());
+
+            return existingUsers.isEmpty();
+        } catch (CommunicationException e) {
+            // Server is down or SSL failed.
+            log.error("LDAP CONNECTION ERROR: {}", e.getMessage());
+            // Throwing exception allows LoginService to know it wasn't a wrong password
+            throw new RuntimeException("LDAP Server Down");
+        }
+    }
+
+    public boolean checkIfUserEmailInvalid(String username, String email) {
+        if (username == null || username.isBlank()) {
+            log.warn("LDAP User Check Failed: Empty username");
+            return true;
+        }
+        if (email == null || email.isBlank()) {
+            log.warn("LDAP User Check Failed: Empty email");
+            return true;
+        }
+
+        try {
+
+            List<String> existingUsers = ldapTemplate.search(
+                    LdapQueryBuilder.query().base("").filter("(&(sAMAccountName={0})(mail={1}))", username, email),
+                    (AttributesMapper<String>) attributes -> attributes.get("sAMAccountName").get().toString()
+            );
+
+            log.error("LDAP User Email Check: {}", existingUsers.toString());
+
+            return existingUsers.isEmpty();
+        } catch (CommunicationException e) {
+            // Server is down or SSL failed.
+            log.error("LDAP CONNECTION ERROR: {}", e.getMessage());
+            // Throwing exception allows LoginService to know it wasn't a wrong password
+            throw new RuntimeException("LDAP Server Down");
+        }
+    }
+}
+
+
+
+
+
+application-prod.properties :
+
+
+server.port=8087
+
+# --- Database ---
+spring.datasource.driver-class-name=${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+spring.datasource.url=${SPRING_DATASOURCE_URL}
+spring.datasource.username=${SPRING_DATASOURCE_USERNAME}
+spring.datasource.password=${SPRING_DATASOURCE_PASSWORD
+
+# LOGIN SERVICE KEY USED BY common-entities
+jwt.secret=${JWT_SECRET}
+
+# --- Redis (Docker Localhost) ---
+# --- Redis Configuration ---
+spring.data.redis.host=${REDIS_HOST}
+spring.data.redis.port=${REDIS_PORT}
+
+# --- Kafka (Localhost) ---
+spring.kafka.consumer.bootstrap-servers=${KAFKA_CONSUMER_BOOTSTRAP_SERVERS}
+spring.kafka.producer.bootstrap-servers=${KAFKA_PRODUCER_BOOTSTRAP_SERVERS}
+spring.kafka.consumer.group-id=rbac-cache-group
+spring.kafka.consumer.auto-offset-reset=earliest
+
+# ========================= 2. LOG ROLLING POLICIES =========================
+# Keep logs for 7 days (Old logs auto-deleted)
+logging.logback.rollingpolicy.max-history=30
+
+# Log file rotation based on size (Each file max 10MB)
+logging.logback.rollingpolicy.max-file-size=10MB
+
+# Roll logs daily (Time-based rolling)
+logging.logback.rollingpolicy.file-name-pattern=${logging.file.path}/Archived/${spring.application.name}-%d{yyyy-MM-dd}.%i.log.zip
+
+# ========================= 3. LOG FORMATTING =========================
+# Console log pattern (Color-coded output)
+logging.pattern.console=%d{yyyy-MM-dd :: HH:mm:ss.SSS ||} %highlight(%-5level:: %file: | %line |){ERROR=bold red, WARN=yellow, INFO=white, DEBUG=green, TRACE=green} ::  %msg%n
+
+# File log pattern
+logging.pattern.file=%d{yyyy-MM-dd :: HH:mm:ss.SSS ||}  %-5level:: %file: | %line | :: %msg %n
+
+#used as encryption and decryption key for mail and phone number fields
+security.internal.kafka-aes-key=${KAFKA_AES_SECRET}
+
+
+
+
+
+
+application.properties : 
+
+spring.application.name=userService
+spring.datasource.driver-class-name=oracle.jdbc.OracleDriver
+spring.profiles.active=local
+
+server.port=8087
+
+# LDAP
+spring.ldap.domain=${LDAP_DOMAIN}
+spring.ldap.urls=${LDAP_URL}
+spring.ldap.base=${LDAP_BASE}
+spring.ldap.username=${LDAP_USERNAME}
+spring.ldap.password=${LDAP_PASSWORD}
+
+security.ldap.truststore-password=${LDAP_TRUSTSTORE_PASSWORD}
+security.ldap.truststore-path=${LDAP_TRUSTSTORE_PATH}
+
+
+# --- Redis Configuration ---
+spring.cache.type=redis
+
+# --- Jackson (JSON) ---
+spring.jackson.date-format=yyyy-MM-dd HH:mm:ss
+spring.jackson.time-zone=Asia/Kolkata
+# spring.jackson.serialization.write-dates-as-timestamps=false
+spring.jackson.deserialization.fail-on-unknown-properties=true   
+
+## --- Debezium JSON Deserialization ---
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+
+# Disable JSON type mapping features to prevent auto-conversion attempts
+spring.kafka.consumer.properties.spring.json.trusted.packages=*
+spring.kafka.consumer.properties.spring.json.use.type.headers=false
+
+# --- JPA Common ---
+spring.jpa.open-in-view=false
+
+# --- Actuator Base Config ---
+# Enable the endpoints, but control exposure in specific profile files
+management.endpoints.web.base-path=/actuator
+management.endpoint.health.probes.enabled=true
+management.endpoints.web.exposure.include=health, info, prometheus
+management.endpoint.health.show-details=always
+management.metrics.tags.application=${spring.application.name}
+management.info.env.enabled=true
+
+# Add some custom info to the /info endpoint
+info.app.name=UserService
+info.app.description=Service for managing all user and role related operations
+info.app.version=1.0.0
+
+# LOGIN SERVICE KEY USED BY common-entities
+jwt.secret=${JWT_SECRET}
+
+# DB Timeouts: Configuration of connection pooling timeouts ## 30 sec.
+spring.datasource.hikari.connection-timeout=30000
+spring.datasource.hikari.maximum-pool-size=30
+
+# ==============================================================
+# RESILIENCE4J CONFIGURATION (Global Rules)
+# ==============================================================
+
+# --- 1. RETRY STRATEGY ---
+# A. RETRY ON THESE (Transient / "Blips")
+# 1. Spring's wrapper for DB Timeouts, Deadlocks, Connection Drops
+resilience4j.retry.instances.defaultService.retry-exceptions[0]=org.springframework.dao.TransientDataAccessException
+# 2. Connection failure at start of transaction
+resilience4j.retry.instances.defaultService.retry-exceptions[1]=org.springframework.transaction.CannotCreateTransactionException
+# 3. DB Resource Failure (DB Down)
+resilience4j.retry.instances.defaultService.retry-exceptions[2]=org.springframework.dao.DataAccessResourceFailureException
+# 4. Network I/O errors (for Feign/RestCalls)
+resilience4j.retry.instances.defaultService.retry-exceptions[3]=java.io.IOException
+resilience4j.retry.instances.defaultService.retry-exceptions[4]=java.net.ConnectException
+resilience4j.retry.instances.defaultService.retry-exceptions[5]=java.net.SocketTimeoutException
+# B. DO NOT RETRY ON THESE (Logic / Permanent Errors)
+# Even if these happen, we fail immediately so GlobalExceptionHandler can return 400/409
+resilience4j.retry.instances.defaultService.ignore-exceptions[0]=java.lang.IllegalArgumentException
+resilience4j.retry.instances.defaultService.ignore-exceptions[1]=java.lang.NullPointerException
+resilience4j.retry.instances.defaultService.ignore-exceptions[2]=org.springframework.dao.DataIntegrityViolationException
+resilience4j.retry.instances.defaultService.ignore-exceptions[3]=org.springframework.dao.DuplicateKeyException
+resilience4j.retry.instances.defaultService.ignore-exceptions[4]=org.springframework.web.client.HttpClientErrorException
+
+# --- 2. CIRCUIT BREAKER STRATEGY ---
+# If 50% of requests fail, OPEN the circuit (Fail Fast)
+resilience4j.circuitbreaker.instances.defaultService.failure-rate-threshold=50
+# Wait 10 seconds before trying again (Half-Open state)
+resilience4j.circuitbreaker.instances.defaultService.wait-duration-in-open-state=10s
+# Must have at least 5 calls to calculate failure rate
+resilience4j.circuitbreaker.instances.defaultService.minimum-number-of-calls=5
+# When Half-Open, allow 3 test calls to see if backend is up
+resilience4j.circuitbreaker.instances.defaultService.permitted-number-of-calls-in-half-open-state=3
+# Automatically move from Open to Half-Open
+resilience4j.circuitbreaker.instances.defaultService.automatic-transition-from-open-to-half-open-enabled=true
+
+
