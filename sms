@@ -1,76 +1,74 @@
-class Dsu {
-    int[] parent;
-    int size[];
+2026-12-23 06:21:29.758 ERROR [http-nio-8087-exec-2] c.t.u.e.GlobalExceptionHandler: An unexpected error occurred: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
+        ''
+]
+org.springframework.ldap.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
+        ''
+]
+        at org.springframework.ldap.support.LdapUtils.convertLdapException(LdapUtils.java:186)
+        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:388)
+        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:326)
+        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:632)
+        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:602)
+        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:1498)
+        at com.tcs.userservice.service.AdAuthenticationService.checkIfUserAbsent(AdAuthenticationService.java:32)
+        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
+        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
+        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
+        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
+        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$5(Retry.java:301)
+        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
+        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
+        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
+        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
+        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
+        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
+        at com.tcs.userservice.service.AdAuthenticationService$$SpringCGLIB$$0.checkIfUserAbsent(<generated>)
+        at com.tcs.userservice.service.UserRequestServiceImpl.createNewRequest(UserRequestServiceImpl.java:71)
+        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
+        at org.springframework.aop.framework.adapter.AfterReturningAdviceInterceptor.invoke(AfterReturningAdviceInterceptor.java:56)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:168)
+        at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:133)
+        at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:371)
+        at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
+        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
+        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
+        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
+        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$5(Retry.java:301)
+        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
+        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
+        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
+        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
+        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
+        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
+        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
+        at com.tcs.userservice.service.UserRequestServiceImpl$$SpringCGLIB$$0.createNewRequest(<generated>)
+        at com.tcs.userservice.controller.UserRequestController.createNewRequest(UserRequestController.java:41)
+        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+        at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:252)
+        at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:184)
+        at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)
+        at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:934)
+        at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:853)
+        at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:86)
+        at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963)
 
-    public Dsu(int x) {
-        parent = new int[x];
-        size = new int[x];
-
-        for (int i = 0; i < x; i++) {
-            parent[i] = i;
-            size[i] = 1;
-        }
-    }
-
-    public int find(int n) {
-
-        if (parent[n] == n)
-            return n;
-
-        return parent[n] = find(parent[n]);
-    }
-
-    public boolean unionSet(int u, int v) {
-
-        int pu = find(u);
-        int pv = find(v);
-
-        if (pu == pv)
-            return false;
-
-        if (size[pu] >= size[pv]) {
-            parent[pv] = pu;
-            size[pu] += size[pv];
-        } else {
-            parent[pu] = pv;
-            size[pv] += size[pu];
-        }
-
-        return true;
-    }
-}
-
-class Solution {
-    public List<List<String>> accountsMerge(List<List<String>> accounts) {
-        Dsu dsu = new Dsu(accounts.size());
-
-        HashMap<String, Integer> emails = new HashMap<>();
-
-        for (int i = 0; i < accounts.size(); i++) {
-            for (int j = 1; j < accounts.get(i).size(); j++) {
-                if (emails.containsKey(accounts.get(i).get(j))) {
-                    dsu.unionSet(i, emails.get(accounts.get(i).get(j)));
-                }
-                emails.putIfAbsent(accounts.get(i).get(j), i);
-            }
-        }
-
-        Map<Integer, List<String>> merged = new HashMap<>(); // root 1 -> [a,b,c,d]
-
-        // now find the ultimate parent for all the emaails stored in the emails map
-        for (var entry : emails.entrySet()) {
-            String email = entry.getKey().toString();
-            int parent = dsu.find(entry.getValue());
-
-            merged.putIfAbsent(parent, new ArrayList<>());
-            merged.get(parent).add(email);
-        }
-
-        
-
-        List<List<String>> res = new ArrayList<>();
-
-
-        return res;
-    }
-}
+Caused by: javax.naming.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
+leted - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500
+{"@timestamp":"2026-12-23T11:51:29.761497802+05:30","level":"INFO","service":"UserService","traceId":"8fe62eb5-ab2a-4b55-906c-2a818cc62a35","userId":"v1018405","clientIp":"10.0.57.36","apiPath":"/api/user/create-request","class":"c.f.c.logging.MdcLoggingFilter","message":"API Execution Completed - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500","stack_trace":""}
