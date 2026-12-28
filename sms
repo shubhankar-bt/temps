@@ -1,64 +1,282 @@
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>git --no-pager diff --cached --check
 
-E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>git apply --check --index --ignore-space-change --ignore-whitespace "%BUNDLE%\login-v6.patch"
-error: patch failed: src/main/java/com/fincore/gateway/Config/JweReactiveJwtDecoder.java:2
-error: src/main/java/com/fincore/gateway/Config/JweReactiveJwtDecoder.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/Config/SecurityConfig.java:58
-error: src/main/java/com/fincore/gateway/Config/SecurityConfig.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/Controller/AuthController.java:2
-error: src/main/java/com/fincore/gateway/Controller/AuthController.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/Service/LoginParamCacheService.java:75
-error: src/main/java/com/fincore/gateway/Service/LoginParamCacheService.java: patch does not apply
-error: src/main/java/com/fincore/gateway/Service/LoginProfiles.java: already exists in index
-error: patch failed: src/main/java/com/fincore/gateway/Service/LoginService.java:30
-error: src/main/java/com/fincore/gateway/Service/LoginService.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java:1
-error: src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/Service/OtpKafkaProducer.java:1
-error: src/main/java/com/fincore/gateway/Service/OtpKafkaProducer.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/Service/OtpSessionService.java:1
-error: src/main/java/com/fincore/gateway/Service/OtpSessionService.java: patch does not apply
-error: src/main/java/com/fincore/gateway/Service/PasswordFailures.java: already exists in index
-error: patch failed: src/main/java/com/fincore/gateway/Service/TokenSessionValidator.java:1
-error: src/main/java/com/fincore/gateway/Service/TokenSessionValidator.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/exception/GlobalExceptionHandler.java:17
-error: src/main/java/com/fincore/gateway/exception/GlobalExceptionHandler.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/filter/AuthRateLimitingFilter.java:1
-error: src/main/java/com/fincore/gateway/filter/AuthRateLimitingFilter.java: patch does not apply
-error: src/main/java/com/fincore/gateway/ldap/LdapCoordination.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapPolicy.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapTransport.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapUnavailableException.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/LoginAdmissionGate.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/PinnedLdapSocketFactory.java: already exists in index
-error: src/main/java/com/fincore/gateway/ldap/RedisLeaseScripts.java: already exists in index
-error: patch failed: src/main/java/com/fincore/gateway/repository/UserRepository.java:29
-error: src/main/java/com/fincore/gateway/repository/UserRepository.java: patch does not apply
-error: patch failed: src/main/java/com/fincore/gateway/utility/LoginUtility.java:19
-error: src/main/java/com/fincore/gateway/utility/LoginUtility.java: patch does not apply
-error: src/main/java/com/fincore/gateway/v6/ClientAddress.java: already exists in index
-error: src/main/java/com/fincore/gateway/v6/LoginWorkers.java: already exists in index
-error: src/main/java/com/fincore/gateway/v6/OtpProof.java: already exists in index
-error: src/main/java/com/fincore/gateway/v6/ProfilePolicy.java: already exists in index
-error: src/main/java/com/fincore/gateway/v6/ResendWindow.java: already exists in index
-error: src/main/java/com/fincore/gateway/v6/SessionPolicy.java: already exists in index
-error: src/main/java/com/fincore/gateway/v6/WindowCounter.java: already exists in index
-error: patch failed: src/main/resources/application.yaml:37
-error: src/main/resources/application.yaml: patch does not apply
-error: src/main/resources/login-v6/limit.lua: already exists in index
-error: src/main/resources/login-v6/otp.lua: already exists in index
-error: src/main/resources/login-v6/session.lua: already exists in index
-error: src/test/java/com/fincore/gateway/ldap/CoreTests.java: already exists in index
-error: src/test/java/com/fincore/gateway/ldap/LdapRoutingRegressionTest.java: already exists in index
-error: src/test/java/com/fincore/gateway/ldap/V5CapacityTests.java: already exists in index
-error: src/test/java/com/fincore/gateway/v6/LoginV6Test.java: already exists in index
-error: src/test/java/com/fincore/gateway/v6/PhaseTests.java: already exists in index
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>git --no-pager diff --cached --stat
+ .../gateway/Config/JweReactiveJwtDecoder.java      |   8 +-
+ .../com/fincore/gateway/Config/SecurityConfig.java |  60 +-
+ .../fincore/gateway/Controller/AuthController.java | 320 ++++------
+ .../gateway/Service/LoginParamCacheService.java    |   6 +-
+ .../com/fincore/gateway/Service/LoginProfiles.java |  58 ++
+ .../com/fincore/gateway/Service/LoginService.java  |   7 +
+ .../fincore/gateway/Service/LoginServiceImpl.java  | 430 ++++++++++----
+ .../fincore/gateway/Service/OtpKafkaProducer.java  |  11 +-
+ .../fincore/gateway/Service/OtpSessionService.java | 656 ++++-----------------
+ .../fincore/gateway/Service/PasswordFailures.java  |  33 ++
+ .../gateway/Service/TokenSessionValidator.java     | 231 ++------
+ .../gateway/exception/GlobalExceptionHandler.java  |  30 +-
+ .../gateway/filter/AuthRateLimitingFilter.java     |  40 +-
+ .../com/fincore/gateway/ldap/LdapCoordination.java |  25 +
+ .../com/fincore/gateway/ldap/LdapDnsResolver.java  |  50 ++
+ .../com/fincore/gateway/ldap/LdapEndpoint.java     |  87 +++
+ .../fincore/gateway/ldap/LdapLbConfiguration.java  |  91 +++
+ .../gateway/ldap/LdapObservationConfiguration.java |  56 ++
+ .../java/com/fincore/gateway/ldap/LdapPolicy.java  |  82 +++
+ .../fincore/gateway/ldap/LdapRoutingEngine.java    | 362 ++++++++++++
+ .../com/fincore/gateway/ldap/LdapTransport.java    | 152 +++++
+ .../gateway/ldap/LdapUnavailableException.java     |  13 +
+ .../fincore/gateway/ldap/LdapV5Configuration.java  | 112 ++++
+ .../fincore/gateway/ldap/LoginAdmissionGate.java   |  23 +
+ .../gateway/ldap/PinnedLdapSocketFactory.java      |  83 +++
+ .../fincore/gateway/ldap/RedisLeaseScripts.java    |  50 ++
+ .../fincore/gateway/repository/UserRepository.java |  57 ++
+ .../com/fincore/gateway/utility/LoginUtility.java  |  26 +-
+ .../java/com/fincore/gateway/v6/ClientAddress.java |  70 +++
+ .../java/com/fincore/gateway/v6/LoginWorkers.java  |  35 ++
+ src/main/java/com/fincore/gateway/v6/OtpProof.java |  69 +++
+ .../java/com/fincore/gateway/v6/ProfilePolicy.java |  11 +
+ .../java/com/fincore/gateway/v6/ResendWindow.java  |  25 +
+ .../java/com/fincore/gateway/v6/SessionPolicy.java |  32 +
+ .../java/com/fincore/gateway/v6/WindowCounter.java |  59 ++
+ src/main/resources/application.yaml                |  69 ++-
+ src/main/resources/login-v6/limit.lua              |   6 +
+ src/main/resources/login-v6/otp.lua                |  51 ++
+ src/main/resources/login-v6/session.lua            |  30 +
+ .../java/com/fincore/gateway/ldap/CoreTests.java   | 292 +++++++++
+ .../gateway/ldap/LdapRoutingRegressionTest.java    |  32 +
+ .../com/fincore/gateway/ldap/V5CapacityTests.java  | 161 +++++
+ .../java/com/fincore/gateway/v6/LoginV6Test.java   | 157 +++++
+ .../java/com/fincore/gateway/v6/PhaseTests.java    | 104 ++++
+ 44 files changed, 3221 insertions(+), 1141 deletions(-)
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>git status --short
+M  src/main/java/com/fincore/gateway/Config/JweReactiveJwtDecoder.java
+M  src/main/java/com/fincore/gateway/Config/SecurityConfig.java
+M  src/main/java/com/fincore/gateway/Controller/AuthController.java
+M  src/main/java/com/fincore/gateway/Service/LoginParamCacheService.java
+A  src/main/java/com/fincore/gateway/Service/LoginProfiles.java
+M  src/main/java/com/fincore/gateway/Service/LoginService.java
+M  src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java
+M  src/main/java/com/fincore/gateway/Service/OtpKafkaProducer.java
+M  src/main/java/com/fincore/gateway/Service/OtpSessionService.java
+A  src/main/java/com/fincore/gateway/Service/PasswordFailures.java
+M  src/main/java/com/fincore/gateway/Service/TokenSessionValidator.java
+M  src/main/java/com/fincore/gateway/exception/GlobalExceptionHandler.java
+M  src/main/java/com/fincore/gateway/filter/AuthRateLimitingFilter.java
+A  src/main/java/com/fincore/gateway/ldap/LdapCoordination.java
+A  src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java
+A  src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java
+A  src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java
+A  src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java
+A  src/main/java/com/fincore/gateway/ldap/LdapPolicy.java
+A  src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java
+A  src/main/java/com/fincore/gateway/ldap/LdapTransport.java
+A  src/main/java/com/fincore/gateway/ldap/LdapUnavailableException.java
+A  src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java
+A  src/main/java/com/fincore/gateway/ldap/LoginAdmissionGate.java
+A  src/main/java/com/fincore/gateway/ldap/PinnedLdapSocketFactory.java
+A  src/main/java/com/fincore/gateway/ldap/RedisLeaseScripts.java
+M  src/main/java/com/fincore/gateway/repository/UserRepository.java
+M  src/main/java/com/fincore/gateway/utility/LoginUtility.java
+A  src/main/java/com/fincore/gateway/v6/ClientAddress.java
+A  src/main/java/com/fincore/gateway/v6/LoginWorkers.java
+A  src/main/java/com/fincore/gateway/v6/OtpProof.java
+A  src/main/java/com/fincore/gateway/v6/ProfilePolicy.java
+A  src/main/java/com/fincore/gateway/v6/ResendWindow.java
+A  src/main/java/com/fincore/gateway/v6/SessionPolicy.java
+A  src/main/java/com/fincore/gateway/v6/WindowCounter.java
+M  src/main/resources/application.yaml
+A  src/main/resources/login-v6/limit.lua
+A  src/main/resources/login-v6/otp.lua
+A  src/main/resources/login-v6/session.lua
+A  src/test/java/com/fincore/gateway/ldap/CoreTests.java
+A  src/test/java/com/fincore/gateway/ldap/LdapRoutingRegressionTest.java
+A  src/test/java/com/fincore/gateway/ldap/V5CapacityTests.java
+A  src/test/java/com/fincore/gateway/v6/LoginV6Test.java
+A  src/test/java/com/fincore/gateway/v6/PhaseTests.java
+?? src/main/resources/application-local-uat.yaml
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>mvn clean verify
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ----------------------< com.fincore:LoginService >----------------------
+[INFO] Building login-service 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- clean:3.5.0:clean (default-clean) @ LoginService ---
+[INFO] Deleting E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\target
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ LoginService ---
+[INFO] Copying 7 resources from src\main\resources to target\classes
+[INFO] Copying 3 resources from src\main\resources to target\classes
+[INFO]
+[INFO] --- compiler:3.15.0:compile (default-compile) @ LoginService ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 77 source files with javac [debug parameters release 21] to target\classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/Workspace/Fincore Main/Fincore_Gitlab/Backend/fincore_login_service/src/main/java/com/fincore/gateway/JwtUtil/HmacJwtUtil.java: E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\src\main\java\com\fincore\gateway\JwtUtil\HmacJwtUtil.java uses or overrides a deprecated API.
+[INFO] /E:/Workspace/Fincore Main/Fincore_Gitlab/Backend/fincore_login_service/src/main/java/com/fincore/gateway/JwtUtil/HmacJwtUtil.java: Recompile with -Xlint:deprecation for details.
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ LoginService ---
+[INFO] skip non existing resourceDirectory E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\src\test\resources
+[INFO]
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ LoginService ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 5 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO]
+[INFO] --- surefire:3.5.6:test (default-test) @ LoginService ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.fincore.gateway.ldap.LdapRoutingRegressionTest
+PASS SRV cannot add old or remove approved endpoints
+PASS UNKNOWN excluded
+PASS healthy auth 0
+PASS healthy auth 1
+PASS healthy auth 2
+PASS healthy auth 3
+PASS healthy auth 4
+PASS healthy auth 5
+PASS healthy auth 6
+PASS healthy auth 7
+PASS healthy auth 8
+PASS healthy auth 9
+PASS healthy auth 10
+PASS healthy auth 11
+PASS healthy auth 12
+PASS healthy auth 13
+PASS healthy auth 14
+PASS healthy auth 15
+PASS healthy auth 16
+PASS healthy auth 17
+PASS healthy auth 18
+PASS healthy auth 19
+PASS equal PR round robin, no DR
+PASS search and bind use identical generation
+PASS unhealthy PR excluded
+PASS DNS IP change creates new generation
+PASS out-of-zone IP rejected; DR disabled
+PASS DR only when enabled and PR unavailable
+PASS bad password never retried
+PASS locked account never retried
+PASS ambiguous user bind returns infrastructure failure
+PASS no post-bind retry
+PASS pre-bind failure capped
+PASS at most two search attempts
+PASS manager failure trips guard
+PASS guard blocks new requests
+PASS no repeated failed manager binds
+PASS JNDI pinned TLS actual search and DN
+PASS approved TLS endpoint received one bind
+PASS unapproved destination rejected before connect
+PASS unapproved port rejected before connect
+PASS certificate hostname mismatch rejected
+PASS no bind to wrong TLS identity
+PASS production TLS probe with pinned socket
+PASS production transport retrieves full DN
+PASS production transport executes user bind
+PASS exactly one manager and one user bind
+PASS stalled bind classified as transport failure
+PASS stalled bind bounded by read timeout
+PASS stalled user bind reached local peer once
+PASS factory bounds TLS handshake without provider timeout
+PASS absolute deadline bounds stalled TLS handshake
+PASS worker entered
+PASS global queue is bounded
+PASS active request completes
+PASS expired queued work never binds
+PASS no LDAP work after queue expiry
+PASS deadline test entered
+PASS client deadline bounds wait
+PASS no user bind after deadline
+PASS open circuit excludes normal traffic
+PASS single HALF_OPEN lease
+PASS exactly-once lease completion and recovery
+PASS retired generation excludes new leases
+PASS lease pinned before DNS refresh
+PASS in-flight old generation drains
+PASS search/bind retained old address throughout lease
+PASS new request uses new generation
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.772 s -- in com.fincore.gateway.ldap.LdapRoutingRegressionTest
+[INFO] Running com.fincore.gateway.v6.LoginV6Test
+PASS new code readable in rollback mode
+PASS wrong code never falls through
+PASS transaction binding
+PASS user binding
+PASS key mismatch
+PASS distinct generations
+PASS legacy write switch
+PASS legacy reader dispatch
+PASS unknown version denied
+PASS missing key
+PASS invalid digits
+PASS initial dispatch is free
+PASS re-login cannot reset quota
+PASS sliding cutoff
+PASS integer migration
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\v1018405\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.10\byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+12:34:12.737 [main] WARN com.fincore.gateway.JwtUtil.JweUtil -- Failed to decrypt JWE. Invalid key or cipher.
+PASS ignore untrusted forwarded header
+PASS rightmost untrusted hop
+PASS partial prefix boundary
+PASS malformed chain stops
+PASS bounded header
+PASS IPv4 mapped IPv6
+PASS IPv6 ingress
+PASS reject universal proxy trust
+12:34:13.052 [main] WARN com.fincore.gateway.filter.AuthRateLimitingFilter -- Authentication IP quota reached
+PASS existing access type
+PASS refresh type
+PASS subject mismatch
+PASS refresh rejected as access
+PASS access rejected as refresh
+PASS expiry boundary
+PASS missing token ID
+PASS key delimiter and newline
+PASS token identities differ
+PASS 2,000 concurrent-worker OTP round trips
+PASS eligible profile
+PASS soft delete between factors
+PASS missing role
+PASS disabled role
+PASS locked account
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.328 s -- in com.fincore.gateway.v6.LoginV6Test
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jar:3.5.0:jar (default-jar) @ LoginService ---
+[INFO] Building jar: E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\target\LoginService.jar
+[INFO]
+[INFO] --- spring-boot:4.1.0:repackage (repackage) @ LoginService ---
+[INFO] Replacing main artifact E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\target\LoginService.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\target\LoginService.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  47.173 s
+[INFO] Finished at: 2026-12-28T12:34:18+05:30
+[INFO] ------------------------------------------------------------------------
 
 E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>
-E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>echo %ERRORLEVEL%
-1
