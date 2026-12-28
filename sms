@@ -1,8 +1,196 @@
+[root@fcprodkubjump Microservices]# cat prod-with_ldap_LB_configurationlogin-deployment.yaml_
+# =====================================================
+# Service Account
+# =====================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: login-sa
+  namespace: backend
+automountServiceAccountToken: false
+
+---
+# =====================================================
+# Pod Disruption Budget
+# =====================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: login-pdb
+  namespace: backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: login-backend
+
+---
+# =====================================================
+# Deployment
+# =====================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: login-deployment
+  namespace: backend
+
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: login-backend
+
+  template:
+    metadata:
+      labels:
+        app: login-backend
+
+    spec:
+      serviceAccountName: login-sa
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+
+      # =================================================
+      # Volumes
+      # =================================================
+      volumes:
+        - name: truststore-volume
+          secret:
+            secretName: ldap-truststore-file
+            items:
+              - key: ad-truststore.jks
+                path: ad-truststore.jks
+
+        - name: logs-volume
+          emptyDir: {}
+
+      containers:
+        - name: login-backend-container
+          image: a2p05vksharbor.corp.ad.sbi/cbops/login-service:PR-11
+          imagePullPolicy: Always
+
+          ports:
+            - containerPort: 8085
+
+          # =================================================
+          # Volume Mounts
+          # =================================================
+          volumeMounts:
+            - name: truststore-volume
+              mountPath: /etc/fincore/secrets
+              readOnly: true
+            - name: logs-volume
+              mountPath: /logs
+
+          envFrom:
+            - configMapRef:
+                name: redis-config
+            - configMapRef:
+                name: config-oracle
+            - configMapRef:
+                name: config-kafka
+            - secretRef:
+                name: kafka-aes-secret
+            - secretRef:
+                name: rsa-private-secret
+            - secretRef:
+                name: rsa-public-secret
+            - secretRef:
+                name: secret-oracle
+            - configMapRef:
+                name: ldap-config-new
+            - secretRef:
+                name: ldap-secret
+            - secretRef:
+                name: jwt-secret
+            - secretRef:
+                name: login-otp-key
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000"
+            - name: LDAP_LB_ENABLED
+              value: "true"
+            - name: LDAP_LB_NAMESPACE
+              value: "fincore-login-prod"
+            - name: LDAP_LB_PORT
+              value: "636"
+
+
+
+          # =================================================
+          # Resources
+          # =================================================
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+
+          # =================================================
+          # Probes
+          # =================================================
+          readinessProbe:
+            tcpSocket:
+              port: 8085
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          livenessProbe:
+            tcpSocket:
+              port: 8085
+            initialDelaySeconds: 90
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          startupProbe:
+            tcpSocket:
+              port: 8085
+            failureThreshold: 60
+            periodSeconds: 10
+
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 10"]
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+
+---
+# =====================================================
+# Horizontal Pod Autoscaler
+# =====================================================
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: login-hpa
   namespace: backend
+
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -38,3 +226,25 @@ spec:
         - type: Percent
           value: 25
           periodSeconds: 60
+
+---
+# =====================================================
+# Service
+# =====================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: login-service
+  namespace: backend
+
+spec:
+  selector:
+    app: login-backend
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8085
+
+  type: ClusterIP
