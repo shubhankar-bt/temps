@@ -1,6 +1,2590 @@
-git diff HEAD -- src/main/java/com/fincore/gateway/ldap src/main/java/com/fincore/gateway/Service/LoginProfiles.java src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java > "%TEMP%\login-merge-check.diff"
-
-
-
-
-notepad "%TEMP%\login-merge-check.diff"
+diff --git a/src/main/java/com/fincore/gateway/Service/LoginProfiles.java b/src/main/java/com/fincore/gateway/Service/LoginProfiles.java
+new file mode 100644
+index 0000000..741e3ce
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/Service/LoginProfiles.java
+@@ -0,0 +1,64 @@
++package com.fincore.gateway.Service;
++
++import com.fincore.gateway.model.User;
++import com.fincore.gateway.model.UserRoles;
++import com.fincore.gateway.repository.UserRepository;
++import com.fincore.gateway.v6.ProfilePolicy;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.stereotype.Component;
++
++@Component
++public final class LoginProfiles {
++    private final UserRepository repository;
++    private final boolean joined;
++
++    public LoginProfiles(UserRepository repository, @Value("${security.v6.join-profile:false}") boolean joined) {
++        this.repository = repository;
++        this.joined = joined;
++    }
++
++    /**
++     * Re-read authorization at every boundary. Never cache an eligibility decision.
++     */
++    public Snapshot read(String id) {
++        if (!joined) return new Snapshot(repository.findByUserId(id), repository.getUserRole(id));
++        var row = repository.loginRow(id);
++        if (row == null) return new Snapshot(null, null);
++        User user = new User();
++        user.setUserId(row.getUserId());
++        user.setFirstName(row.getFirstName());
++        user.setMiddleName(row.getMiddleName());
++        user.setLastName(row.getLastName());
++        user.setPhoneNumber(row.getPhoneNumber());
++        user.setEmail(row.getEmail());
++        user.setAccountStatus(row.getAccountStatus());
++        user.setPasswordLogin(row.getPasswordLogin());
++        user.setIsDeleted(row.getIsDeleted());
++        user.setBranch(row.getBranch() == null ? 0 : row.getBranch());
++        user.setUserWrongPasswordCount(row.getWrongCount() == null ? 0 : row.getWrongCount());
++        if (row.getRoleId() == null) return new Snapshot(user, null);
++        UserRoles role = new UserRoles();
++        role.setUserId(row.getUserId());
++        role.setRole(row.getRoleId());
++        role.setRoleName(row.getRoleName());
++        role.setRoleDescription(row.getRoleDescription());
++        role.setRoleStatus(row.getRoleStatus());
++        role.setRoleAccess(row.getRoleAccess());
++        role.setAccessName(row.getAccessName());
++        role.setAccessDescription(row.getAccessDescription());
++        role.setAccessStatus(row.getAccessStatus());
++        return new Snapshot(user, role);
++    }
++
++    public record Snapshot(User user, UserRoles role) {
++        public boolean active() {
++            return user != null && role != null && ProfilePolicy.active(user.getAccountStatus(),
++                    role.getRoleStatus(), user.getIsDeleted());
++        }
++
++        @Override
++        public String toString() {
++            return "Login profile";
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java b/src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java
+index e79acf6..ad98959 100644
+--- a/src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java
++++ b/src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java
+@@ -2,6 +2,9 @@ package com.fincore.gateway.Service;
+ 
+ import com.fincore.gateway.Config.KeyUtils;
+ import com.fincore.gateway.dto.*;
++import com.fincore.gateway.ldap.LdapRoutingEngine;
++import com.fincore.gateway.ldap.LdapUnavailableException;
++import com.fincore.gateway.ldap.LdapV5Configuration;
+ import com.fincore.gateway.model.LoginAttempt;
+ import com.fincore.gateway.model.LoginParam;
+ import com.fincore.gateway.model.User;
+@@ -14,6 +17,7 @@ import com.fincore.gateway.utility.Constants;
+ import com.fincore.gateway.utility.LoginUtility;
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
++import org.springframework.beans.factory.ObjectProvider;
+ import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.http.HttpStatus;
+@@ -25,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.web.server.ResponseStatusException;
+ import reactor.core.publisher.Mono;
+ import reactor.core.scheduler.Scheduler;
+-import reactor.core.scheduler.Schedulers;
+ 
+ import java.security.SecureRandom;
+ import java.sql.Timestamp;
+@@ -34,6 +37,8 @@ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.List;
+ import java.util.UUID;
++import java.util.concurrent.RejectedExecutionException;
++import java.util.concurrent.TimeUnit;
+ import java.util.regex.Pattern;
+ import java.util.stream.Collectors;
+ import java.util.stream.Stream;
+@@ -77,6 +82,9 @@ public class LoginServiceImpl implements LoginService {
+ 
+     // ======= Config =======
+     private final UserRepository userRepository;
++    private final LoginProfiles profiles;
++    private final PasswordFailures failures;
++    private final com.fincore.gateway.v6.LoginWorkers workers;
+     private final LoginAttemptRepository loginAttemptRepository;
+ 
+     // ======= Dependencies =======
+@@ -86,6 +94,8 @@ public class LoginServiceImpl implements LoginService {
+     private final BranchRepository branchRepository;
+     private final Scheduler ldapScheduler;
+     private final AdAuthenticationService adAuthenticationService;
++    private final ObjectProvider<LdapRoutingEngine> ldapRoutingEngine;
++    private final ObjectProvider<LdapV5Configuration.LoginExecution> loginExecution;
+ 
+     // ========== OTP ==========
+     private final OtpSessionService otpSessionService;
+@@ -124,13 +134,13 @@ public class LoginServiceImpl implements LoginService {
+         if (cleanUserId.isEmpty()) {
+             return new MenuResponse(Collections.emptyList());
+         }
+-        log.info("Fetching role-wise data for userId: {}", LoginUtility.sanitizeLog(cleanUserId));
++        log.debug("Fetching role-wise data for userId: {}", LoginUtility.sanitizeLog(cleanUserId));
+         try {
+             return loginParamCacheService.getCachedMenuResponse(cleanUserId, key -> {
+                 List<PermissionRow> rows = rolePermissionsRepository.findAllPermissionsByUserId(key);
+ 
+                 if (rows == null || rows.isEmpty()) {
+-                    log.info("No permissions found for userId: {}", LoginUtility.sanitizeLog(key));
++                    log.debug("No permissions found for userId: {}", LoginUtility.sanitizeLog(key));
+                     return new MenuResponse(Collections.emptyList());
+                 }
+                 return menuService.transformFromProjection(rows);
+@@ -152,6 +162,12 @@ public class LoginServiceImpl implements LoginService {
+      * @return {@link UserDto} with validity flags, statuses, and (if valid) a signed access token
+      */
+     public UserDto verifyUserCredentials(UserDto userCredentials, String clientIp) {
++        LdapRoutingEngine engine = ldapRoutingEngine.getIfAvailable();
++        if (engine != null) {
++            // Compatibility bridge for *blocking* callers only. AuthController uses the reactive API.
++            return verifyWithLoadBalancer(engine, userCredentials, clientIp).block();
++        }
++
+ 
+         final String userId = sanitizeAndValidateUserId(userCredentials.getUserId());
+         final String encryptedPassword = userCredentials.getPassword();
+@@ -210,7 +226,7 @@ public class LoginServiceImpl implements LoginService {
+             return result;
+         }
+ 
+-        if (!Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
++        if ("Y".equalsIgnoreCase(user.getIsDeleted()) || !Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
+             attempt.setFailureReason("User Inactive/Locked in DB");
+             loginAttemptRepository.save(attempt);
+             result.setValidCredentials(false);
+@@ -258,7 +274,7 @@ public class LoginServiceImpl implements LoginService {
+             // ============================================
+             // MODE: LDAP
+             // ============================================
+-            log.info("Processing LDAP Login for user: {}", LoginUtility.sanitizeLog(userId));
++            log.debug("Processing LDAP Login for user: {}", LoginUtility.sanitizeLog(userId));
+             try {
+                 Boolean ldapSuccess = Mono.fromCallable(() -> adAuthenticationService.authenticate(userId, rawPassword))
+                         .subscribeOn(ldapScheduler)
+@@ -318,6 +334,208 @@ public class LoginServiceImpl implements LoginService {
+     }
+ 
+ 
++    @Override
++    public Mono<UserDto> verifyUserCredentialsReactive(UserDto credentials, String clientIp) {
++        return Mono.defer(() -> {
++            LdapRoutingEngine engine = ldapRoutingEngine.getIfAvailable();
++            if (engine == null) {
++                // Feature disabled: exactly the existing synchronous authentication path.
++                return LoginService.super.verifyUserCredentialsReactive(credentials, clientIp);
++            }
++            return verifyWithLoadBalancer(engine, credentials, clientIp);
++        });
++    }
++
++    private Mono<UserDto> verifyWithLoadBalancer(LdapRoutingEngine engine, UserDto credentials, String clientIp) {
++        return Mono.defer(() -> {
++            var execution = loginExecution.getIfAvailable();
++            Scheduler scheduler = execution == null ? workers.database : execution.scheduler();
++            long deadline = execution == null ? Long.MAX_VALUE :
++                    System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(execution.credentialDeadlineMs());
++            return Mono.fromCallable(() -> {
++                        if (System.nanoTime() >= deadline) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
++                                "Authentication service is temporarily busy. Please try again shortly.");
++                        return prepareLdapAuthentication(credentials, clientIp);
++                    })
++                    .subscribeOn(scheduler)
++                    .flatMap(prepared -> {
++                        if (prepared.attempt == null) return Mono.just(prepared.result);
++                        return Mono.defer(() -> Mono.fromFuture(
++                                        engine.authenticate(prepared.result.getUserId(), prepared.takePassword(), deadline)))
++                                .onErrorResume(LdapUnavailableException.class, failure ->
++                                        Mono.<LdapRoutingEngine.Authentication>fromCallable(() -> {
++                                            prepared.attempt.setFailureReason("LDAP unavailable: " + failure.reason().name());
++                                            loginAttemptRepository.save(prepared.attempt);
++                                            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
++                                                    "Authentication service is temporarily unavailable. Please try again shortly.");
++                                        }).subscribeOn(scheduler))
++                                .flatMap(outcome -> Mono.fromCallable(() -> finishLdapAuthentication(prepared, outcome))
++                                        .subscribeOn(scheduler));
++                    })
++                    .onErrorMap(RejectedExecutionException.class, failure ->
++                            new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
++                                    "Authentication service is temporarily busy. Please try again shortly."));
++        });
++    }
++
++    private PreparedLdap prepareLdapAuthentication(UserDto userCredentials, String clientIp) {
++
++        final String userId = sanitizeAndValidateUserId(userCredentials.getUserId());
++        final String encryptedPassword = userCredentials.getPassword();
++
++        UserDto result = new UserDto();
++        result.setUserId(userId);
++
++        // Anti-Enumeration Generic Message
++        String genericAuthError = "Invalid User ID or Password.";
++
++        // 1. LOCAL DB EXISTENCE CHECK
++        User user = userRepository.findByUserId(userId);
++        if (user == null) {
++            result.setValidCredentials(false);
++            result.setAccountLocked(false);
++            result.setMessage(genericAuthError);
++            log.warn("Login blocked: User {} not found in local DB.", LoginUtility.sanitizeLog(userId));
++            return PreparedLdap.completed(result);
++        }
++
++        // Read from high-speed Jittered Caffeine Cache instead of hitting Oracle DB on every login
++        LoginParam loginParam = loginParamCacheService.getCachedLoginParam();
++        char activeMode = loginParam.getActiveLoginMode();
++
++        // Audit prep
++        LoginAttempt attempt = new LoginAttempt();
++        attempt.setLoginMethod(determineMethodString(activeMode));
++        attempt.setSuccess("N");
++        attempt.setIpAddress(clientIp);
++        attempt.setUserId(userId);
++
++        result.setLoginMethod(activeMode);
++        result.setOtpRequired("Y".equalsIgnoreCase(loginParam.getIsOtpEnabled()));
++
++        UserRoles userRole = userRepository.getUserRole(userId);
++        if (userRole == null) {
++            attempt.setFailureReason("Role Mapping Missing");
++            loginAttemptRepository.save(attempt);
++            result.setValidCredentials(false);
++            result.setAccountLocked(true);
++            result.setMessage("Your account role is inactive. Please contact support.");
++            return PreparedLdap.completed(result);
++        }
++
++        result.setRoleStatus(userRole.getRoleStatus());
++        result.setUserStatus(user.getAccountStatus());
++        result.setPasswordLoginStatus(user.getPasswordLogin());
++
++        // 2. GLOBAL ROLE & ACCOUNT CHECKS
++        if (!Constants.ACTIVE.equalsIgnoreCase(userRole.getRoleStatus())) {
++            attempt.setFailureReason("Role Inactive");
++            loginAttemptRepository.save(attempt);
++            result.setValidCredentials(false);
++            result.setAccountLocked(true); // Triggers 403
++            result.setMessage("Your account role is inactive. Please contact support.");
++            return PreparedLdap.completed(result);
++        }
++
++        if ("Y".equalsIgnoreCase(user.getIsDeleted()) || !Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
++            attempt.setFailureReason("User Inactive/Locked in DB");
++            loginAttemptRepository.save(attempt);
++            result.setValidCredentials(false);
++            result.setAccountLocked(true); // Triggers 403
++            result.setMessage("Your account is locked or inactive. Please contact support.");
++            return PreparedLdap.completed(result);
++        }
++
++        // 3. TIGHTLY SCOPED RSA DECRYPTION (Reject null/blank payloads before AD/DB checks)
++        if (encryptedPassword == null || encryptedPassword.isBlank()) {
++            log.warn("Login rejected for user {}: Empty password payload.", LoginUtility.sanitizeLog(userId));
++            result.setValidCredentials(false);
++            result.setAccountLocked(false);
++            result.setMessage(genericAuthError);
++            attempt.setFailureReason("Empty Password Payload");
++            loginAttemptRepository.save(attempt);
++            return PreparedLdap.completed(result);
++        }
++
++        String rawPassword;
++        try {
++            rawPassword = KeyUtils.decryptRsaPassword(encryptedPassword, rsaPrivatePem);
++        } catch (SecurityException e) {
++            log.error("Login rejected for user {}: Payload decryption failed", LoginUtility.sanitizeLog(userId));
++            result.setValidCredentials(false);
++            result.setAccountLocked(false);
++            result.setMessage("Security Error: Invalid encrypted payload.");
++            attempt.setFailureReason("Payload Decryption Failed");
++            loginAttemptRepository.save(attempt);
++            return PreparedLdap.completed(result);
++        }
++
++        if (rawPassword == null || rawPassword.isBlank()) {
++            log.warn("Login rejected for user {}: Decrypted password is blank.", LoginUtility.sanitizeLog(userId));
++            result.setValidCredentials(false);
++            result.setAccountLocked(false);
++            result.setMessage(genericAuthError);
++            attempt.setFailureReason("Blank Password");
++            loginAttemptRepository.save(attempt);
++            return PreparedLdap.completed(result);
++        }
++
++
++        // Preserve the DB-selected authentication mode, never fallback from LDAP to local passwords.
++        if (activeMode != Constants.LDAP) {
++            if (activeMode == Constants.PWD_MODE) {
++                if (Constants.INACTIVE.equalsIgnoreCase(user.getPasswordLogin())) {
++                    handleAccountLocked(attempt, result, user);
++                } else {
++                    passwordBasedLogin(rawPassword, attempt, result, user, loginParam);
++                }
++            }
++            loginAttemptRepository.save(attempt);
++            return PreparedLdap.completed(result);
++        }
++        return new PreparedLdap(result, attempt, rawPassword);
++    }
++
++    private UserDto finishLdapAuthentication(PreparedLdap prepared, LdapRoutingEngine.Authentication outcome) {
++        UserDto result = prepared.result;
++        LoginAttempt attempt = prepared.attempt;
++        if (outcome == LdapRoutingEngine.Authentication.VALID) {
++            // Reload local authorization after async LDAP work; avoid carrying JPA entities or
++            // transactions across schedulers. A concurrent account/role disable must not be ignored.
++            var profile = profiles.read(result.getUserId());
++            User user = profile.user();
++            UserRoles role = profile.role();
++            LoginParam current = loginParamCacheService.getCachedLoginParam();
++            if (current.getActiveLoginMode() != Constants.LDAP) {
++                attempt.setFailureReason("Authentication mode changed");
++                loginAttemptRepository.save(attempt);
++                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
++                        "Authentication service configuration changed. Please try again shortly.");
++            }
++            if (!profile.active()) {
++                attempt.setFailureReason("Account or role no longer active");
++                result.setValidCredentials(false);
++                result.setAccountLocked(true);
++                result.setMessage("Your account or role is inactive. Please contact support.");
++            } else {
++                result.setRoleStatus(role.getRoleStatus());
++                result.setUserStatus(user.getAccountStatus());
++                result.setPasswordLoginStatus(user.getPasswordLogin());
++                result.setOtpRequired("Y".equalsIgnoreCase(current.getIsOtpEnabled()));
++                handleSuccess(attempt, result, user, role);
++            }
++        } else {
++            boolean locked = outcome == LdapRoutingEngine.Authentication.LOCKED;
++            attempt.setFailureReason(locked ? "AD account locked" : "LDAP Authentication Failed");
++            result.setValidCredentials(false);
++            result.setAccountLocked(locked);
++            result.setMessage(locked ? "Your Active Directory account is locked. Please contact IT Helpdesk."
++                    : "Invalid User ID or Password.");
++        }
++        loginAttemptRepository.save(attempt);
++        return result;
++    }
++
+     /**
+      * Password-based authentication flow that enforces wrong password limits and updates counters/flags.
+      * 1. Increments count on failure.
+@@ -330,19 +548,25 @@ public class LoginServiceImpl implements LoginService {
+      * @param user         the user entity being authenticated
+      * @param loginParam   login parameter configuration (e.g., permitted attempts)
+      */
+-    @Transactional
+     @Override
+     public void passwordBasedLogin(String password, LoginAttempt loginAttempt, UserDto userInfo,
+                                    User user, LoginParam loginParam) {
+-        log.info("Password-based login for userId={}", LoginUtility.sanitizeLog(user.getUserId()));
++        log.debug("Password-based login for userId={}", LoginUtility.sanitizeLog(user.getUserId()));
+ 
+         if (Constants.INACTIVE.equalsIgnoreCase(user.getPasswordLogin())) {
+             handleAccountLocked(loginAttempt, userInfo, user);
+             return;
+         }
+ 
+-        if (passwordEncoder.matches(password, user.getPasswordHash())) {
++        if (user.getPasswordHash() != null && passwordEncoder.matches(password, user.getPasswordHash())) {
+             UserRoles userRole = userRepository.getUserRole(user.getUserId());
++            if (userRole == null || !Constants.ACTIVE.equalsIgnoreCase(userRole.getRoleStatus())) {
++                loginAttempt.setFailureReason("Role no longer active");
++                userInfo.setValidCredentials(false);
++                userInfo.setAccountLocked(true);
++                userInfo.setMessage("Account or role unavailable.");
++                return;
++            }
+             handleSuccess(loginAttempt, userInfo, user, userRole);
+         } else {
+             handleFailure(loginAttempt, userInfo, user, loginParam, "Wrong Password");
+@@ -385,14 +609,14 @@ public class LoginServiceImpl implements LoginService {
+         out.setLoginMethod(loginParam.getActiveLoginMode());
+ 
+ 
+-        if (user == null) {
++        if (user == null || "Y".equalsIgnoreCase(user.getIsDeleted())) {
+             out.setUserCheck(false);
+             out.setUserStatus(Constants.INVALID);
+             out.setMessage("Invalid credentials. Please check your User ID or Password.");
+             return out;
+         }
+ 
+-        if (Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
++        if (!"Y".equalsIgnoreCase(user.getIsDeleted()) && Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
+             Timestamp setAt = user.getTempPasswordSetAt();
+             boolean isPasswordValid = false;
+ 
+@@ -466,7 +690,7 @@ public class LoginServiceImpl implements LoginService {
+             }
+ 
+             User user = userRepository.findByUserId(userId);
+-            if (user == null || !Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
++            if (user == null || "Y".equalsIgnoreCase(user.getIsDeleted()) || !Constants.ACTIVE.equalsIgnoreCase(user.getAccountStatus())) {
+                 userCredentials.setMessage("Invalid user id");
+                 return userCredentials;
+             }
+@@ -507,11 +731,6 @@ public class LoginServiceImpl implements LoginService {
+         return userCredentials;
+     }
+ 
+-
+-    // =========================================================================================
+-    //                           NEW OTP LIFECYCLE METHODS
+-    // =========================================================================================
+-
+     @Override
+     public Mono<OtpInitiatedResponseDTO> initiateOtpPhase(UserDto userDto) {
+         UserTokenDataDto tokenData = userDto.getUser();
+@@ -565,10 +784,8 @@ public class LoginServiceImpl implements LoginService {
+                                     txId, contacts.mobile(), contacts.email(), plainOtp, fName, contacts.activeChannels())
+                             .thenReturn(responseDto)
+                             .onErrorResume(error -> {
+-                                log.error("Infrastructure failure during OTP dispatch for txId={}. Rolling back Redis state.",
+-                                        LoginUtility.sanitizeLog(txId), error);
+-
+-                                return otpSessionService.rollbackInitialOtpState(txId, userDto.getUserId())
++                                log.error("OTP dispatch failed, compensating current generation ({})", error.getClass().getSimpleName());
++                                return otpSessionService.rollback(txId, initResult)
+                                         .then(Mono.error(new ResponseStatusException(
+                                                 HttpStatus.SERVICE_UNAVAILABLE,
+                                                 "Unable to reach the SMS/email provider. Please try again after some time."
+@@ -578,42 +795,47 @@ public class LoginServiceImpl implements LoginService {
+     }
+ 
+ 
++    // =========================================================================================
++    //                           NEW OTP LIFECYCLE METHODS
++    // =========================================================================================
++
+     @Override
+     public Mono<UserDto> verifyOtpAndGetUser(VerifyOtpRequestDTO requestDto) {
+         return Mono.fromCallable(() -> resolveAndValidateOtp(requestDto.getOtp()))
+-                .subscribeOn(Schedulers.boundedElastic())
++                .subscribeOn(workers.crypto)
+                 .flatMap(plainOtp -> otpSessionService.verifyOtp(requestDto.getTransactionId(), plainOtp))
+                 .flatMap(userId -> Mono.fromCallable(() -> recordMfaLoginSuccessAndGetProfile(userId))
+-                        .subscribeOn(Schedulers.boundedElastic()));
++                        .subscribeOn(workers.database));
+     }
+ 
+     /**
+      * Updates USERS.LAST_LOGIN_AT upon successful MFA (OTP) verification
+      * and returns the populated UserDto for JWE token generation.
+      */
+-    @Transactional
+     protected UserDto recordMfaLoginSuccessAndGetProfile(String userId) {
+         final String cleanUserId = sanitizeAndValidateUserId(userId);
+         if (cleanUserId.isEmpty()) {
+             throw new IllegalStateException("Invalid userId post OTP verification");
+         }
+ 
+-        User user = userRepository.findByUserId(cleanUserId);
+-        UserRoles userRole = userRepository.getUserRole(cleanUserId);
++        var profile = profiles.read(cleanUserId);
++        User user = profile.user();
++        UserRoles userRole = profile.role();
+ 
+-        if (user == null || userRole == null) {
+-            throw new IllegalStateException("User or Role missing post OTP verification");
++        if (!profile.active()) {
++            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account or role unavailable.");
+         }
+ 
+         // Update LAST_LOGIN_AT now that Factor 2 (OTP) is verified
+         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+-        user.setLastLoginAt(now);
+-        userRepository.save(user);
++        if (userRepository.recordSuccess(cleanUserId, now, 0) != 1) {
++            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account unavailable.");
++        }
+ 
+         UserDto userDto = new UserDto();
+         userDto.setUserId(user.getUserId());
+         userDto.setLastLoginAt(now);
+-        userDto.setUserStatus(user.getPasswordLogin());
++        userDto.setUserStatus(user.getAccountStatus());
+         userDto.setPasswordLoginStatus(user.getPasswordLogin());
+         userDto.setValidCredentials(true);
+         userDto.setUser(initializeTokenData(user, userRole));
+@@ -655,72 +877,41 @@ public class LoginServiceImpl implements LoginService {
+     @Override
+     public Mono<OtpResendResponseDTO> resendOtp(ResendOtpRequestDTO requestDto, String clientIp) {
+         String txId = requestDto.getTransactionId();
+-        LoginParam params = loginParamCacheService.getCachedLoginParam();
+-        final int cooldownSeconds = params.getSafeOtpResendCooldownSec();
+-        final int expirySeconds = params.getSafeOtpValidityMin() * 60;
+-        final int screenTimeoutMin = params.getSafeOtpScreenTimeoutMin();
+-
+-        return otpSessionService.checkIpRateLimit(clientIp)
+-                .then(otpSessionService.processResend(txId, generateSecureOtp()))
+-                .flatMap(tuple -> {
+-
+-                    String plainOtp = tuple.getT1();
+-                    String userId = tuple.getT2();
+-                    int remaining = tuple.getT3();
+-
+-                    return Mono.fromCallable(() -> getUserProfile(userId))
+-                            .subscribeOn(Schedulers.boundedElastic())
+-                            .switchIfEmpty(otpSessionService.rollbackResendState(txId, userId)
+-                                    .then(Mono.error(new ResponseStatusException(
+-                                            HttpStatus.UNAUTHORIZED,
+-                                            "Your session has timed out. Please log in again."
+-                                    ))))
+-                            .flatMap(userDto -> {
+-
+-                                UserTokenDataDto tokenData = userDto.getUser();
+-                                ValidatedContacts contacts = resolveValidatedContacts(tokenData, userId);
+-
++        return otpSessionService.checkIpRateLimit(clientIp).then(Mono.defer(() -> {
++            String otp = generateSecureOtp();
++            return otpSessionService.processResend(txId, otp).flatMap(reservation ->
++                    Mono.fromCallable(() -> getUserProfile(reservation.userId()))
++                            .subscribeOn(workers.database)
++                            .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED,
++                                    "Your session has timed out. Please log in again.")))
++                            .flatMap(profile -> {
++                                var token = profile.getUser();
++                                var contacts = resolveValidatedContacts(token, reservation.userId());
+                                 if (!contacts.hasMobile() && !contacts.hasEmail()) {
+-                                    log.error("OTP Resend halted for user {}: No valid registered mobile or @sbi.co.in email found.",
+-                                            LoginUtility.sanitizeLog(userId));
+-                                    return otpSessionService.rollbackResendState(txId, userId)
+-                                            .then(Mono.error(new ResponseStatusException(
+-                                                    HttpStatus.BAD_REQUEST,
+-                                                    "OTP cannot be sent: No valid mobile number or email address is mapped with User ID."
+-                                            )));
++                                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
++                                            "OTP cannot be sent: No valid mobile number or email address is mapped with User ID.");
+                                 }
+-
+-                                String fName = extractSafeFirstName(tokenData);
+-                                final String finalMessage = buildOtpDispatchMessage(contacts, true);
+-
+-                                return otpKafkaProducer.publishOtpEvent(
+-                                                txId, contacts.mobile(), contacts.email(), plainOtp, fName, contacts.activeChannels())
+-                                        .thenReturn(OtpResendResponseDTO.builder()
+-                                                .expiresInSeconds(expirySeconds)
+-                                                .resendCooldownSeconds(cooldownSeconds)
+-                                                .resendsRemaining(remaining)
+-                                                .otpScreenTimeoutMin(screenTimeoutMin)
+-                                                .screenTimeoutSeconds(screenTimeoutMin * 60)
+-                                                .message(finalMessage)
+-                                                .build())
+-                                        .onErrorResume(error -> {
+-                                            log.error("Infrastructure failure during OTP resend for txId={}. Rolling back resend state.",
+-                                                    LoginUtility.sanitizeLog(txId), error);
+-                                            return otpSessionService.rollbackResendState(txId, userId)
+-                                                    .then(Mono.error(new ResponseStatusException(
+-                                                            HttpStatus.SERVICE_UNAVAILABLE,
+-                                                            "Unable to reach the SMS/email provider. Please try again after some time."
+-                                                    )));
+-                                        });
+-                            });
+-                });
++                                var result = OtpResendResponseDTO.builder()
++                                        .expiresInSeconds(reservation.expiresInSeconds())
++                                        .resendCooldownSeconds(reservation.resendCooldownSeconds())
++                                        .resendsRemaining(reservation.resendsRemaining())
++                                        .otpScreenTimeoutMin(reservation.otpScreenTimeoutMin())
++                                        .screenTimeoutSeconds(reservation.otpScreenTimeoutMin() * 60)
++                                        .message(buildOtpDispatchMessage(contacts, true)).build();
++                                return otpKafkaProducer.publishOtpEvent(txId, contacts.mobile(), contacts.email(),
++                                        otp, extractSafeFirstName(token), contacts.activeChannels()).thenReturn(result);
++                            })
++                            .onErrorResume(error -> {
++                                if (!(error instanceof ResponseStatusException)) {
++                                    log.error("OTP resend failed, compensating current generation ({})", error.getClass().getSimpleName());
++                                }
++                                return otpSessionService.rollback(txId, reservation).then(Mono.error(
++                                        error instanceof ResponseStatusException ? error : new ResponseStatusException(
++                                                HttpStatus.SERVICE_UNAVAILABLE, "Unable to reach the SMS/email provider. Please try again after some time.")));
++                            }));
++        }));
+     }
+ 
+-
+-    // =========================================================================================
+-    //                                   HELPERS
+-    // =========================================================================================
+-
+     /**
+      * Initializes the token-visible user data embedded/returned alongside the JWT.
+      * Fetches branch and circle mapping dynamically.
+@@ -786,6 +977,9 @@ public class LoginServiceImpl implements LoginService {
+         return tokenData;
+     }
+ 
++    // =========================================================================================
++    //                                   HELPERS
++    // =========================================================================================
+ 
+     /**
+      * Retrieves the full user profile for Token Refresh.
+@@ -798,16 +992,17 @@ public class LoginServiceImpl implements LoginService {
+         if (cleanUserId.isEmpty()) {
+             return null;
+         }
+-        User user = userRepository.findByUserId(cleanUserId);
+-        UserRoles userRole = userRepository.getUserRole(cleanUserId);
++        var profile = profiles.read(cleanUserId);
++        User user = profile.user();
++        UserRoles userRole = profile.role();
+ 
+-        if (user == null || userRole == null) {
++        if (!profile.active()) {
+             return null;
+         }
+ 
+         UserDto userDto = new UserDto();
+         userDto.setUserId(user.getUserId());
+-        userDto.setUserStatus(user.getPasswordLogin());
++        userDto.setUserStatus(user.getAccountStatus());
+         userDto.setPasswordLoginStatus(user.getPasswordLogin());
+         userDto.setUser(initializeTokenData(user, userRole));
+         return userDto;
+@@ -820,9 +1015,9 @@ public class LoginServiceImpl implements LoginService {
+         if (rawUserId == null) {
+             return "";
+         }
+-        String clean = rawUserId.trim().toLowerCase();
++        String clean = rawUserId.trim().toLowerCase(java.util.Locale.ROOT);
+         if (!SAFE_USER_ID_PATTERN.matcher(clean).matches()) {
+-            log.warn("Rejected malformed userId input: {}", LoginUtility.sanitizeLog(rawUserId));
++            log.debug("Rejected malformed user identifier");
+             return "";
+         }
+         return clean;
+@@ -850,47 +1045,33 @@ public class LoginServiceImpl implements LoginService {
+ 
+     private void handleSuccess(LoginAttempt attempt, UserDto result, User user, UserRoles userRole) {
+         attempt.setSuccess("Y");
+-        attempt.setFailureReason("Success");
++        attempt.setFailureReason(result.isOtpRequired() ? "Credentials verified, OTP pending" : "Success");
+         result.setValidCredentials(true);
+         result.setMessage("Login Successful");
+ 
+-        boolean shouldSaveUser = false;
+-
+-        // 1. Reset wrong password count on successful credential validation
+-        if (user.getUserWrongPasswordCount() > 0) {
+-            user.setUserWrongPasswordCount(0);
+-            shouldSaveUser = true;
+-        }
+-
+-        // 2. If MFA is disabled (Direct Login), record LAST_LOGIN_AT immediately.
+-        // If MFA is enabled, LAST_LOGIN_AT will be recorded only after OTP verification succeeds.
+-        if (!result.isOtpRequired()) {
+-            Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+-            user.setLastLoginAt(now);
+-            result.setLastLoginAt(now);
+-            shouldSaveUser = true;
+-        }
+-
+-        if (shouldSaveUser) {
+-            userRepository.save(user);
++        // 1. Reset wrong password count on successful credential validation.
++        // 2. If MFA is disabled, record LAST_LOGIN_AT now. Otherwise wait for OTP verification.
++        // A targeted write avoids overwriting a password or status updated during authentication.
++        int reset = user.getUserWrongPasswordCount() > 0 ? 1 : 0;
++        Timestamp now = result.isOtpRequired() ? null : Timestamp.valueOf(LocalDateTime.now());
++        if (now != null) result.setLastLoginAt(now);
++        if ((reset == 1 || now != null) && userRepository.recordSuccess(user.getUserId(), now, reset) != 1) {
++            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account unavailable.");
+         }
+ 
+-        log.info("Credentials validated for userId={}", LoginUtility.sanitizeLog(user.getUserId()));
++        log.debug("Credentials validated for userId={}", LoginUtility.sanitizeLog(user.getUserId()));
+ 
+         UserTokenDataDto tokenData = initializeTokenData(user, userRole);
+         result.setUser(tokenData);
+     }
+ 
+-
+     private void handleFailure(LoginAttempt attempt, UserDto userInfo, User user, LoginParam loginParam, String reason) {
+-        log.warn("Login failed for user {}: {}", LoginUtility.sanitizeLog(user.getUserId()), LoginUtility.sanitizeLog(reason));
++        log.debug("Local password rejected");
+         attempt.setSuccess("N");
+ 
+-        int currentFailedCount = user.getUserWrongPasswordCount();
+         int maxAllowed = loginParam.getWrongPasswordAttempts();
+-        int newFailedCount = currentFailedCount + 1;
+-
+-        user.setUserWrongPasswordCount(newFailedCount);
++        // Serialize updates only after BCrypt. A stale attempt cannot replace the full user record.
++        int newFailedCount = failures.record(user.getUserId(), user.getPasswordHash(), maxAllowed);
+         userInfo.setValidCredentials(false);
+ 
+         if (newFailedCount >= maxAllowed) {
+@@ -909,19 +1090,18 @@ public class LoginServiceImpl implements LoginService {
+             }
+             userInfo.setAttemptsLeft(remaining);
+         }
+-        userRepository.save(user);
+     }
+ 
+-
+-    // =========================================================================================
+-    //                                OTP Format Utilities
+-    // =========================================================================================
+-
+     private String generateSecureOtp() {
+         int otp = 100000 + SECURE_RANDOM.nextInt(900000);
+         return String.valueOf(otp);
+     }
+ 
++
++    // =========================================================================================
++    //                                OTP Format Utilities
++    // =========================================================================================
++
+     /**
+      * Validates and normalizes mobile (Option M1 Indian 10-digit, no repeated digits)
+      * and email (strictly @sbi.co.in domain) before OTP channel routing and masking.
+@@ -985,6 +1165,29 @@ public class LoginServiceImpl implements LoginService {
+         }
+     }
+ 
++    // Deliberately not a record: avoid auto-generated toString containing a raw password.
++    private static final class PreparedLdap {
++        final UserDto result;
++        final LoginAttempt attempt;
++        private String password;
++
++        private PreparedLdap(UserDto result, LoginAttempt attempt, String password) {
++            this.result = result;
++            this.attempt = attempt;
++            this.password = password;
++        }
++
++        static PreparedLdap completed(UserDto result) {
++            return new PreparedLdap(result, null, null);
++        }
++
++        String takePassword() {
++            String value = password;
++            password = null;
++            return value;
++        }
++    }
++
+     private record ValidatedContacts(
+             String mobile,
+             String email,
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapCoordination.java b/src/main/java/com/fincore/gateway/ldap/LdapCoordination.java
+new file mode 100644
+index 0000000..8ec97a9
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapCoordination.java
+@@ -0,0 +1,40 @@
++package com.fincore.gateway.ldap;
++
++/**
++ * Admission is checked before any LDAP network call. Implementations must fail closed.
++ * A permit covers the entire operation, including retries; release is idempotent.
++ */
++public interface LdapCoordination {
++    static LdapCoordination localOnly() {
++        return new LdapCoordination() {
++            public Admission acquire(String h, boolean manager, long deadline) {
++                return new Admission(Status.ACCEPTED, new Permit() {
++                    public void releaseManager() {
++                    }
++
++                    public void close() {
++                    }
++                });
++            }
++
++            public void tripManager() {
++            }
++        };
++    }
++
++    Admission acquire(String host, boolean manager, long deadline);
++
++    void tripManager();
++
++    enum Status {ACCEPTED, ENDPOINT_FULL, GLOBAL_FULL, MANAGER_FULL, MANAGER_BLOCKED, RATE_FULL}
++
++    interface Permit extends AutoCloseable {
++        void releaseManager();
++
++        @Override
++        void close();
++    }
++
++    record Admission(Status status, Permit permit) {
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java b/src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java
+new file mode 100644
+index 0000000..3b8586f
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java
+@@ -0,0 +1,67 @@
++package com.fincore.gateway.ldap;
++
++import javax.naming.Context;
++import javax.naming.NamingEnumeration;
++import javax.naming.NamingException;
++import javax.naming.directory.Attribute;
++import javax.naming.directory.DirContext;
++import javax.naming.directory.InitialDirContext;
++import java.net.InetAddress;
++import java.util.*;
++
++/**
++ * JDK DNS provider, not InetAddress: queries DNS directly rather than /etc/hosts.
++ * SRV is observation only: it cannot grant routing authorization or revoke an approved host.
++ */
++interface LdapDnsResolver {
++    Set<InetAddress> addresses(String host, boolean direct) throws Exception;
++
++    Set<String> srv(String query) throws Exception;
++
++    final class Jdk implements LdapDnsResolver {
++        private List<String> records(String name, String type) throws NamingException {
++            Hashtable<String, String> env = new Hashtable<>();
++            env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.dns.DnsContextFactory");
++            env.put(Context.PROVIDER_URL, "dns:");
++            env.put("com.sun.jndi.dns.timeout.initial", "2000");
++            env.put("com.sun.jndi.dns.timeout.retries", "1");
++            DirContext ctx = new InitialDirContext(env);
++            try {
++                Attribute attr = ctx.getAttributes(name.endsWith(".") ? name : name + ".", new String[]{type}).get(type);
++                if (attr == null) return List.of();
++                List<String> result = new ArrayList<>();
++                NamingEnumeration<?> all = attr.getAll();
++                try {
++                    while (all.hasMore()) result.add(String.valueOf(all.next()));
++                } finally {
++                    all.close();
++                }
++                return result;
++            } finally {
++                ctx.close();
++            }
++        }
++
++        @Override
++        public Set<InetAddress> addresses(String host, boolean direct) throws Exception {
++            if (!direct) return Set.copyOf(Arrays.asList(InetAddress.getAllByName(host)));
++            Set<InetAddress> result = new HashSet<>();
++            for (String r : records(host, "A")) {
++                int n = LdapPolicy.Cidr.number(r);
++                result.add(InetAddress.getByAddress(new byte[]{(byte) (n >>> 24), (byte) (n >>> 16), (byte) (n >>> 8), (byte) n}));
++            }
++            return result;
++        }
++
++        @Override
++        public Set<String> srv(String query) throws NamingException {
++            if (query == null || query.isBlank()) return Set.of();
++            Set<String> targets = new HashSet<>();
++            for (String r : records(query, "SRV")) {
++                String[] fields = r.strip().split("\\s+");
++                if (fields.length == 4 && !fields[3].equals(".")) targets.add(LdapPolicy.normalizeHost(fields[3]));
++            }
++            return targets;
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java b/src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java
+new file mode 100644
+index 0000000..740f709
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java
+@@ -0,0 +1,170 @@
++package com.fincore.gateway.ldap;
++
++import java.net.InetAddress;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * All eligibility, leases and circuit state transitions use the same short monitor.
++ * No network call is made while holding it. Each generation owns an immutable address.
++ */
++final class LdapEndpoint {
++    final String host;
++    final InetAddress address;
++    final LdapPolicy.Zone zone;
++    final long generation;
++    private final LdapPolicy policy;
++    private Health health = Health.UNKNOWN;
++    private Circuit circuit = Circuit.CLOSED;
++    private boolean retired;
++    private int leases, probeFailures, probeSuccesses, failures;
++    private long openAt, epoch, verifiedAt;
++    private volatile long dnsAt;
++    LdapEndpoint(String host, InetAddress address, LdapPolicy.Zone zone, long generation, LdapPolicy policy, long now) {
++        this.host = host;
++        this.address = address;
++        this.zone = zone;
++        this.generation = generation;
++        this.policy = policy;
++        dnsAt = now;
++    }
++
++    static long ns(long ms) {
++        return TimeUnit.MILLISECONDS.toNanos(ms);
++    }
++
++    void refreshed(long now) {
++        dnsAt = now;
++    }
++
++    long dnsTimestamp() {
++        return dnsAt;
++    }
++
++    synchronized void retire() {
++        retired = true;
++    }
++
++    synchronized boolean routable(long now) {
++        return !retired && (health == Health.UP || health == Health.DEGRADED)
++                && now - dnsAt <= ns(policy.staleMs()) && now - verifiedAt <= ns(Math.min(policy.staleMs(), (long) policy.probeIntervalMs() * 3));
++    }
++
++    synchronized Health health() {
++        return health;
++    }
++
++    synchronized Circuit circuit() {
++        return circuit;
++    }
++
++    synchronized int activeLeases() {
++        return leases;
++    }
++
++    synchronized void probe(boolean ok, long now) {
++        if (retired) return;
++        if (ok) {
++            verifiedAt = now;
++            probeFailures = 0;
++            probeSuccesses = Math.min(probeSuccesses + 1, policy.recoveryProbes());
++            if (health == Health.UNKNOWN || health == Health.UP || health == Health.DEGRADED || probeSuccesses >= policy.recoveryProbes())
++                health = Health.UP;
++        } else {
++            probeSuccesses = 0;
++            probeFailures = Math.min(probeFailures + 1, policy.failedProbes());
++            if (health == Health.UNKNOWN || probeFailures >= policy.failedProbes()) health = Health.DOWN;
++            else if (health == Health.UP) health = Health.DEGRADED;
++        }
++    }
++
++    synchronized boolean canAttempt(long now) {
++        return circuit == Circuit.CLOSED || (circuit == Circuit.OPEN && now - openAt >= ns(policy.openMs()));
++    }
++
++    synchronized Lease acquire(long now) {
++        if (!routable(now)) return null;
++        if (circuit == Circuit.OPEN) {
++            if (now - openAt < ns(policy.openMs())) return null;
++            circuit = Circuit.HALF_OPEN;
++            epoch++;
++        } else if (circuit == Circuit.HALF_OPEN) return null;
++        leases++;
++        return new Lease(epoch, circuit == Circuit.HALF_OPEN);
++    }
++
++    private void open(long now) {
++        circuit = Circuit.OPEN;
++        openAt = now;
++        epoch++;
++    }
++
++    enum Health {UNKNOWN, UP, DEGRADED, DOWN}
++
++    enum Circuit {CLOSED, OPEN, HALF_OPEN}
++
++    enum Outcome {RESPONSE, INFRASTRUCTURE, IGNORE}
++
++    final class Lease implements AutoCloseable {
++        private final long atEpoch;
++        private final boolean half;
++        private boolean done;
++
++        Lease(long epoch, boolean half) {
++            atEpoch = epoch;
++            this.half = half;
++        }
++
++        LdapEndpoint endpoint() {
++            return LdapEndpoint.this;
++        }
++
++        // A probe, DNS refresh or another worker may invalidate this lease during admission.
++        boolean usable(long now) {
++            synchronized (LdapEndpoint.this) {
++                return !done && atEpoch == epoch && routable(now) && circuit != Circuit.OPEN;
++            }
++        }
++
++        void finish(Outcome outcome, long now) {
++            synchronized (LdapEndpoint.this) {
++                if (done) return;
++                done = true;
++                leases--;
++                if (retired || atEpoch != epoch) return;
++                if (outcome == Outcome.IGNORE) {
++                    if (half) open(now);
++                    return;
++                }
++                if (outcome == Outcome.RESPONSE) {
++                    failures = 0;
++                    if (half) {
++                        circuit = Circuit.CLOSED;
++                        epoch++;
++                    }
++                    return;
++                }
++                if (half || ++failures >= policy.failureThreshold()) open(now);
++            }
++        }
++
++        /**
++         * Admission denied before network use: do not restart a half-open circuit timer.
++         */
++        void releaseWithoutAttempt() {
++            synchronized (LdapEndpoint.this) {
++                if (done) return;
++                done = true;
++                leases--;
++                if (!retired && atEpoch == epoch && half) {
++                    circuit = Circuit.OPEN;
++                    epoch++;
++                }
++            }
++        }
++
++        @Override
++        public void close() {
++            finish(Outcome.IGNORE, System.nanoTime());
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java b/src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java
+new file mode 100644
+index 0000000..c05eb23
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java
+@@ -0,0 +1,118 @@
++package com.fincore.gateway.ldap;
++
++import io.micrometer.core.instrument.Gauge;
++import io.micrometer.core.instrument.MeterRegistry;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.ObjectProvider;
++import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.core.env.Environment;
++import org.springframework.core.io.ResourceLoader;
++
++import javax.net.ssl.SSLContext;
++import java.util.*;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * No beans, background probes, new truststore or executor when the feature is disabled.
++ */
++@Configuration(proxyBeanMethods = false)
++@ConditionalOnProperty(name = "security.ldap.lb.enabled", havingValue = "true")
++public class LdapLbConfiguration {
++    private static final Logger log = LoggerFactory.getLogger(LdapLbConfiguration.class);
++    private static final String PREFIX = "security.ldap.lb.";
++
++    private static Optional<LdapRoutingEngine.EndpointView> view(LdapRoutingEngine e, String host) {
++        return e.endpoints().stream().filter(v -> v.host().equals(host)).findFirst();
++    }
++
++    private static String get(Environment e, String name, String def) {
++        return e.getProperty(PREFIX + name, def);
++    }
++
++    private static boolean bool(Environment e, String name, boolean def) {
++        return e.getProperty(PREFIX + name, Boolean.class, def);
++    }
++
++    private static int integer(Environment e, String name, int def) {
++        return e.getProperty(PREFIX + name, Integer.class, def);
++    }
++
++    private static List<String> list(Environment e, String name) {
++        return Arrays.stream(get(e, name, "").split("[,\\s]+")).filter(s -> !s.isBlank()).toList();
++    }
++
++    @Bean(initMethod = "start", destroyMethod = "close")
++    public LdapRoutingEngine ldapRoutingEngine(Environment e, ResourceLoader resources, MeterRegistry meters, ObjectProvider<LdapCoordination> coordinated) throws Exception {
++        LdapPolicy p = new LdapPolicy(
++                list(e, "pr-hosts"), list(e, "dr-hosts"), bool(e, "dr-enabled", false),
++                LdapPolicy.Mode.valueOf(get(e, "mode", "STATIC").strip().toUpperCase(Locale.ROOT)),
++                get(e, "srv-query", ""), list(e, "pr-cidrs"), list(e, "dr-cidrs"),
++                integer(e, "port", 636), e.getRequiredProperty("spring.ldap.base"),
++                integer(e, "workers", 16), integer(e, "queue", 40), integer(e, "manager-concurrency", 1),
++                integer(e, "queue-wait-ms", 500), integer(e, "deadline-ms", 8000),
++                integer(e, "connect-ms", 1500), integer(e, "read-ms", 4500),
++                integer(e, "refresh-ms", 60000), integer(e, "probe-interval-ms", 20000),
++                integer(e, "probe-timeout-ms", 1500), integer(e, "stale-ms", 900000),
++                integer(e, "recovery-probes", 2), integer(e, "failed-probes", 2),
++                integer(e, "failure-threshold", 3), integer(e, "open-ms", 30000),
++                bool(e, "root-dse", false), integer(e, "probe-workers", 4));
++        // Separate TLS context: never use a trust-all manager or modify JVM-global trust settings.
++        String trustPath = e.getRequiredProperty("security.ldap.truststore-path");
++        char[] trustPassword = e.getProperty("security.ldap.truststore-password", "changeit").toCharArray();
++        SSLContext ssl;
++        try (var in = resources.getResource(trustPath).getInputStream()) {
++            ssl = LdapTransport.Jndi.trust(in, trustPassword);
++        } finally {
++            Arrays.fill(trustPassword, '\0');
++        }
++        boolean v5 = bool(e, "v5.enabled", false);
++        LdapCoordination coordination = v5 ? coordinated.getObject() : LdapCoordination.localOnly();
++        String authMode = get(e, "v5.auth-mode", "SEARCH_BIND").strip().toUpperCase(Locale.ROOT);
++        if (!Set.of("SEARCH_BIND", "DIRECT_UPN").contains(authMode) || (!v5 && authMode.equals("DIRECT_UPN")))
++            throw new IllegalArgumentException("Invalid LDAP authentication mode");
++        String upn = authMode.equals("DIRECT_UPN") ? e.getRequiredProperty(PREFIX + "v5.upn-domain") : "";
++        if (authMode.equals("DIRECT_UPN") && upn.isBlank()) throw new IllegalArgumentException("UPN domain required");
++        LdapRoutingEngine engine = new LdapRoutingEngine(p, ssl,
++                e.getRequiredProperty("spring.ldap.username"), e.getRequiredProperty("spring.ldap.password"),
++                (type, host, outcome, nanos) -> {
++                    meters.counter("fincore.ldap.lb.events", "type", type, "endpoint", host, "outcome", outcome).increment();
++                    if (nanos > 0)
++                        meters.timer("fincore.ldap.lb.duration", "type", type, "endpoint", host, "outcome", outcome)
++                                .record(nanos, TimeUnit.NANOSECONDS);
++                    if ("manager_guard".equals(type))
++                        log.error("LDAP service-account guard active; correct credentials and perform controlled restart");
++                }, coordination, v5, upn);
++        Gauge.builder("fincore.ldap.lb.executor.active", engine, LdapRoutingEngine::activeWorkers).register(meters);
++        Gauge.builder("fincore.ldap.lb.executor.queued", engine, LdapRoutingEngine::queued).register(meters);
++        Gauge.builder("fincore.ldap.lb.manager.blocked", engine, x -> x.managerBlocked() ? 1 : 0).register(meters);
++        Gauge.builder("fincore.ldap.lb.srv.count", engine, LdapRoutingEngine::srvCount).register(meters);
++        Gauge.builder("fincore.ldap.lb.srv.age.ms", engine, LdapRoutingEngine::srvAgeMs).register(meters);
++        List<String> hosts = new ArrayList<>(p.primary());
++        hosts.addAll(p.disasterRecovery());
++        for (String host : hosts) {
++            String region = p.primary().contains(host) ? "PR" : "DR";
++            Gauge.builder("fincore.ldap.lb.endpoint.health", engine, x -> view(x, host).map(v -> switch (v.health()) {
++                        case "UP" -> 1d;
++                        case "DEGRADED" -> 0.5d;
++                        default -> 0d;
++                    }).orElse(0d))
++                    .tags("endpoint", host, "zone", region).register(meters);
++            Gauge.builder("fincore.ldap.lb.endpoint.circuit", engine, x -> view(x, host).map(v -> switch (v.circuit()) {
++                        case "CLOSED" -> 0d;
++                        case "HALF_OPEN" -> 1d;
++                        default -> 2d;
++                    }).orElse(2d))
++                    .tags("endpoint", host, "zone", region).register(meters);
++            Gauge.builder("fincore.ldap.lb.endpoint.leases", engine, x -> view(x, host).map(v -> (double) v.activeLeases()).orElse(0d))
++                    .tags("endpoint", host, "zone", region).register(meters);
++            Gauge.builder("fincore.ldap.lb.endpoint.dns.age.ms", engine, x -> view(x, host).map(v -> (double) v.dnsAgeMs()).orElse(-1d))
++                    .tags("endpoint", host, "zone", region).register(meters);
++        }
++        log.info("LDAP load balancer enabled: mode={}, PR count={}, DR count={}, DR routing={}",
++                p.mode(), p.primary().size(), p.disasterRecovery().size(), p.drEnabled());
++        return engine;
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java b/src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java
+new file mode 100644
+index 0000000..53d96f8
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java
+@@ -0,0 +1,76 @@
++package com.fincore.gateway.ldap;
++
++import io.micrometer.core.instrument.MeterRegistry;
++import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.core.env.Environment;
++
++import java.util.*;
++import java.util.concurrent.ScheduledThreadPoolExecutor;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * Read-only DNS observation with legacy login still active. No bind, probe or routing changes.
++ */
++@Configuration(proxyBeanMethods = false)
++@ConditionalOnProperty(name = "security.ldap.lb.observe-only", havingValue = "true")
++public class LdapObservationConfiguration {
++    @Bean(destroyMethod = "close")
++    @ConditionalOnProperty(name = "security.ldap.lb.enabled", havingValue = "false", matchIfMissing = true)
++    public Observer ldapDnsObserver(Environment e, MeterRegistry meters) {
++        return new Observer(e, meters);
++    }
++
++    public static final class Observer implements AutoCloseable {
++        private final ScheduledThreadPoolExecutor scheduler;
++
++        Observer(Environment env, MeterRegistry meters) {
++            List<String> hosts = new ArrayList<>();
++            for (String key : List.of("pr-hosts", "dr-hosts")) {
++                Arrays.stream(env.getProperty("security.ldap.lb." + key, "").split("[,\\s]+"))
++                        .filter(s -> !s.isBlank()).map(LdapPolicy::normalizeHost).forEach(hosts::add);
++            }
++            if (hosts.isEmpty() || hosts.size() > 32 || new HashSet<>(hosts).size() != hosts.size())
++                throw new IllegalArgumentException("Invalid observation endpoint inventory");
++            String query = env.getProperty("security.ldap.lb.srv-query", "");
++            int interval = env.getProperty("security.ldap.lb.refresh-ms", Integer.class, 60000);
++            if (interval < 1000) throw new IllegalArgumentException("Invalid observation interval");
++            LdapDnsResolver resolver = new LdapDnsResolver.Jdk();
++            scheduler = new ScheduledThreadPoolExecutor(1, r -> {
++                Thread t = new Thread(r, "ldap-dns-observation");
++                t.setDaemon(true);
++                return t;
++            });
++            scheduler.scheduleWithFixedDelay(() -> {
++                for (String host : hosts) {
++                    try {
++                        var effective = resolver.addresses(host, false);
++                        var dns = resolver.addresses(host, true);
++                        meters.counter("fincore.ldap.lb.observation", "endpoint", host, "outcome",
++                                !dns.isEmpty() && dns.equals(effective) ? "MATCH" : "DIFFERENT").increment();
++                    } catch (Exception ex) {
++                        meters.counter("fincore.ldap.lb.observation", "endpoint", host, "outcome", "FAILED").increment();
++                    }
++                }
++                if (!query.isBlank()) try {
++                    Set<String> srv = resolver.srv(query);
++                    for (String host : hosts)
++                        if (!srv.contains(host))
++                            meters.counter("fincore.ldap.lb.observation", "endpoint", host, "outcome", "MISSING_FROM_SRV").increment();
++                    // Unknown names intentionally not metric labels.
++                    for (String host : srv)
++                        if (!hosts.contains(host))
++                            meters.counter("fincore.ldap.lb.observation", "endpoint", "all", "outcome", "UNAPPROVED_SRV").increment();
++                } catch (Exception ex) {
++                    meters.counter("fincore.ldap.lb.observation", "endpoint", "all", "outcome", "SRV_FAILED").increment();
++                }
++            }, new java.security.SecureRandom().nextInt(1000), interval, TimeUnit.MILLISECONDS);
++        }
++
++        @Override
++        public void close() {
++            scheduler.shutdownNow();
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapPolicy.java b/src/main/java/com/fincore/gateway/ldap/LdapPolicy.java
+new file mode 100644
+index 0000000..8cad32b
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapPolicy.java
+@@ -0,0 +1,108 @@
++package com.fincore.gateway.ldap;
++
++import javax.naming.ldap.LdapName;
++import java.net.InetAddress;
++import java.util.*;
++import java.util.regex.Pattern;
++
++/**
++ * Immutable configuration for the opt-in path. Never contains credentials.
++ */
++public record LdapPolicy(
++        List<String> primary, List<String> disasterRecovery, boolean drEnabled,
++        Mode mode, String srvQuery, List<String> primaryCidrs, List<String> drCidrs,
++        int port, String base, int workers, int queue, int managerConcurrency,
++        int queueWaitMs, int deadlineMs, int connectMs, int readMs,
++        int refreshMs, int probeIntervalMs, int probeTimeoutMs, int staleMs,
++        int recoveryProbes, int failedProbes, int failureThreshold, int openMs,
++        boolean rootDse, int probeWorkers) {
++    public LdapPolicy {
++        primary = normalize(primary);
++        disasterRecovery = normalize(disasterRecovery);
++        primaryCidrs = List.copyOf(primaryCidrs);
++        drCidrs = List.copyOf(drCidrs);
++        Objects.requireNonNull(mode);
++        if (primary.isEmpty() || primary.size() + disasterRecovery.size() > 32
++                || !Collections.disjoint(primary, disasterRecovery)
++                || (drEnabled && disasterRecovery.isEmpty()))
++            throw new IllegalArgumentException("Invalid LDAP routing groups");
++        if (port != 636 && port != 3269)
++            throw new IllegalArgumentException("Only approved secure LDAP ports are supported");
++        try {
++            if (new LdapName(base).isEmpty()) throw new IllegalArgumentException("LDAP base required");
++        } catch (javax.naming.InvalidNameException e) {
++            throw new IllegalArgumentException("Invalid LDAP base");
++        }
++        if (workers < 1 || workers > 64 || queue < 1 || queue > 256 || managerConcurrency < 1 || managerConcurrency > workers
++                || queueWaitMs < 1 || deadlineMs < 1000 || queueWaitMs >= deadlineMs || connectMs < 1 || readMs < 1
++                || connectMs >= deadlineMs || readMs >= deadlineMs || refreshMs < 1000 || probeIntervalMs < 1000
++                || probeTimeoutMs < 100 || probeTimeoutMs >= probeIntervalMs || staleMs < Math.max(refreshMs, probeIntervalMs) * 2L
++                || recoveryProbes < 1 || failedProbes < 1 || failureThreshold < 1 || openMs < 100 || probeWorkers < 1 || probeWorkers > 16)
++            throw new IllegalArgumentException("Invalid LDAP resource/time limits");
++        if (mode == Mode.DNS_A && (primaryCidrs.isEmpty() || (drEnabled && drCidrs.isEmpty())
++                || (!disasterRecovery.isEmpty() && drCidrs.isEmpty())))
++            throw new IllegalArgumentException("Explicit approved CIDRs required for DNS_A");
++        for (String cidr : primaryCidrs) Cidr.parse(cidr);
++        for (String cidr : drCidrs) Cidr.parse(cidr);
++    }
++
++    static String normalizeHost(String host) {
++        String h = host.strip().toLowerCase(Locale.ROOT);
++        if (h.endsWith(".")) h = h.substring(0, h.length() - 1);
++        if (h.length() > 253 || !Pattern.matches("[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+", h)
++                || h.matches("[0-9.]+")) throw new IllegalArgumentException("Expected approved DC FQDN");
++        return h;
++    }
++
++    private static List<String> normalize(List<String> values) {
++        List<String> normalized = values.stream().map(LdapPolicy::normalizeHost).toList();
++        if (new HashSet<>(normalized).size() != normalized.size())
++            throw new IllegalArgumentException("Duplicate LDAP FQDN");
++        return normalized;
++    }
++
++    boolean allowed(Zone zone, InetAddress address) {
++        if (address.getAddress().length != 4 || address.isAnyLocalAddress() || address.isLoopbackAddress()
++                || address.isLinkLocalAddress() || address.isMulticastAddress()) return false;
++        var ranges = zone == Zone.PR ? primaryCidrs : drCidrs;
++        return mode != Mode.DNS_A && ranges.isEmpty() || ranges.stream().map(Cidr::parse).anyMatch(c -> c.contains(address));
++    }
++
++    public enum Mode {STATIC, OBSERVE, DNS_A}
++
++    public enum Zone {PR, DR}
++
++    record Cidr(int network, int mask) {
++        static Cidr parse(String value) {
++            String[] p = value.split("/", -1);
++            if (p.length != 2) throw new IllegalArgumentException("Invalid CIDR");
++            int bits = Integer.parseInt(p[1]);
++            if (bits < 1 || bits > 32) throw new IllegalArgumentException("CIDR prefix must be 1..32");
++            int ip = number(p[0]);
++            int mask = -1 << (32 - bits);
++            if ((ip & mask) != ip) throw new IllegalArgumentException("CIDR must be network address");
++            return new Cidr(ip, mask);
++        }
++
++        static int number(String ipv4) {
++            String[] parts = ipv4.split("\\.", -1);
++            if (parts.length != 4) throw new IllegalArgumentException("IPv4 required");
++            int n = 0;
++            for (String p : parts) {
++                if (!p.matches("[0-9]{1,3}")) throw new IllegalArgumentException("Invalid IPv4");
++                int v = Integer.parseInt(p);
++                if (v > 255) throw new IllegalArgumentException("Invalid IPv4");
++                n = (n << 8) | v;
++            }
++            return n;
++        }
++
++        boolean contains(InetAddress address) {
++            byte[] b = address.getAddress();
++            if (b.length != 4) return false;
++            int n = 0;
++            for (byte x : b) n = (n << 8) | (x & 255);
++            return (n & mask) == network;
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java b/src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java
+new file mode 100644
+index 0000000..26cccb1
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java
+@@ -0,0 +1,519 @@
++package com.fincore.gateway.ldap;
++
++import com.fincore.gateway.ldap.LdapUnavailableException.Reason;
++
++import javax.net.ssl.SSLContext;
++import java.net.InetAddress;
++import java.security.SecureRandom;
++import java.util.*;
++import java.util.concurrent.*;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicLong;
++import java.util.concurrent.atomic.AtomicReference;
++
++/**
++ * Per-pod health-aware routing. No live request uses the generic DNS alias, unapproved SRV
++ * targets, or a multi-URL LDAP context. Endpoint updates are serialized on discovery thread.
++ */
++public final class LdapRoutingEngine implements AutoCloseable {
++    private final LdapPolicy policy;
++    private final LdapDnsResolver resolver;
++    private final LdapTransport transport;
++    private final Metrics metrics;
++    private final LdapCoordination coordination;
++    private final boolean leastConnections;
++    private final String directUpnDomain;
++    private final AtomicReference<List<LdapEndpoint>> registry = new AtomicReference<>(List.of());
++    private final AtomicLong generation = new AtomicLong();
++    private final AtomicInteger prCursor = new AtomicInteger(new SecureRandom().nextInt());
++    private final AtomicInteger drCursor = new AtomicInteger(new SecureRandom().nextInt());
++    private final ScheduledThreadPoolExecutor discovery = timer("ldap-discovery");
++    private final ScheduledThreadPoolExecutor health = timer("ldap-health");
++    private final ScheduledThreadPoolExecutor watchdog = timer("ldap-deadline");
++    private final ThreadPoolExecutor workers, probes;
++    private final Semaphore managerSlots;
++    private final AtomicBoolean managerBlocked = new AtomicBoolean(), closed = new AtomicBoolean(), started = new AtomicBoolean();
++    private final AtomicBoolean emergencyQueued = new AtomicBoolean();
++    private final AtomicLong lastEmergency = new AtomicLong(System.nanoTime() - LdapEndpoint.ns(5000));
++    private final Set<CompletableFuture<Authentication>> outstanding = ConcurrentHashMap.newKeySet();
++    private volatile Set<String> lastSrv = Set.of();
++    private volatile long lastSrvAt;
++    public LdapRoutingEngine(LdapPolicy p, SSLContext ssl, String manager, String password, Metrics metrics) {
++        this(p, new LdapDnsResolver.Jdk(), null, ssl, manager, password, metrics, LdapCoordination.localOnly(), false, "");
++    }
++    public LdapRoutingEngine(LdapPolicy p, SSLContext ssl, String manager, String password, Metrics metrics,
++                             LdapCoordination coordination, boolean leastConnections, String directUpnDomain) {
++        this(p, new LdapDnsResolver.Jdk(), null, ssl, manager, password, metrics, coordination, leastConnections, directUpnDomain);
++    }
++    // Test seam: no AD or corporate secrets required.
++    LdapRoutingEngine(LdapPolicy p, LdapDnsResolver resolver, LdapTransport testTransport,
++                      SSLContext ssl, String manager, String password, Metrics metrics) {
++        this(p, resolver, testTransport, ssl, manager, password, metrics, LdapCoordination.localOnly(), false, "");
++    }
++
++    LdapRoutingEngine(LdapPolicy p, LdapDnsResolver resolver, LdapTransport testTransport,
++                      SSLContext ssl, String manager, String password, Metrics metrics,
++                      LdapCoordination coordination, boolean leastConnections, String directUpnDomain) {
++        this.policy = p;
++        this.resolver = resolver;
++        this.metrics = Objects.requireNonNull(metrics);
++        this.coordination = Objects.requireNonNull(coordination);
++        this.leastConnections = leastConnections;
++        this.directUpnDomain = directUpnDomain == null || directUpnDomain.isBlank() ? "" : LdapPolicy.normalizeHost(directUpnDomain);
++        this.transport = testTransport != null ? testTransport : new LdapTransport.Jndi(p, ssl, manager, password, watchdog);
++        workers = pool("ldap-auth", p.workers(), p.queue());
++        probes = pool("ldap-probe", p.probeWorkers(), 32);
++        managerSlots = new Semaphore(p.managerConcurrency(), true);
++    }
++
++    private static ThreadFactory named(String prefix) {
++        AtomicInteger count = new AtomicInteger();
++        return r -> {
++            Thread t = new Thread(r, prefix + "-" + count.incrementAndGet());
++            t.setDaemon(true);
++            return t;
++        };
++    }
++
++    private static ScheduledThreadPoolExecutor timer(String name) {
++        var e = new ScheduledThreadPoolExecutor(1, named(name));
++        e.setRemoveOnCancelPolicy(true);
++        e.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
++        return e;
++    }
++
++    private static ThreadPoolExecutor pool(String name, int workers, int queue) {
++        return new ThreadPoolExecutor(workers, workers, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(queue),
++                named(name), new ThreadPoolExecutor.AbortPolicy());
++    }
++
++    private static LdapUnavailableException unavailable(Reason reason) {
++        return new LdapUnavailableException(reason);
++    }
++
++    public void start() {
++        if (!started.compareAndSet(false, true)) return;
++        discovery.scheduleWithFixedDelay(this::safeRefresh, new SecureRandom().nextInt(1000), policy.refreshMs(), TimeUnit.MILLISECONDS);
++        long jitter = new SecureRandom().nextInt(Math.max(1, policy.probeIntervalMs() / 4));
++        health.scheduleWithFixedDelay(this::safeProbe, jitter, policy.probeIntervalMs(), TimeUnit.MILLISECONDS);
++    }
++
++    private void safeRefresh() {
++        try {
++            refresh();
++        } catch (RuntimeException e) {
++            metric("discovery", "all", "ERROR", 0);
++        }
++    }
++
++    private void safeProbe() {
++        try {
++            probeAll();
++        } catch (RuntimeException e) {
++            metric("probe_cycle", "all", "ERROR", 0);
++        }
++    }
++
++    /**
++     * One resolver task per pod, DNS failure retains old generation for bounded staleness.
++     */
++    void refresh() {
++        if (closed.get()) return;
++        Map<String, LdapEndpoint> existing = new HashMap<>();
++        registry.get().forEach(e -> existing.put(e.host, e));
++        List<LdapEndpoint> next = new ArrayList<>();
++        boolean changed = false;
++        for (var zone : LdapPolicy.Zone.values()) {
++            List<String> names = zone == LdapPolicy.Zone.PR ? policy.primary() : policy.disasterRecovery();
++            for (String host : names) {
++                LdapEndpoint old = existing.get(host);
++                try {
++                    Set<InetAddress> addresses = resolver.addresses(host, policy.mode() == LdapPolicy.Mode.DNS_A);
++                    // We require one address per approved DC identity. Never choose arbitrarily among multiple.
++                    if (addresses.isEmpty()) throw new IllegalArgumentException("No LDAP address");
++                    if (addresses.size() != 1) {
++                        if (old != null) old.retire();
++                        metric("discovery", host, "AMBIGUOUS_ADDRESS", 0);
++                        changed = true;
++                        continue;
++                    }
++                    InetAddress ip = addresses.iterator().next();
++                    if (policy.mode() == LdapPolicy.Mode.OBSERVE) {
++                        try {
++                            metric("dns_compare", host, addresses.equals(resolver.addresses(host, true)) ? "MATCH" : "DIFFERENT", 0);
++                        } catch (Exception failed) {
++                            metric("dns_compare", host, "FAILED", 0);
++                        }
++                    }
++
++                    if (!policy.allowed(zone, ip)) {
++                        // A successful DNS answer outside approved policy is not a transient failure.
++                        if (old != null) old.retire();
++                        metric("discovery", host, "REJECTED_ADDRESS", 0);
++                        changed = true;
++                        continue;
++                    }
++                    long now = System.nanoTime();
++                    if (old != null && old.address.equals(ip)) {
++                        old.refreshed(now);
++                        next.add(old);
++                    } else {
++                        if (old != null) old.retire();
++                        next.add(new LdapEndpoint(host, ip, zone, generation.incrementAndGet(), policy, now));
++                        changed = true;
++                        metric("discovery", host, old == null ? "ADDED" : "ADDRESS_CHANGED", 0);
++                    }
++                } catch (Exception failure) {
++                    // Never reset the staleness clock after a failure.
++                    if (old != null) next.add(old);
++                    metric("discovery", host, "RESOLUTION_FAILED", 0);
++                }
++            }
++        }
++        if (closed.get()) {
++            next.forEach(LdapEndpoint::retire);
++            return;
++        }
++        registry.set(List.copyOf(next));
++        if (changed) emergencyProbe();
++        if (policy.mode() != LdapPolicy.Mode.STATIC && policy.srvQuery() != null && !policy.srvQuery().isBlank()) {
++            try {
++                Set<String> srv = resolver.srv(policy.srvQuery());
++                lastSrv = srv;
++                lastSrvAt = System.nanoTime();
++                Set<String> approved = new HashSet<>(policy.primary());
++                approved.addAll(policy.disasterRecovery());
++                for (String name : approved) if (!srv.contains(name)) metric("srv", "all", "APPROVED_ABSENT", 0);
++                for (String name : srv) if (!approved.contains(name)) metric("srv", "all", "UNAPPROVED", 0);
++                metric("srv", "all", "SUCCESS", 0);
++            } catch (Exception e) {
++                metric("srv", "all", "FAILED", 0);
++            }
++        }
++    }
++
++    void probeAll() {
++        if (closed.get()) return;
++        List<Future<?>> wave = new ArrayList<>();
++        for (LdapEndpoint e : registry.get()) {
++            try {
++                wave.add(probes.submit(() -> {
++                    long begin = System.nanoTime();
++                    boolean ok = false;
++                    try {
++                        ok = transport.probe(e, begin + LdapEndpoint.ns(policy.probeTimeoutMs()));
++                    } catch (RuntimeException ignored) {
++                    }
++                    e.probe(ok, System.nanoTime());
++                    metric("probe", e.host, ok ? "UP" : "FAILED", System.nanoTime() - begin);
++                }));
++            } catch (RejectedExecutionException rejected) {
++                metric("probe", e.host, "REJECTED", 0);
++            }
++        }
++        // One coordinator, one wave. Per-probe socket deadline is enforced by independent watchdog.
++        long until = System.nanoTime() + LdapEndpoint.ns((long) policy.probeTimeoutMs() * ((wave.size() + policy.probeWorkers() - 1) / policy.probeWorkers()) + 1000);
++        for (Future<?> f : wave) {
++            try {
++                f.get(Math.max(1, until - System.nanoTime()), TimeUnit.NANOSECONDS);
++            } catch (InterruptedException interrupted) {
++                Thread.currentThread().interrupt();
++                break;
++            } catch (ExecutionException | TimeoutException ignored) {
++            }
++        }
++        for (Future<?> f : wave) if (!f.isDone()) f.cancel(true);
++    }
++
++    private void emergencyProbe() {
++        long now = System.nanoTime(), previous = lastEmergency.get();
++        if (!started.get() || closed.get() || now - previous < LdapEndpoint.ns(5000) || !lastEmergency.compareAndSet(previous, now)
++                || !emergencyQueued.compareAndSet(false, true)) return;
++        try {
++            health.execute(() -> {
++                try {
++                    safeProbe();
++                } finally {
++                    emergencyQueued.set(false);
++                }
++            });
++        } catch (RejectedExecutionException e) {
++            emergencyQueued.set(false);
++        }
++    }
++
++    private Selected select(Set<String> tried, long deadline) {
++        List<LdapEndpoint> snapshot = registry.get();
++        for (var zone : LdapPolicy.Zone.values()) {
++            if (zone == LdapPolicy.Zone.DR && !policy.drEnabled()) continue;
++            int index = (zone == LdapPolicy.Zone.PR ? prCursor : drCursor).getAndIncrement();
++            boolean saturated = false;
++            for (var state : List.of(LdapEndpoint.Health.UP, LdapEndpoint.Health.DEGRADED)) {
++                var group = snapshot.stream().filter(e -> e.zone == zone && e.health() == state && !tried.contains(e.host)).toList();
++                var candidates = new ArrayList<LdapEndpoint>();
++                for (int i = 0; i < group.size(); i++)
++                    candidates.add(group.get((int) Math.floorMod((long) index + i, group.size())));
++                if (leastConnections) {
++                    // Snapshot the counts once: comparator must remain stable under concurrent updates.
++                    Map<LdapEndpoint, Integer> counts = new HashMap<>();
++                    candidates.forEach(e -> counts.put(e, e.activeLeases()));
++                    candidates.sort(Comparator.comparingInt(counts::get));
++                }
++                for (LdapEndpoint candidate : candidates) {
++                    check(deadline);
++                    var lease = candidate.acquire(System.nanoTime());
++                    if (lease == null) continue;
++                    boolean retained = false;
++                    try {
++                        var admission = coordination.acquire(candidate.host, directUpnDomain.isEmpty(), deadline);
++                        switch (admission.status()) {
++                            case ACCEPTED -> {
++                                var permit = Objects.requireNonNull(admission.permit());
++                                if (!lease.usable(System.nanoTime())) {
++                                    permit.close();
++                                    continue;
++                                }
++                                retained = true;
++                                return new Selected(lease, permit);
++                            }
++                            case ENDPOINT_FULL -> saturated = true;
++                            case GLOBAL_FULL, MANAGER_FULL, RATE_FULL -> throw unavailable(Reason.OVERLOAD);
++                            case MANAGER_BLOCKED -> throw unavailable(Reason.SERVICE_ACCOUNT);
++                        }
++                    } finally {
++                        if (!retained) lease.releaseWithoutAttempt();
++                    }
++                }
++            }
++            // Capacity exhaustion is not a PR outage. Do not spill over to DR unless PR is unavailable.
++            if (saturated) throw unavailable(Reason.OVERLOAD);
++        }
++        emergencyProbe();
++        throw unavailable(Reason.NO_ENDPOINT);
++    }
++
++    private void check(long deadline) {
++        if (closed.get()) throw unavailable(Reason.SHUTDOWN);
++        if (System.nanoTime() >= deadline || Thread.currentThread().isInterrupted()) throw unavailable(Reason.DEADLINE);
++    }
++
++    /**
++     * Submission timestamp starts the budget; completion timeout does not allow a later user bind.
++     */
++    public CompletableFuture<Authentication> authenticate(String user, String password) {
++        return authenticate(user, password, Long.MAX_VALUE);
++    }
++
++    /**
++     * The supplied deadline is a same-process System.nanoTime() deadline, never a wall clock.
++     */
++    public CompletableFuture<Authentication> authenticate(String user, String password, long requestDeadline) {
++        if (user == null || user.isBlank() || password == null || password.isBlank())
++            return CompletableFuture.completedFuture(Authentication.INVALID);
++        if (closed.get()) return CompletableFuture.failedFuture(unavailable(Reason.SHUTDOWN));
++        if (directUpnDomain.isEmpty() && managerBlocked.get())
++            return CompletableFuture.failedFuture(unavailable(Reason.SERVICE_ACCOUNT));
++        if (!directUpnDomain.isEmpty() && !user.matches("[a-zA-Z0-9_.-]{1,64}"))
++            return CompletableFuture.completedFuture(Authentication.INVALID);
++        long enqueued = System.nanoTime(), deadline = Math.min(requestDeadline, enqueued + LdapEndpoint.ns(policy.deadlineMs()));
++        if (deadline <= enqueued) return CompletableFuture.failedFuture(unavailable(Reason.DEADLINE));
++        CompletableFuture<Authentication> future = new CompletableFuture<>();
++        outstanding.add(future);
++        AtomicBoolean running = new AtomicBoolean();
++        Runnable task = () -> {
++            if (future.isDone()) return;
++            running.set(true);
++            try {
++                metric("queue_wait", "all", "STARTED", System.nanoTime() - enqueued);
++                if (System.nanoTime() - enqueued > LdapEndpoint.ns(policy.queueWaitMs()))
++                    throw unavailable(Reason.OVERLOAD);
++                Authentication result = run(user, password, deadline, future::isDone);
++                check(deadline);
++                future.complete(result);
++            } catch (RuntimeException e) {
++                future.completeExceptionally(e instanceof LdapUnavailableException ? e : unavailable(Reason.DIRECTORY_POLICY));
++            } finally {
++                running.set(false);
++            }
++        };
++        try {
++            var timer = watchdog.schedule(() -> {
++                        if (future.completeExceptionally(unavailable(Reason.DEADLINE)) && running.get())
++                            metric("deadline", "all", "WORKER_STILL_RUNNING", 0);
++                    },
++                    Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
++            future.whenComplete((result, error) -> {
++                timer.cancel(false);
++                workers.remove(task);
++                outstanding.remove(future);
++                if (error instanceof LdapUnavailableException unavailable)
++                    metric("authentication", "all", unavailable.reason().name(), System.nanoTime() - enqueued);
++                else if (result != null) metric("authentication", "all", result.name(), System.nanoTime() - enqueued);
++            });
++            workers.execute(task);
++            if (future.isDone()) workers.remove(task);
++        } catch (RejectedExecutionException e) {
++            future.completeExceptionally(unavailable(closed.get() ? Reason.SHUTDOWN : Reason.OVERLOAD));
++            outstanding.remove(future);
++        }
++        return future;
++    }
++
++    Authentication run(String user, String password, long deadline, java.util.function.BooleanSupplier cancelled) {
++        Set<String> tried = new HashSet<>();
++        for (int attempt = 0; attempt < 2; attempt++) {
++            check(deadline);
++            if (cancelled.getAsBoolean()) throw unavailable(Reason.DEADLINE);
++            if (directUpnDomain.isEmpty() && managerBlocked.get()) throw unavailable(Reason.SERVICE_ACCOUNT);
++            try (var selected = select(tried, deadline)) {
++                var lease = selected.lease();
++                LdapEndpoint e = lease.endpoint();
++                tried.add(e.host);
++                long begin = System.nanoTime();
++                boolean userBindInvoked = false;
++                try {
++                    String dn;
++                    if (!directUpnDomain.isEmpty()) {
++                        dn = user + "@" + directUpnDomain;
++                    } else {
++                        boolean acquired = false;
++                        try {
++                            long wait = Math.min(LdapEndpoint.ns(policy.queueWaitMs()), deadline - System.nanoTime());
++                            if (wait <= 0 || !(acquired = managerSlots.tryAcquire(wait, TimeUnit.NANOSECONDS)))
++                                throw unavailable(Reason.OVERLOAD);
++                            if (managerBlocked.get()) throw unavailable(Reason.SERVICE_ACCOUNT);
++                            check(deadline);
++                            if (cancelled.getAsBoolean()) throw unavailable(Reason.DEADLINE);
++                            if (!lease.usable(System.nanoTime())) throw unavailable(Reason.NO_ENDPOINT);
++                            try {
++                                dn = transport.search(e, user, deadline);
++                            } catch (LdapTransport.Failure f) {
++                                if (f.kind == LdapTransport.Kind.SERVICE_ACCOUNT) {
++                                    managerBlocked.set(true);
++                                    metric("manager_guard", "all", "TRIPPED", 0);
++                                    coordination.tripManager();
++                                }
++                                throw f;
++                            }
++                        } catch (InterruptedException interrupted) {
++                            Thread.currentThread().interrupt();
++                            throw unavailable(Reason.DEADLINE);
++                        } finally {
++                            if (acquired) managerSlots.release();
++                        }
++                        selected.permit().releaseManager();
++                    }
++                    if (dn == null) {
++                        lease.finish(LdapEndpoint.Outcome.RESPONSE, System.nanoTime());
++                        metric("endpoint_auth", e.host, "NOT_FOUND", System.nanoTime() - begin);
++                        return Authentication.INVALID;
++                    }
++                    check(deadline);
++                    if (cancelled.getAsBoolean()) throw unavailable(Reason.DEADLINE);
++                    // A started directory search owns its pinned address through the user bind.
++                    if (!directUpnDomain.isEmpty() && !lease.usable(System.nanoTime()))
++                        throw unavailable(Reason.NO_ENDPOINT);
++                    if (directUpnDomain.isEmpty() && managerBlocked.get()) throw unavailable(Reason.SERVICE_ACCOUNT);
++                    userBindInvoked = true; // never retry from here, including ambiguous socket failure
++                    LdapTransport.Result result = transport.bind(e, dn, password, deadline);
++                    lease.finish(LdapEndpoint.Outcome.RESPONSE, System.nanoTime());
++                    metric("endpoint_auth", e.host, result.name(), System.nanoTime() - begin);
++                    return Authentication.valueOf(result.name());
++                } catch (LdapTransport.Failure f) {
++                    if (f.kind == LdapTransport.Kind.SERVICE_ACCOUNT) throw unavailable(Reason.SERVICE_ACCOUNT);
++                    if (f.kind == LdapTransport.Kind.POLICY) {
++                        metric("endpoint_auth", e.host, "DIRECTORY_POLICY", System.nanoTime() - begin);
++                        throw unavailable(Reason.DIRECTORY_POLICY);
++                    }
++                    lease.finish(LdapEndpoint.Outcome.INFRASTRUCTURE, System.nanoTime());
++                    metric("endpoint_auth", e.host, "TRANSPORT", System.nanoTime() - begin);
++                    if (userBindInvoked || attempt == 1 || deadline - System.nanoTime() < LdapEndpoint.ns(policy.connectMs() + 1000L))
++                        throw unavailable(Reason.TRANSPORT);
++                    metric("failover", e.host, "PRE_BIND", 0);
++                }
++            }
++        }
++        throw unavailable(Reason.TRANSPORT);
++    }
++
++    private void metric(String metric, String endpoint, String outcome, long duration) {
++        try {
++            metrics.event(metric, endpoint, outcome, duration);
++        } catch (RuntimeException ignored) {/* metrics never alter authentication */}
++    }
++
++    public List<EndpointView> endpoints() {
++        long now = System.nanoTime();
++        return registry.get().stream().map(e -> new EndpointView(e.host, e.zone.name(),
++                e.routable(now) ? e.health().name() : e.health() == LdapEndpoint.Health.UNKNOWN ? "UNKNOWN" : "DOWN_OR_STALE",
++                e.circuit().name(), e.activeLeases(), Math.max(0, (now - e.dnsTimestamp()) / 1_000_000))).toList();
++    }
++
++    public boolean ready() {
++        if (closed.get() || (directUpnDomain.isEmpty() && managerBlocked.get())) return false;
++        long now = System.nanoTime();
++        return registry.get().stream().anyMatch(e -> (e.zone == LdapPolicy.Zone.PR || policy.drEnabled())
++                && e.routable(now) && e.canAttempt(now));
++    }
++
++    public int activeWorkers() {
++        return workers.getActiveCount();
++    }
++
++    public int queued() {
++        return workers.getQueue().size();
++    }
++
++    public boolean managerBlocked() {
++        return managerBlocked.get();
++    }
++
++    public int srvCount() {
++        return lastSrv.size();
++    }
++
++    public long srvAgeMs() {
++        return lastSrvAt == 0 ? -1 : (System.nanoTime() - lastSrvAt) / 1_000_000;
++    }
++
++    @Override
++    public void close() {
++        if (!closed.compareAndSet(false, true)) return;
++        registry.getAndSet(List.of()).forEach(LdapEndpoint::retire);
++        outstanding.forEach(f -> f.completeExceptionally(unavailable(Reason.SHUTDOWN)));
++        discovery.shutdownNow();
++        health.shutdownNow();
++        probes.shutdownNow();
++        workers.shutdownNow();
++        // Do not cancel existing socket aborts; bounded grace allows blocking workers to terminate.
++        watchdog.setExecuteExistingDelayedTasksAfterShutdownPolicy(true);
++        watchdog.shutdown();
++        try {
++            if (!workers.awaitTermination(policy.deadlineMs() + 1000L, TimeUnit.MILLISECONDS))
++                metric("shutdown", "all", "WORKERS_REMAIN", 0);
++        } catch (InterruptedException e) {
++            Thread.currentThread().interrupt();
++        }
++    }
++
++    public enum Authentication {VALID, INVALID, LOCKED}
++
++    public interface Metrics {
++        void event(String metric, String endpoint, String outcome, long durationNanos);
++    }
++
++    public record EndpointView(String host, String zone, String health, String circuit, int activeLeases,
++                               long dnsAgeMs) {
++    }
++
++    private record Selected(LdapEndpoint.Lease lease, LdapCoordination.Permit permit) implements AutoCloseable {
++        public void close() {
++            try {
++                permit.close();
++            } finally {
++                lease.close();
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapTransport.java b/src/main/java/com/fincore/gateway/ldap/LdapTransport.java
+new file mode 100644
+index 0000000..fb45cff
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapTransport.java
+@@ -0,0 +1,206 @@
++package com.fincore.gateway.ldap;
++
++import javax.naming.*;
++import javax.naming.directory.*;
++import javax.naming.ldap.BasicControl;
++import javax.naming.ldap.Control;
++import javax.naming.ldap.InitialLdapContext;
++import javax.naming.ldap.LdapName;
++import javax.net.ssl.SSLContext;
++import javax.net.ssl.TrustManagerFactory;
++import java.io.InputStream;
++import java.security.KeyStore;
++import java.util.Hashtable;
++import java.util.concurrent.ScheduledExecutorService;
++import java.util.regex.Pattern;
++
++/**
++ * Stage-specific JNDI transport. Each operation owns fresh connections.
++ */
++interface LdapTransport {
++    boolean probe(LdapEndpoint e, long deadline);
++
++    String search(LdapEndpoint e, String username, long deadline) throws Failure;
++
++    Result bind(LdapEndpoint e, String dn, String password, long deadline) throws Failure;
++
++    enum Result {VALID, INVALID, LOCKED}
++
++    enum Kind {TRANSPORT, SERVICE_ACCOUNT, POLICY}
++
++    final class Failure extends Exception {
++        final Kind kind;
++
++        Failure(Kind kind) {
++            super(kind.name());
++            this.kind = kind;
++        }
++    }
++
++    final class Jndi implements LdapTransport {
++        private static final Pattern LOCKED = Pattern.compile("(?i)\\bdata\\s+775\\b");
++        private final LdapPolicy p;
++        private final SSLContext ssl;
++        private final String manager, credential;
++        private final ScheduledExecutorService watchdog;
++
++        Jndi(LdapPolicy p, SSLContext ssl, String manager, String credential, ScheduledExecutorService watchdog) {
++            if (manager == null || manager.isBlank() || credential == null || credential.isBlank())
++                throw new IllegalArgumentException("Configured LDAP service account required");
++            this.p = p;
++            this.ssl = ssl;
++            this.manager = manager;
++            this.credential = credential;
++            this.watchdog = watchdog;
++        }
++
++        static SSLContext trust(InputStream stream, char[] password) throws Exception {
++            KeyStore ks = KeyStore.getInstance("JKS");
++            ks.load(stream, password);
++            if (ks.size() == 0) throw new IllegalArgumentException("Empty LDAP truststore");
++            TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
++            tmf.init(ks);
++            SSLContext ctx = SSLContext.getInstance("TLS");
++            ctx.init(null, tmf.getTrustManagers(), null);
++            return ctx;
++        }
++
++        private static int remainingMs(long deadline, int max) {
++            long n = deadline - System.nanoTime();
++            if (n <= 0) throw new LdapUnavailableException(LdapUnavailableException.Reason.DEADLINE);
++            return (int) Math.max(1, Math.min(max, n / 1_000_000));
++        }
++
++        private static Kind classify(NamingException error) {
++            // No referral following or retries for explicit policy/search errors.
++            if (error instanceof ReferralException || error instanceof PartialResultException
++                    || error instanceof NameNotFoundException || error instanceof SizeLimitExceededException)
++                return Kind.POLICY;
++            for (Throwable cause = error.getRootCause(); cause != null; cause = cause.getCause()) {
++                if (cause instanceof java.net.SocketException || cause instanceof java.net.SocketTimeoutException
++                        || cause instanceof javax.net.ssl.SSLException || cause instanceof java.io.EOFException)
++                    return Kind.TRANSPORT;
++                if (cause == cause.getCause()) break;
++            }
++            String message = error.getMessage();
++            return message != null && message.startsWith("LDAP response read timed out") ? Kind.TRANSPORT : Kind.POLICY;
++        }
++
++        private static void close(DirContext ctx) {
++            if (ctx != null) try {
++                ctx.close();
++            } catch (NamingException ignored) {
++            }
++        }
++
++        private PinnedLdapSocketFactory.Scope scope(LdapEndpoint e, long deadline) {
++            return new PinnedLdapSocketFactory.Scope(e, ssl, p.port(), p.connectMs(), p.readMs(), deadline, watchdog);
++        }
++
++        private Hashtable<String, Object> env(LdapEndpoint e, String principal, String password, long deadline) {
++            Hashtable<String, Object> env = new Hashtable<>();
++            env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
++            env.put(Context.PROVIDER_URL, "ldaps://" + e.host + ":" + p.port());
++            env.put(Context.REFERRAL, "throw"); // no uncontrolled referral credentials or endpoint changes
++            env.put("java.naming.ldap.factory.socket", PinnedLdapSocketFactory.class.getName());
++            env.put("com.sun.jndi.ldap.connect.pool", "false");
++            // The pinned factory owns TCP connect and TLS handshake timeouts. A positive
++            // JNDI connect timeout may request an unconnected socket on JDK 22.
++            // Explicit zero selects createSocket(host, port); the factory still enforces
++            // connectMs/readMs and its watchdog enforces the absolute request deadline.
++            env.put("com.sun.jndi.ldap.connect.timeout", "0");
++            env.put("com.sun.jndi.ldap.read.timeout", Integer.toString(remainingMs(deadline, p.readMs())));
++            if (principal == null) env.put(Context.SECURITY_AUTHENTICATION, "none");
++            else {
++                env.put(Context.SECURITY_AUTHENTICATION, "simple");
++                env.put(Context.SECURITY_PRINCIPAL, principal);
++                env.put(Context.SECURITY_CREDENTIALS, password);
++            }
++            return env;
++        }
++
++        @Override
++        public boolean probe(LdapEndpoint e, long deadline) {
++            try (var ignored = scope(e, deadline)) {
++                if (!p.rootDse()) {
++                    try (var socket = PinnedLdapSocketFactory.getDefault().createSocket(e.host, p.port())) {
++                        return true;
++                    }
++                }
++                DirContext ctx = null;
++                try {
++                    ctx = new InitialDirContext(env(e, null, null, deadline));
++                    Attributes a = ctx.getAttributes("", new String[]{"isSynchronized", "dnsHostName"});
++                    Attribute sync = a.get("isSynchronized");
++                    Attribute host = a.get("dnsHostName");
++                    return (sync == null || !"FALSE".equalsIgnoreCase(String.valueOf(sync.get())))
++                            && (host == null || e.host.equalsIgnoreCase(String.valueOf(host.get())));
++                } finally {
++                    close(ctx);
++                }
++            } catch (Exception ex) {
++                return false;
++            } // restricted RootDSE: explicitly select TLS mode; no automatic downgrade
++        }
++
++        @Override
++        public String search(LdapEndpoint e, String username, long deadline) throws Failure {
++            try (var ignored = scope(e, deadline)) {
++                DirContext ctx = null;
++                NamingEnumeration<SearchResult> results = null;
++                try {
++                    // AD domain-scope control prevents DomainDnsZones search referrals.
++                    // Critical: never silently expand the approved naming context.
++                    var ldap = new InitialLdapContext(env(e, manager, credential, deadline), null);
++                    ctx = ldap;
++                    ldap.setRequestControls(new Control[]{new BasicControl("1.2.840.113556.1.4.1339", true, null)});
++                    SearchControls controls = new SearchControls();
++                    controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
++                    controls.setReturningObjFlag(false);
++                    controls.setReturningAttributes(new String[]{"1.1"}); // only DN needed
++                    controls.setCountLimit(2);
++                    controls.setTimeLimit(remainingMs(deadline, p.readMs()));
++                    results = ctx.search(p.base(), "(sAMAccountName={0})", new Object[]{username}, controls);
++                    if (!results.hasMore()) return null;
++                    LdapName dn = new LdapName(results.next().getNameInNamespace());
++                    if (results.hasMore() || !dn.startsWith(new LdapName(p.base())) || dn.isEmpty())
++                        throw new Failure(Kind.POLICY);
++                    return dn.toString();
++                } catch (AuthenticationException auth) {
++                    throw new Failure(Kind.SERVICE_ACCOUNT);
++                } catch (CommunicationException | ServiceUnavailableException infra) {
++                    throw new Failure(Kind.TRANSPORT);
++                } catch (NamingException problem) {
++                    throw new Failure(classify(problem));
++                } finally {
++                    if (results != null) try {
++                        results.close();
++                    } catch (NamingException ignoredClose) {
++                    }
++                    close(ctx);
++                }
++            }
++        }
++
++        @Override
++        public Result bind(LdapEndpoint e, String dn, String password, long deadline) throws Failure {
++            if (password == null || password.isBlank()) return Result.INVALID;
++            try (var ignored = scope(e, deadline)) {
++                DirContext ctx = null;
++                try {
++                    ctx = new InitialDirContext(env(e, dn, password, deadline));
++                    return Result.VALID;
++                } catch (AuthenticationException auth) {
++                    String message = auth.getMessage();
++                    return message != null && LOCKED.matcher(message).find() ? Result.LOCKED : Result.INVALID;
++                } catch (CommunicationException | ServiceUnavailableException infra) {
++                    throw new Failure(Kind.TRANSPORT);
++                } catch (NamingException problem) {
++                    throw new Failure(classify(problem));
++                } finally {
++                    close(ctx);
++                }
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapUnavailableException.java b/src/main/java/com/fincore/gateway/ldap/LdapUnavailableException.java
+new file mode 100644
+index 0000000..ef0daac
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapUnavailableException.java
+@@ -0,0 +1,22 @@
++package com.fincore.gateway.ldap;
++
++/**
++ * Only bounded reason codes; do not expose directory diagnostic messages to callers.
++ */
++public final class LdapUnavailableException extends RuntimeException {
++    private final Reason reason;
++
++    public LdapUnavailableException(Reason reason) {
++        super("Authentication service is temporarily unavailable. Please try again shortly.");
++        this.reason = reason;
++    }
++
++    public Reason reason() {
++        return reason;
++    }
++
++    public enum Reason {
++        NO_ENDPOINT, OVERLOAD, DEADLINE, TRANSPORT, DIRECTORY_POLICY,
++        SERVICE_ACCOUNT, COORDINATION, CONFIGURATION, SHUTDOWN
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java b/src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java
+new file mode 100644
+index 0000000..d9bd4ee
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java
+@@ -0,0 +1,156 @@
++package com.fincore.gateway.ldap;
++
++import io.micrometer.core.instrument.FunctionCounter;
++import io.micrometer.core.instrument.Gauge;
++import io.micrometer.core.instrument.MeterRegistry;
++import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.core.env.Environment;
++import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
++import org.springframework.data.redis.core.script.RedisScript;
++import reactor.core.scheduler.Scheduler;
++import reactor.core.scheduler.Schedulers;
++
++import java.time.Duration;
++import java.util.List;
++import java.util.UUID;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicBoolean;
++
++/**
++ * Additional capacity controls are opt-in, and do not change the disabled V4/legacy path.
++ */
++@Configuration(proxyBeanMethods = false)
++@ConditionalOnProperty(name = {"security.ldap.lb.enabled", "security.ldap.lb.v5.enabled"}, havingValue = "true")
++public class LdapV5Configuration {
++    static final String P = "security.ldap.lb.v5.";
++
++    static int integer(Environment e, String key, int def) {
++        return e.getProperty(P + key, Integer.class, def);
++    }
++
++    @Bean(destroyMethod = "close")
++    public LoginExecution ldapLoginExecution(Environment env, MeterRegistry meters) {
++        int cap = integer(env, "admission", 64);
++        int threads = integer(env, "db-workers", 8);
++        int queue = integer(env, "db-queue-per-thread", 8);
++        int credentialDeadline = integer(env, "credential-deadline-ms", 10000);
++        if (threads < 1 || threads > 128 || queue < 1 || queue > 256 || credentialDeadline < 1000 || credentialDeadline > 60000)
++            throw new IllegalArgumentException("Invalid auth DB scheduler limits");
++        var execution = new LoginExecution(new LoginAdmissionGate(cap),
++                Schedulers.newBoundedElastic(threads, queue, "login-db-v5"), credentialDeadline);
++        Gauge.builder("fincore.ldap.lb.v5.admission.active", execution, x -> x.gate().active()).register(meters);
++        FunctionCounter.builder("fincore.ldap.lb.v5.admission.rejected", execution, x -> x.gate().rejected()).register(meters);
++        return execution;
++    }
++
++    @Bean
++    public LdapCoordination ldapCoordination(Environment env, ReactiveStringRedisTemplate redis, MeterRegistry meters) {
++        String namespace = env.getRequiredProperty(P + "namespace");
++        if (!namespace.matches("[A-Za-z0-9_-]{1,64}"))
++            throw new IllegalArgumentException("Invalid Redis lease namespace");
++        int global = integer(env, "global-limit", 16), perHost = integer(env, "per-host-limit", 8),
++                manager = integer(env, "manager-limit", 1), timeout = integer(env, "redis-timeout-ms", 100),
++                grace = integer(env, "lease-grace-ms", 5000),
++                rate = integer(env, "global-rate", 100), burst = integer(env, "global-burst", 20),
++                hostRate = integer(env, "host-rate", 40), hostBurst = integer(env, "host-burst", 10);
++        if (global < 1 || global > 8192 || perHost < 1 || perHost > global || manager < 1 || manager > global
++                || timeout < 10 || timeout > 1000 || grace < 2000 || grace > 60000 || rate < 1 || rate > 100000 || burst < 1 || burst > rate || hostRate < 1 || hostRate > rate || hostBurst < 1 || hostBurst > hostRate)
++            throw new IllegalArgumentException("Invalid distributed LDAP limits");
++        return new RedisCoordination(redis, meters, "ldap:lb:{" + namespace + "}:", global, perHost, manager, timeout, grace, rate, burst, hostRate, hostBurst);
++    }
++
++    public record LoginExecution(LoginAdmissionGate gate, Scheduler scheduler,
++                                 int credentialDeadlineMs) implements AutoCloseable {
++        public void close() {
++            scheduler.dispose();
++        }
++    }
++
++    /**
++     * These blocking Redis calls execute only on the dedicated LDAP worker, never the Netty loop.
++     */
++    static final class RedisCoordination implements LdapCoordination {
++        private static final RedisScript<Long> ACQUIRE = RedisScript.of(RedisLeaseScripts.ACQUIRE, Long.class);
++        private static final RedisScript<Long> RELEASE = RedisScript.of(RedisLeaseScripts.RELEASE, Long.class);
++        private static final RedisScript<Long> RELEASE_MANAGER = RedisScript.of(RedisLeaseScripts.RELEASE_MANAGER, Long.class);
++        private static final RedisScript<Long> TRIP = RedisScript.of(RedisLeaseScripts.TRIP, Long.class);
++        private final ReactiveStringRedisTemplate redis;
++        private final MeterRegistry meters;
++        private final String prefix;
++        private final int global, host, manager, timeout, grace, rate, burst, hostRate, hostBurst;
++
++        RedisCoordination(ReactiveStringRedisTemplate redis, MeterRegistry meters, String prefix,
++                          int global, int host, int manager, int timeout, int grace, int rate, int burst, int hostRate, int hostBurst) {
++            this.redis = redis;
++            this.meters = meters;
++            this.prefix = prefix;
++            this.global = global;
++            this.host = host;
++            this.manager = manager;
++            this.timeout = timeout;
++            this.grace = grace;
++            this.rate = rate;
++            this.burst = burst;
++            this.hostRate = hostRate;
++            this.hostBurst = hostBurst;
++        }
++
++        private long run(RedisScript<Long> script, List<String> keys, List<String> args, long ms) {
++            try {
++                Long result = redis.execute(script, keys, args).single().block(Duration.ofMillis(Math.max(1, ms)));
++                if (result == null) throw new IllegalStateException("Missing Redis script result");
++                return result;
++            } catch (RuntimeException failure) {
++                meters.counter("fincore.ldap.lb.v5.coordination.failure").increment();
++                throw new LdapUnavailableException(LdapUnavailableException.Reason.COORDINATION);
++            }
++        }
++
++        @Override
++        public Admission acquire(String fqdn, boolean need, long deadline) {
++            long remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
++            if (remaining <= 0) throw new LdapUnavailableException(LdapUnavailableException.Reason.DEADLINE);
++            String id = UUID.randomUUID().toString();
++            List<String> keys = List.of(prefix + "active", prefix + "host:" + fqdn, prefix + "manager", prefix + "guard", prefix + "rate", prefix + "rate:" + fqdn);
++            // Include client command timeout and a cleanup margin; uncertain acquire expires, never used.
++            long result = run(ACQUIRE, keys, List.of(id, "" + global, "" + host, "" + manager, need ? "1" : "0",
++                    "" + (remaining + timeout + grace), "" + rate, "" + burst, "" + hostRate, "" + hostBurst), Math.min(timeout, remaining));
++            Status status = switch ((int) result) {
++                case 0 -> Status.ACCEPTED;
++                case 1 -> Status.ENDPOINT_FULL;
++                case 2 -> Status.GLOBAL_FULL;
++                case 3 -> Status.MANAGER_FULL;
++                case 4 -> Status.MANAGER_BLOCKED;
++                case 5 -> Status.RATE_FULL;
++                default -> throw new LdapUnavailableException(LdapUnavailableException.Reason.COORDINATION);
++            };
++            if (status != Status.ACCEPTED) return new Admission(status, null);
++            return new Admission(status, new Permit() {
++                private final AtomicBoolean closed = new AtomicBoolean();
++                private final AtomicBoolean managing = new AtomicBoolean(need);
++
++                public void releaseManager() {
++                    if (managing.compareAndSet(true, false))
++                        run(RELEASE_MANAGER, List.of(keys.get(2)), List.of(id), timeout);
++                }
++
++                public void close() {
++                    if (closed.compareAndSet(false, true)) {
++                        // Unknown release is safe: the token has a bounded expiry and no further LDAP use.
++                        try {
++                            run(RELEASE, keys.subList(0, 3), List.of(id), timeout);
++                        } catch (LdapUnavailableException ignored) {
++                        }
++                    }
++                }
++            });
++        }
++
++        @Override
++        public void tripManager() {
++            run(TRIP, List.of(prefix + "guard"), List.of(), timeout);
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/LoginAdmissionGate.java b/src/main/java/com/fincore/gateway/ldap/LoginAdmissionGate.java
+new file mode 100644
+index 0000000..3e56e7e
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/LoginAdmissionGate.java
+@@ -0,0 +1,42 @@
++package com.fincore.gateway.ldap;
++
++import java.util.concurrent.Semaphore;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.LongAdder;
++
++/**
++ * Non-blocking early per-pod admission; bounded before database/RSA work.
++ */
++public final class LoginAdmissionGate {
++    private final Semaphore slots;
++    private final int capacity;
++    private final LongAdder rejected = new LongAdder();
++
++    public LoginAdmissionGate(int capacity) {
++        if (capacity < 1 || capacity > 4096) throw new IllegalArgumentException("Invalid admission capacity");
++        this.capacity = capacity;
++        slots = new Semaphore(capacity);
++    }
++
++    public Permit tryAcquire() {
++        if (slots.tryAcquire()) return new Permit();
++        rejected.increment();
++        return null;
++    }
++
++    public long rejected() {
++        return rejected.sum();
++    }
++
++    public int active() {
++        return capacity - slots.availablePermits();
++    }
++
++    public final class Permit implements AutoCloseable {
++        private final AtomicBoolean released = new AtomicBoolean();
++
++        public void close() {
++            if (released.compareAndSet(false, true)) slots.release();
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/PinnedLdapSocketFactory.java b/src/main/java/com/fincore/gateway/ldap/PinnedLdapSocketFactory.java
+new file mode 100644
+index 0000000..a700d8c
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/PinnedLdapSocketFactory.java
+@@ -0,0 +1,150 @@
++package com.fincore.gateway.ldap;
++
++import javax.net.SocketFactory;
++import javax.net.ssl.*;
++import java.io.IOException;
++import java.net.*;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.concurrent.ScheduledExecutorService;
++import java.util.concurrent.ScheduledFuture;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * Opt-in JNDI socket factory with request-thread scope, not a global mutable endpoint.
++ * No JNDI pooling or referrals are used. A provider invoking this outside the scope fails
++ * closed. The independent watchdog closes the underlying TCP connection at the deadline.
++ */
++public final class PinnedLdapSocketFactory extends SSLSocketFactory {
++    private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
++    private final Scope scope;
++
++    private PinnedLdapSocketFactory(Scope scope) {
++        this.scope = scope;
++    }
++
++    public static SocketFactory getDefault() {
++        Scope s = CURRENT.get();
++        if (s == null) throw new IllegalStateException("Missing pinned LDAPS scope");
++        return new PinnedLdapSocketFactory(s);
++    }
++
++    @Override
++    public Socket createSocket(String host, int port) throws IOException {
++        if (!scope.endpoint.host.equalsIgnoreCase(host) || port != scope.port)
++            throw new IOException("Unapproved LDAP connection destination");
++        Socket raw = new Socket();
++        try {
++            scope.register(raw);
++            raw.connect(new InetSocketAddress(scope.endpoint.address, port), scope.remaining(scope.connectMs));
++            raw.setSoTimeout(scope.remaining(scope.readMs));
++            SSLSocket tls = (SSLSocket) scope.ssl.getSocketFactory().createSocket(raw, scope.endpoint.host, port, true);
++            SSLParameters params = tls.getSSLParameters();
++            params.setEndpointIdentificationAlgorithm("LDAPS");
++            params.setServerNames(List.of(new SNIHostName(scope.endpoint.host)));
++            tls.setSSLParameters(params);
++            tls.setSoTimeout(scope.remaining(scope.connectMs));
++            tls.startHandshake();
++            tls.setSoTimeout(scope.remaining(scope.readMs));
++            return tls;
++        } catch (IOException | RuntimeException e) {
++            try {
++                raw.close();
++            } catch (IOException ignored) {
++            }
++            throw e;
++        }
++    }
++
++    // LdapTransport explicitly sets the provider connect timeout to zero so JNDI
++    // calls the connected overload. Fail closed if a caller requests an unpinned socket.
++    @Override
++    public Socket createSocket() throws IOException {
++        throw new SocketException("Use pinned host and port");
++    }
++
++    @Override
++    public Socket createSocket(String h, int p, InetAddress local, int lp) throws IOException {
++        throw new SocketException("Unsupported overload");
++    }
++
++    @Override
++    public Socket createSocket(InetAddress a, int p) throws IOException {
++        throw new SocketException("Host identity required");
++    }
++
++    @Override
++    public Socket createSocket(InetAddress a, int p, InetAddress l, int lp) throws IOException {
++        throw new SocketException("Host identity required");
++    }
++
++    @Override
++    public Socket createSocket(Socket s, String h, int p, boolean close) throws IOException {
++        throw new SocketException("Unsupported overload");
++    }
++
++    @Override
++    public String[] getDefaultCipherSuites() {
++        return scope.ssl.getSocketFactory().getDefaultCipherSuites();
++    }
++
++    @Override
++    public String[] getSupportedCipherSuites() {
++        return scope.ssl.getSocketFactory().getSupportedCipherSuites();
++    }
++
++    static final class Scope implements AutoCloseable {
++        final LdapEndpoint endpoint;
++        final SSLContext ssl;
++        final int port, connectMs, readMs;
++        final long deadline;
++        private final Set<Socket> sockets = new HashSet<>();
++        private final ScheduledFuture<?> expiry;
++        private boolean closed;
++
++        Scope(LdapEndpoint endpoint, SSLContext ssl, int port, int connectMs, int readMs,
++              long deadline, ScheduledExecutorService watchdog) {
++            if (CURRENT.get() != null) throw new IllegalStateException("Nested LDAP socket scope");
++            this.endpoint = endpoint;
++            this.ssl = ssl;
++            this.port = port;
++            this.connectMs = connectMs;
++            this.readMs = readMs;
++            this.deadline = deadline;
++            expiry = watchdog.schedule(this::abort, Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
++            CURRENT.set(this);
++        }
++
++        synchronized void register(Socket raw) throws IOException {
++            if (closed || System.nanoTime() >= deadline) {
++                raw.close();
++                throw new SocketTimeoutException("LDAP deadline");
++            }
++            sockets.add(raw);
++        }
++
++        synchronized void abort() {
++            closed = true;
++            for (Socket raw : sockets)
++                try {
++                    raw.close();
++                } catch (IOException ignored) {
++                }
++            sockets.clear();
++        }
++
++        @Override
++        public void close() {
++            CURRENT.remove();
++            expiry.cancel(false);
++            abort();
++        }
++
++        int remaining(int limit) throws SocketTimeoutException {
++            long n = deadline - System.nanoTime();
++            if (n <= 0) throw new SocketTimeoutException("LDAP deadline");
++            return (int) Math.max(1, Math.min(limit, TimeUnit.NANOSECONDS.toMillis(n)));
++        }
++    }
++}
+diff --git a/src/main/java/com/fincore/gateway/ldap/RedisLeaseScripts.java b/src/main/java/com/fincore/gateway/ldap/RedisLeaseScripts.java
+new file mode 100644
+index 0000000..bac04e7
+--- /dev/null
++++ b/src/main/java/com/fincore/gateway/ldap/RedisLeaseScripts.java
+@@ -0,0 +1,52 @@
++package com.fincore.gateway.ldap;
++
++/**
++ * Keys must share a Redis Cluster hash tag. All changes are atomic on the primary.
++ * Lease expiry uses Redis TIME, not pod clocks. No user IDs or credentials in keys or args.
++ */
++public final class RedisLeaseScripts {
++    // 0 success, 1 endpoint full, 2 global full, 3 manager full, 4 manager guard open, 5 global rate exhausted.
++    public static final String ACQUIRE = """
++            local t=redis.call('TIME')
++            local now=t[1]*1000+math.floor(t[2]/1000)
++            local need=ARGV[5]=='1'
++            if need and redis.call('EXISTS',KEYS[4])==1 then return 4 end
++            for i=1,3 do redis.call('ZREMRANGEBYSCORE',KEYS[i],'-inf',now) end
++            if redis.call('ZCARD',KEYS[1])>=tonumber(ARGV[2]) then return 2 end
++            if redis.call('ZCARD',KEYS[2])>=tonumber(ARGV[3]) then return 1 end
++            if need and redis.call('ZCARD',KEYS[3])>=tonumber(ARGV[4]) then return 3 end
++            local function balance(key,rate,burst)
++              local saved=redis.call('HMGET',key,'tokens','at')
++              local previous=tonumber(saved[1]) or burst
++              local at=tonumber(saved[2]) or now
++              return math.min(burst,previous+math.max(0,now-at)*rate/1000),math.max(now,at)
++            end
++            local globalTokens,globalAt=balance(KEYS[5],tonumber(ARGV[7]),tonumber(ARGV[8]))
++            local hostTokens,hostAt=balance(KEYS[6],tonumber(ARGV[9]),tonumber(ARGV[10]))
++            if globalTokens<1 then return 5 end
++            if hostTokens<1 then return 1 end
++            redis.call('HSET',KEYS[5],'tokens',globalTokens-1,'at',globalAt)
++            redis.call('HSET',KEYS[6],'tokens',hostTokens-1,'at',hostAt)
++            redis.call('PEXPIRE',KEYS[5],math.max(60000,math.ceil(tonumber(ARGV[8])*1000/tonumber(ARGV[7]))+1000))
++            redis.call('PEXPIRE',KEYS[6],math.max(60000,math.ceil(tonumber(ARGV[10])*1000/tonumber(ARGV[9]))+1000))
++            local expires=now+tonumber(ARGV[6])
++            redis.call('ZADD',KEYS[1],expires,ARGV[1])
++            redis.call('ZADD',KEYS[2],expires,ARGV[1])
++            if need then redis.call('ZADD',KEYS[3],expires,ARGV[1]) end
++            return 0
++            """;
++    public static final String RELEASE_MANAGER = """
++            return redis.call('ZREM',KEYS[1],ARGV[1])
++            """;
++    public static final String RELEASE = """
++            for i=1,3 do redis.call('ZREM',KEYS[i],ARGV[1]) end
++            return 1
++            """;
++    // Persistent operator-controlled guard: no timed retry or auto reset.
++    public static final String TRIP = """
++            redis.call('SET',KEYS[1],'BLOCKED')
++            return 1
++            """;
++    private RedisLeaseScripts() {
++    }
++}
