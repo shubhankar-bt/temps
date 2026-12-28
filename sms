@@ -1,93 +1,79 @@
-2026-12-28 :: 13:58:06.104 || INFO :: LaunchServiceImpl.java: | 44 | :: Loading LAUNCH_CONFIG from Oracle Database into jittered Caffeine Cache...
-2026-12-28 :: 13:58:17.067 || ERROR:: GlobalExceptionHandler.java: | 74 | :: Unhandled authentication error (InvalidDataAccessApiUsageException)
-org.springframework.dao.InvalidDataAccessApiUsageException: Unable to decrypt database value.
-	at org.springframework.orm.jpa.EntityManagerFactoryUtils.convertJpaAccessExceptionIfPossible(EntityManagerFactoryUtils.java:479)
-	Suppressed: The stacktrace has been enhanced by Reactor, refer to additional information below: 
-Error has been observed at the following site(s):
-	*__checkpoint ? Handler com.fincore.gateway.Controller.AuthController#login(ServerHttpRequest, ServerHttpResponse, UserDto) [DispatcherHandler]
-Original Stack Trace:
-		at org.springframework.orm.jpa.EntityManagerFactoryUtils.convertJpaAccessExceptionIfPossible(EntityManagerFactoryUtils.java:479)
-		at org.springframework.orm.jpa.hibernate.HibernateExceptionTranslator.translateExceptionIfPossible(HibernateExceptionTranslator.java:112)
-		at org.springframework.orm.jpa.vendor.HibernateJpaDialect.translateExceptionIfPossible(HibernateJpaDialect.java:223)
-		at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.translateExceptionIfPossible(AbstractEntityManagerFactoryBean.java:577)
-		at org.springframework.dao.support.ChainedPersistenceExceptionTranslator.translateExceptionIfPossible(ChainedPersistenceExceptionTranslator.java:61)
-		at org.springframework.dao.support.DataAccessUtils.translateIfNecessary(DataAccessUtils.java:346)
-		at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:157)
-		at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-		at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:137)
-		at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-		at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:222)
-		at jdk.proxy2/jdk.proxy2.$Proxy159.findByUserId(Unknown Source)
-		at com.fincore.gateway.Service.LoginServiceImpl.verifyUserCredentials(LoginServiceImpl.java:182)
-		at com.fincore.gateway.Service.LoginService.lambda$verifyUserCredentialsReactive$0(LoginService.java:36)
-		at reactor.core.publisher.MonoCallable.call(MonoCallable.java:69)
-		at reactor.core.publisher.FluxSubscribeOnCallable$CallableSubscribeOnSubscription.run(FluxSubscribeOnCallable.java:228)
-		at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:72)
-		at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:28)
-		at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-		at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304)
-		at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-		at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-		at java.base/java.lang.Thread.run(Thread.java:1570)
-Caused by: java.lang.IllegalStateException: Unable to decrypt database value.
-	at com.fincore.commonutilities.util.DatabaseEncryptionUtil.decrypt(DatabaseEncryptionUtil.java:130)
-	at com.fincore.commonutilities.encryption.DatabaseEncryptionListener.decryptSensitiveFields(DatabaseEncryptionListener.java:108)
-	at com.fincore.commonutilities.encryption.DatabaseEncryptionListener.onPostLoad(DatabaseEncryptionListener.java:50)
-	at org.hibernate.event.service.internal.EventListenerGroupImpl.fireEventOnEachListener(EventListenerGroupImpl.java:138)
-	at org.hibernate.engine.internal.StatefulPersistenceContext.processLoadedEntityHolder(StatefulPersistenceContext.java:470)
-	at org.hibernate.engine.internal.StatefulPersistenceContext.postLoad(StatefulPersistenceContext.java:435)
-	at org.hibernate.sql.results.jdbc.internal.JdbcValuesSourceProcessingStateStandardImpl.finishUp(JdbcValuesSourceProcessingStateStandardImpl.java:154)
-	at org.hibernate.sql.results.spi.ListResultsConsumer.consume(ListResultsConsumer.java:166)
-	at org.hibernate.sql.results.spi.ListResultsConsumer.consume(ListResultsConsumer.java:31)
-	at org.hibernate.sql.exec.internal.JdbcSelectExecutorStandardImpl.doExecuteQuery(JdbcSelectExecutorStandardImpl.java:213)
-	at org.hibernate.sql.exec.internal.JdbcSelectExecutorStandardImpl.executeQuery(JdbcSelectExecutorStandardImpl.java:100)
-	at org.hibernate.sql.exec.spi.JdbcSelectExecutor.executeQuery(JdbcSelectExecutor.java:63)
-	at org.hibernate.sql.exec.spi.JdbcSelectExecutor.list(JdbcSelectExecutor.java:137)
-	at org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.lambda$new$1(ConcreteSqmSelectQueryPlan.java:136)
-	at org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.withCacheableSqmInterpretation(ConcreteSqmSelectQueryPlan.java:484)
-	at org.hibernate.query.sqm.internal.ConcreteSqmSelectQueryPlan.performList(ConcreteSqmSelectQueryPlan.java:411)
-	at org.hibernate.query.sqm.internal.SqmQueryImpl.doList(SqmQueryImpl.java:379)
-	at org.hibernate.query.spi.AbstractSelectionQuery.list(AbstractSelectionQuery.java:153)
-	at org.hibernate.query.spi.AbstractSelectionQuery.getSingleResultOrNull(AbstractSelectionQuery.java:320)
-	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-	at org.springframework.orm.jpa.SharedEntityManagerCreator$DeferredQueryInvocationHandler.invoke(SharedEntityManagerCreator.java:567)
-	at jdk.proxy2/jdk.proxy2.$Proxy199.getSingleResultOrNull(Unknown Source)
-	at org.springframework.data.jpa.repository.query.JpaQueryExecution$SingleEntityExecution.doExecute(JpaQueryExecution.java:337)
-	at org.springframework.data.jpa.repository.query.JpaQueryExecution.execute(JpaQueryExecution.java:100)
-	at org.springframework.data.jpa.repository.query.AbstractJpaQuery.doExecute(AbstractJpaQuery.java:166)
-	at org.springframework.data.jpa.repository.query.AbstractJpaQuery.execute(AbstractJpaQuery.java:156)
-	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.doInvoke(RepositoryMethodInvoker.java:169)
-	at org.springframework.data.repository.core.support.RepositoryMethodInvoker.invoke(RepositoryMethodInvoker.java:158)
-	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.doInvoke(QueryExecutorMethodInterceptor.java:167)
-	at org.springframework.data.repository.core.support.QueryExecutorMethodInterceptor.invoke(QueryExecutorMethodInterceptor.java:146)
-	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-	at org.springframework.data.projection.DefaultMethodInvokingMethodInterceptor.invoke(DefaultMethodInvokingMethodInterceptor.java:69)
-	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-	at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:133)
-	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:371)
-	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130)
-	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:135)
-	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-	at org.springframework.data.jpa.repository.support.CrudMethodMetadataPostProcessor$CrudMethodMetadataPopulatingMethodInterceptor.invoke(CrudMethodMetadataPostProcessor.java:137)
-	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-	at org.springframework.aop.framework.JdkDynamicAopProxy.invoke(JdkDynamicAopProxy.java:222)
-	at jdk.proxy2/jdk.proxy2.$Proxy159.findByUserId(Unknown Source)
-	at com.fincore.gateway.Service.LoginServiceImpl.verifyUserCredentials(LoginServiceImpl.java:182)
-	at com.fincore.gateway.Service.LoginService.lambda$verifyUserCredentialsReactive$0(LoginService.java:36)
-	at reactor.core.publisher.MonoCallable.call(MonoCallable.java:69)
-	at reactor.core.publisher.FluxSubscribeOnCallable$CallableSubscribeOnSubscription.run(FluxSubscribeOnCallable.java:228)
-	at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:72)
-	at reactor.core.scheduler.SchedulerTask.call(SchedulerTask.java:28)
-	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304)
-	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-	at java.base/java.lang.Thread.run(Thread.java:1570)
-Caused by: javax.crypto.AEADBadTagException: Tag mismatch
-	at java.base/com.sun.crypto.provider.GaloisCounterMode$GCMDecrypt.doFinal(GaloisCounterMode.java:1518)
-	at java.base/com.sun.crypto.provider.GaloisCounterMode.engineDoFinal(GaloisCounterMode.java:415)
-	at java.base/javax.crypto.Cipher.doFinal(Cipher.java:2252)
-	at com.fincore.commonutilities.util.DatabaseEncryptionUtil.decrypt(DatabaseEncryptionUtil.java:123)
-	... 54 common frames omitted
+
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>cd /d "E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service"
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>set "BUNDLE=E:\Workspace\Login-feature-login-v6\Login-feature-login-v6"
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>git status --short
+M  src/main/java/com/fincore/gateway/Config/JweReactiveJwtDecoder.java
+MM src/main/java/com/fincore/gateway/Config/SecurityConfig.java
+M  src/main/java/com/fincore/gateway/Controller/AuthController.java
+M  src/main/java/com/fincore/gateway/Service/LoginParamCacheService.java
+AM src/main/java/com/fincore/gateway/Service/LoginProfiles.java
+MM src/main/java/com/fincore/gateway/Service/LoginService.java
+MM src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java
+M  src/main/java/com/fincore/gateway/Service/OtpKafkaProducer.java
+M  src/main/java/com/fincore/gateway/Service/OtpSessionService.java
+AM src/main/java/com/fincore/gateway/Service/PasswordFailures.java
+M  src/main/java/com/fincore/gateway/Service/TokenSessionValidator.java
+MM src/main/java/com/fincore/gateway/exception/GlobalExceptionHandler.java
+M  src/main/java/com/fincore/gateway/filter/AuthRateLimitingFilter.java
+AM src/main/java/com/fincore/gateway/ldap/LdapCoordination.java
+AM src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java
+AM src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java
+AM src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java
+AM src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java
+AM src/main/java/com/fincore/gateway/ldap/LdapPolicy.java
+AM src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java
+AM src/main/java/com/fincore/gateway/ldap/LdapTransport.java
+AM src/main/java/com/fincore/gateway/ldap/LdapUnavailableException.java
+AM src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java
+AM src/main/java/com/fincore/gateway/ldap/LoginAdmissionGate.java
+AM src/main/java/com/fincore/gateway/ldap/PinnedLdapSocketFactory.java
+AM src/main/java/com/fincore/gateway/ldap/RedisLeaseScripts.java
+M  src/main/java/com/fincore/gateway/repository/UserRepository.java
+M  src/main/java/com/fincore/gateway/utility/LoginUtility.java
+A  src/main/java/com/fincore/gateway/v6/ClientAddress.java
+A  src/main/java/com/fincore/gateway/v6/LoginWorkers.java
+A  src/main/java/com/fincore/gateway/v6/OtpProof.java
+A  src/main/java/com/fincore/gateway/v6/ProfilePolicy.java
+A  src/main/java/com/fincore/gateway/v6/ResendWindow.java
+A  src/main/java/com/fincore/gateway/v6/SessionPolicy.java
+A  src/main/java/com/fincore/gateway/v6/WindowCounter.java
+MM src/main/resources/application.yaml
+A  src/main/resources/login-v6/limit.lua
+A  src/main/resources/login-v6/otp.lua
+A  src/main/resources/login-v6/session.lua
+A  src/test/java/com/fincore/gateway/ldap/CoreTests.java
+A  src/test/java/com/fincore/gateway/ldap/LdapRoutingRegressionTest.java
+A  src/test/java/com/fincore/gateway/ldap/V5CapacityTests.java
+A  src/test/java/com/fincore/gateway/v6/LoginV6Test.java
+A  src/test/java/com/fincore/gateway/v6/PhaseTests.java
+?? src/main/resources/application-local.yaml
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>git apply --check --ignore-space-change --ignore-whitespace "%BUNDLE%\login-production-update.patch"
+error: patch failed: src/main/java/com/fincore/gateway/Service/LoginProfiles.java:4
+error: src/main/java/com/fincore/gateway/Service/LoginProfiles.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java:1
+error: src/main/java/com/fincore/gateway/Service/LoginServiceImpl.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java:1
+error: src/main/java/com/fincore/gateway/ldap/LdapV5Configuration.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java:6
+error: src/main/java/com/fincore/gateway/ldap/LdapDnsResolver.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java:34
+error: src/main/java/com/fincore/gateway/ldap/LdapEndpoint.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java:1
+error: src/main/java/com/fincore/gateway/ldap/LdapLbConfiguration.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java:1
+error: src/main/java/com/fincore/gateway/ldap/LdapObservationConfiguration.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapPolicy.java:13
+error: src/main/java/com/fincore/gateway/ldap/LdapPolicy.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java:10
+error: src/main/java/com/fincore/gateway/ldap/LdapRoutingEngine.java: patch does not apply
+error: patch failed: src/main/java/com/fincore/gateway/ldap/LdapTransport.java:19
+error: src/main/java/com/fincore/gateway/ldap/LdapTransport.java: patch does not apply
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>
+
+
