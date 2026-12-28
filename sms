@@ -1,135 +1,107 @@
 
-2026-12-28 :: 12:12:30.620 || INFO :: StartupInfoLogger.java: | 42 | :: Starting LoginService v2.0.0 using Java 22.0.2 with PID 1 (/app.jar started by ? in /)
-2026-12-28 :: 12:12:30.624 || INFO :: SpringApplication.java: | 644 | :: The following 1 profile is active: "prod"
-2026-12-28 :: 12:12:36.911 || INFO :: RepositoryConfigurationDelegate.java: | 291 | :: Multiple Spring Data modules found, entering strict repository configuration mode
-2026-12-28 :: 12:12:36.914 || INFO :: RepositoryConfigurationDelegate.java: | 145 | :: Bootstrapping Spring Data JPA repositories in DEFAULT mode.
-2026-12-28 :: 12:12:37.603 || INFO :: RepositoryConfigurationDelegate.java: | 213 | :: Finished Spring Data repository scanning in 595 ms. Found 7 JPA repository interfaces.
-2026-12-28 :: 12:12:37.619 || INFO :: RepositoryConfigurationDelegate.java: | 291 | :: Multiple Spring Data modules found, entering strict repository configuration mode
-2026-12-28 :: 12:12:37.620 || INFO :: RepositoryConfigurationDelegate.java: | 145 | :: Bootstrapping Spring Data LDAP repositories in DEFAULT mode.
-2026-12-28 :: 12:12:37.707 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.BranchRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.708 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.LaunchConfigRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.708 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.LoginAttemptRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.708 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.LoginParamRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.709 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.RefreshTokenRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.709 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.RolePermissionsRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.709 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data LDAP - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.UserRepository; If you want this repository to be a LDAP repository, consider annotating your entities with one of these annotations: org.springframework.ldap.odm.annotations.Entry (preferred), or consider extending one of the following types with your repository: org.springframework.data.ldap.repository.LdapRepository
-2026-12-28 :: 12:12:37.709 || INFO :: RepositoryConfigurationDelegate.java: | 213 | :: Finished Spring Data repository scanning in 8 ms. Found 0 LDAP repository interfaces.
-2026-12-28 :: 12:12:37.810 || INFO :: RepositoryConfigurationDelegate.java: | 291 | :: Multiple Spring Data modules found, entering strict repository configuration mode
-2026-12-28 :: 12:12:37.812 || INFO :: RepositoryConfigurationDelegate.java: | 145 | :: Bootstrapping Spring Data Redis repositories in DEFAULT mode.
-2026-12-28 :: 12:12:37.908 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.BranchRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.909 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.LaunchConfigRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.910 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.LoginAttemptRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.910 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.LoginParamRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.910 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.RefreshTokenRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.910 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.RolePermissionsRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.911 || INFO :: RepositoryConfigurationExtensionSupport.java: | 327 | :: Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.gateway.repository.UserRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-28 :: 12:12:37.911 || INFO :: RepositoryConfigurationDelegate.java: | 213 | :: Finished Spring Data repository scanning in 88 ms. Found 0 Redis repository interfaces.
-2026-12-28 :: 12:12:45.607 || INFO :: HikariDataSource.java: | 109 | :: HikariPool-1 - Starting...
-2026-12-28 :: 12:12:47.919 || INFO :: HikariPool.java: | 580 | :: HikariPool-1 - Added connection oracle.jdbc.driver.T4CConnection@7747cc1b
-2026-12-28 :: 12:12:47.921 || INFO :: HikariDataSource.java: | 122 | :: HikariPool-1 - Start completed.
-2026-12-28 :: 12:12:48.219 || INFO :: LogHelper.java: | 102 | :: HHH008540: Processing PersistenceUnitInfo [name: default]
-2026-12-28 :: 12:12:48.810 || INFO :: Version.java: | 41 | :: HHH000001: Hibernate ORM core version 7.4.17.Final
-2026-12-28 :: 12:12:53.000 || INFO :: SpringPersistenceUnitInfo.java: | 130 | :: No LoadTimeWeaver setup: ignoring JPA class transformer
-2026-12-28 :: 12:12:54.419 || WARN :: DialectFactoryImpl.java: | 152 | :: HHH90000025: OracleDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
-2026-12-28 :: 12:12:54.537 || WARN :: JdbcEnvironmentImpl.java: | 376 | :: HHH100123: Low default JDBC fetch size: 10 (consider setting 'hibernate.jdbc.fetch_size')
-2026-12-28 :: 12:12:54.541 || INFO :: JdbcEnvironmentInitiator.java: | 179 | :: HHH10001005: Database info:
-        Database JDBC URL [jdbc:oracle:thin:@10.190.224.79:1523/fincorepdb1]
-        Database driver: Oracle JDBC driver
-        Database dialect: OracleDialect
-        Database version: 19.30
-        Default catalog/schema: undefined/FINCORE
-        Autocommit mode: undefined/unknown
-        Isolation level: READ_COMMITTED [default READ_COMMITTED]
-        JDBC fetch size: 10
-        Pool: DataSourceConnectionProvider
-        Minimum pool size: undefined/unknown
-        Maximum pool size: undefined/unknown
-2026-12-28 :: 12:13:00.342 || INFO :: JtaPlatformInitiator.java: | 53 | :: HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
-2026-12-28 :: 12:13:00.411 || INFO :: AbstractEntityManagerFactoryBean.java: | 464 | :: Initialized JPA EntityManagerFactory for persistence unit 'default'
-2026-12-28 :: 12:13:03.704 || INFO :: QueryEnhancerFactories.java: | 48 | :: Hibernate is in classpath; If applicable, HQL parser will be used.
-2026-12-28 :: 12:13:08.511 || INFO :: LoginParamCacheService.java: | 79 | :: Login configuration cache ready
-2026-12-28 :: 12:13:08.917 || INFO :: LdapConfig.java: | 47 | :: ===================================================
-2026-12-28 :: 12:13:08.918 || INFO :: LdapConfig.java: | 48 | :: INITIALIZING LDAP CONTEXT SOURCE
-2026-12-28 :: 12:13:08.918 || INFO :: LdapConfig.java: | 49 | :: Configured URLs: ldaps://corpdcmdgbl1.corp.ad.sbi:636 ldaps://corpdcmdgbl2.corp.ad.sbi:636 ldaps://corpdcmdgbl3.corp.ad.sbi:636 ldaps://corpdcmdgbl4.corp.ad.sbi:636 ldaps://corpdcmdrbl1.corp.ad.sbi:636 ldaps://corpdcmdrbl2.corp.ad.sbi:636 ldaps://corpdcmdrbl3.corp.ad.sbi:636 ldaps://corpdcmdrbl4.corp.ad.sbi:636
-2026-12-28 :: 12:13:08.924 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdgbl1.corp.ad.sbi]:
-2026-12-28 :: 12:13:08.924 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.177.228.50
-2026-12-28 :: 12:13:08.943 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdgbl2.corp.ad.sbi]:
-2026-12-28 :: 12:13:08.943 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.177.228.51
-2026-12-28 :: 12:13:09.002 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdgbl3.corp.ad.sbi]:
-2026-12-28 :: 12:13:09.002 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.177.228.52
-2026-12-28 :: 12:13:09.023 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdgbl4.corp.ad.sbi]:
-2026-12-28 :: 12:13:09.024 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.177.228.53
-2026-12-28 :: 12:13:09.047 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdrbl1.corp.ad.sbi]:
-2026-12-28 :: 12:13:09.047 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.190.192.36
-2026-12-28 :: 12:13:09.053 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdrbl2.corp.ad.sbi]:
-2026-12-28 :: 12:13:09.053 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.190.192.37
-2026-12-28 :: 12:13:09.056 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdrbl3.corp.ad.sbi]:
-2026-12-28 :: 12:13:09.056 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.190.192.38
-2026-12-28 :: 12:13:09.060 || INFO :: LdapConfig.java: | 125 | :: DNS Lookup for Host [corpdcmdrbl4.corp.ad.sbi]:
-2026-12-28 :: 12:13:09.060 || INFO :: LdapConfig.java: | 127 | ::   -> Resolved IP: 10.190.192.39
-2026-12-28 :: 12:13:09.060 || INFO :: LdapConfig.java: | 60 | :: Loading External Truststore from: /etc/fincore/secrets/ad-truststore.jks
-2026-12-28 :: 12:13:09.071 || INFO :: LdapConfig.java: | 79 | :: Setting LDAP Bind User (Service Account): fincorecbops@CORP.AD.SBI
-2026-12-28 :: 12:13:09.071 || INFO :: LdapConfig.java: | 101 | :: ===================================================
-2026-12-28 :: 12:13:12.315 || INFO :: SecurityConfig.java: | 93 | :: Loading SecurityWebFilterChain with JWE Decoder
-2026-12-28 :: 12:13:12.810 || INFO :: LdapCapacityConfiguration.java: | 65 | :: LDAP shared capacity configured: global=16, perDc=8, manager=1, globalRate=100, perDcRate=40
-2026-12-28 :: 12:13:13.307 || INFO :: LdapLbConfiguration.java: | 88 | :: LDAP load balancer enabled: mode=DOMAIN, domain=corp.ad.sbi, routing=PR_FIRST_DR_ON_FAILURE
-2026-12-28 :: 12:13:15.106 || INFO :: EndpointLinksResolver.java: | 48 | :: Exposing 3 endpoints beneath base path '/actuator'
-2026-12-28 :: 12:13:15.616 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.dns_srv.all, exception=CommunicationException, root=SocketTimeoutException, origin=com.fincore.gateway.ldap.LdapDnsResolver$Jdk.records:25
-2026-12-28 :: 12:13:17.713 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.dns_identity.all, exception=CommunicationException, root=SocketTimeoutException, origin=com.fincore.gateway.ldap.LdapDnsResolver$Jdk.records:25
-2026-12-28 :: 12:13:17.801 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl01.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.802 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl03.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.802 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl04.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.802 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl1.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.802 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl2.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.802 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl3.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.802 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl4.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl01.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl03.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl04.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl1.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl2.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl3.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.803 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdrbl4.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:13:17.804 || WARN :: FailureDiagnostics.java: | 32 | :: Authentication operation unavailable: operation=ldap.dns.inventory, outcome=QUARANTINED
-2026-12-28 :: 12:13:19.211 || INFO :: NettyWebServer.java: | 130 | :: Netty started on port 8085 (http)
-2026-12-28 :: 12:13:19.310 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl01.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:19.311 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl04.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:19.311 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl03.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:19.399 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl01.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:19.399 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl03.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:19.399 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl04.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:19.402 || INFO :: StartupInfoLogger.java: | 48 | :: Started LoginService in 51.788 seconds (process running for 54.703)
-2026-12-28 :: 12:13:19.703 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl1.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:69
-2026-12-28 :: 12:13:19.704 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl1.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:19.909 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl4.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:19.909 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl2.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:19.910 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl3.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:20.001 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl1.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:20.100 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl2.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:20.199 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl3.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:20.273 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl4.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:21.205 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl01.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:21.205 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl01.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:21.410 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl03.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:21.410 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl04.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:21.411 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl03.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:21.411 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdrbl04.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:13:22.912 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl04.corp.ad.sbi, exception=IllegalStateException, root=SocketTimeoutException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:13:44.617 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl1.corp.ad.sbi, state=UP
-2026-12-28 :: 12:13:47.417 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl03.corp.ad.sbi, exception=IllegalStateException, root=SocketTimeoutException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:07.406 || INFO :: AuthController.java: | 151 | :: Login request for user: v1018405 from IP: 10.0.26.124
-2026-12-28 :: 12:14:08.727 || WARN :: AuthController.java: | 168 | :: Login Failed for user: v1018405. Reason: Invalid User ID or Password.
-2026-12-28 :: 12:14:08.918 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl03.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:08.918 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl01.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:09.005 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl04.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:09.844 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl01.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:10.419 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl04.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:10.419 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdrbl03.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:18.016 || INFO :: LdapLbConfiguration.java: | 51 | :: LDAP DNS inventory updated: endpoint=corpdcmdgbl02.corp.ad.sbi, outcome=ADDED
-2026-12-28 :: 12:14:19.519 || ERROR:: FailureDiagnostics.java: | 25 | :: Authentication operation failed: operation=ldap.probe.corpdcmdgbl02.corp.ad.sbi, exception=IllegalStateException, root=SocketException, origin=com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket:61
-2026-12-28 :: 12:14:19.519 || INFO :: LdapLbConfiguration.java: | 49 | :: LDAP endpoint health changed: endpoint=corpdcmdgbl02.corp.ad.sbi, state=DOWN
-2026-12-28 :: 12:14:24.942 || INFO :: AuthController.java: | 151 | :: Login request for user: v1018405 from IP: 10.0.26.124
-2026-12-28 :: 12:14:25.418 || INFO :: LoginServiceImpl.java: | 1090 | :: Credentials validated for userId=v1018405
-2026-12-28 :: 12:14:25.439 || INFO :: AuthController.java: | 223 | :: MFA Disabled: Routing user v1018405 to Direct Login.
-2026-12-28 :: 12:14:25.439 || INFO :: AuthController.java: | 411 | :: Generating JWE Tokens for user v1018405.
-2026-12-28 :: 12:14:25.446 || INFO :: LoginServiceImpl.java: | 138 | :: Fetching role-wise data for userId: v1018405
+[root@fcprodkubjump ~]# curl -sS -i http://127.0.0.1:18085/api/auth/directory-ready
+HTTP/1.1 200 OK
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+content-length: 0
+
+[root@fcprodkubjump ~]# curl -fsS http://127.0.0.1:18085/actuator/prometheus | grep -E '^fincore_ldap_lb_(dns_advertised|dns_quarantined|endpoint_health|endpoint_circuit)'
+fincore_ldap_lb_dns_advertised{application="CommonUtilities"} 15.0
+fincore_ldap_lb_dns_quarantined{application="CommonUtilities"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl01.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl02.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl03.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl04.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl01.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl03.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl04.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl1.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl2.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl3.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_circuit{application="CommonUtilities",endpoint="corpdcmdrbl4.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl01.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl02.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl03.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl04.corp.ad.sbi",zone="PR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",zone="PR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",zone="PR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",zone="PR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",zone="PR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl01.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl03.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl04.corp.ad.sbi",zone="DR"} 0.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl1.corp.ad.sbi",zone="DR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl2.corp.ad.sbi",zone="DR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl3.corp.ad.sbi",zone="DR"} 1.0
+fincore_ldap_lb_endpoint_health{application="CommonUtilities",endpoint="corpdcmdrbl4.corp.ad.sbi",zone="DR"} 1.0
+[root@fcprodkubjump ~]# ^[[200~curl -fsS http://127.0.0.1:18085/actuator/prometheus | grep 'endpoint_auth'
+bash: curl: command not found...
+[root@fcprodkubjump ~]# curl -fsS http://127.0.0.1:18085/actuator/prometheus | grep 'endpoint_auth'
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 0.388977383
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.34579663
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.386055978
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.350276241
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.354436071
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 0.0
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.34579663
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.0
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.0
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.354436071
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+[root@fcprodkubjump ~]# curl -fsS http://127.0.0.1:18085/actuator/prometheus | grep 'endpoint_auth'
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 0.388977383
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.34579663
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.75759215
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.350276241
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.354436071
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 0.0
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.34579663
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.371536172
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.0
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.354436071
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="INVALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+[root@fcprodkubjump ~]# curl -fsS http://127.0.0.1:18085/actuator/prometheus | grep 'endpoint_auth' | grep 'outcome="VALID"'
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.34579663
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.75759215
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.753333651
+fincore_ldap_lb_duration_seconds_count{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2
+fincore_ldap_lb_duration_seconds_sum{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.721382657
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.34579663
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.371536172
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.40305741
+fincore_ldap_lb_duration_seconds_max{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 0.366946586
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl1.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 1.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl2.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl3.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2.0
+fincore_ldap_lb_events_total{application="CommonUtilities",endpoint="corpdcmdgbl4.corp.ad.sbi",outcome="VALID",type="endpoint_auth"} 2.0
