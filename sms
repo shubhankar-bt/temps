@@ -1,446 +1,216 @@
 
-org.springframework.ldap.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
-        ''
-]
-        at org.springframework.ldap.support.LdapUtils.convertLdapException(LdapUtils.java:186)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:388)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:326)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:632)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:602)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:1498)
-        at com.tcs.userservice.service.AdAuthenticationService.checkIfUserAbsent(AdAuthenticationService.java:32)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
-        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
-        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$5(Retry.java:301)
-        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
-        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
-        at com.tcs.userservice.service.AdAuthenticationService$$SpringCGLIB$$0.checkIfUserAbsent(<generated>)
-        at com.tcs.userservice.service.UserRequestServiceImpl.createNewRequest(UserRequestServiceImpl.java:71)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:190)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:158)
-        at org.springframework.aop.framework.adapter.AfterReturningAdviceInterceptor.invoke(AfterReturningAdviceInterceptor.java:56)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:168)
-        at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:133)
-        at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:371)
-        at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:130)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.interceptor.ExposeInvocationInterceptor.invoke(ExposeInvocationInterceptor.java:96)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.aspectj.MethodInvocationProceedingJoinPoint.proceed(MethodInvocationProceedingJoinPoint.java:82)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.lambda$applyResilience$0(GlobalResilienceAspect.java:60)
-        at io.github.resilience4j.retry.Retry.lambda$decorateSupplier$5(Retry.java:301)
-        at io.github.resilience4j.circuitbreaker.CircuitBreaker.lambda$decorateSupplier$5(CircuitBreaker.java:194)
-        at com.fincore.commonutilities.aspect.GlobalResilienceAspect.applyResilience(GlobalResilienceAspect.java:73)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethodWithGivenArgs(AbstractAspectJAdvice.java:648)
-        at org.springframework.aop.aspectj.AbstractAspectJAdvice.invokeAdviceMethod(AbstractAspectJAdvice.java:630)
-        at org.springframework.aop.aspectj.AspectJAroundAdvice.invoke(AspectJAroundAdvice.java:70)
-        at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:179)
-        at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:719)
-        at com.tcs.userservice.service.UserRequestServiceImpl$$SpringCGLIB$$0.createNewRequest(<generated>)
-        at com.tcs.userservice.controller.UserRequestController.createNewRequest(UserRequestController.java:41)
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-        at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:252)
-        at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:184)
-        at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)
-        at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:934)
-        at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:853)
-        at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:86)
-        at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963)
-        at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866)
-        at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1000)
-        at org.springframework.web.servlet.FrameworkServlet.doPost(FrameworkServlet.java:903)
-        at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:649)
-        at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:874)
-        at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:710)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:132)
-        at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:59)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)
-        at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:108)
-        at org.springframework.security.web.FilterChainProxy.lambda$doFilterInternal$2(FilterChainProxy.java:235)
-        at org.springframework.security.web.ObservationFilterChainDecorator$FilterObservation$SimpleFilterObservation.lambda$wrap$1(ObservationFilterChainDecorator.java:491)
-        at org.springframework.security.web.ObservationFilterChainDecorator$AroundFilterObservation$SimpleAroundFilterObservation.lambda$wrap$1(ObservationFilterChainDecorator.java:353)
-        at org.springframework.security.web.ObservationFilterChainDecorator.lambda$wrapSecured$0(ObservationFilterChainDecorator.java:84)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:131)
-        at org.springframework.security.web.access.intercept.AuthorizationFilter.doFilter(AuthorizationFilter.java:101)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:126)
-        at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:120)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:132)
-        at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:86)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:100)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:181)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at com.fincore.commonutilities.security.ContextRbacFilter.doFilterInternal(ContextRbacFilter.java:127)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at com.fincore.commonutilities.logging.MdcLoggingFilter.doFilterInternal(MdcLoggingFilter.java:83)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:110)
-        at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:96)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90)
-        at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:82)
-        at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:69)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:62)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:230)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.wrapFilter(ObservationFilterChainDecorator.java:243)
-        at org.springframework.security.web.ObservationFilterChainDecorator$AroundFilterObservation$SimpleAroundFilterObservation.lambda$wrap$0(ObservationFilterChainDecorator.java:336)
-        at org.springframework.security.web.ObservationFilterChainDecorator$ObservationFilter.doFilter(ObservationFilterChainDecorator.java:227)
-        at org.springframework.security.web.ObservationFilterChainDecorator$VirtualFilterChain.doFilter(ObservationFilterChainDecorator.java:140)
-        at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:237)
-        at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:195)
-        at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113)
-        at org.springframework.web.filter.ServletRequestPathFilter.doFilter(ServletRequestPathFilter.java:52)
-        at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113)
-        at org.springframework.web.filter.CompositeFilter.doFilter(CompositeFilter.java:74)
-        at org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration$CompositeFilterChainProxy.doFilter(WebSecurityConfiguration.java:317)
-        at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:355)
-        at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:272)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)
-        at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)
-        at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)
-        at org.springframework.web.filter.ServerHttpObservationFilter.doFilterInternal(ServerHttpObservationFilter.java:110)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)
-        at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:199)
-        at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
-        at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111)
-        at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:166)
-        at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:77)
-        at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:540)
-        at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)
-        at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:86)
-        at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:71)
-        at org.apache.catalina.valves.RemoteIpValve.invoke(RemoteIpValve.java:734)
-        at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:347)
-        at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:408)
-        at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:71)
-        at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:1307)
-        at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:2201)
-        at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:74)
-        at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:949)
-        at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:483)
-        at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74)
-        at java.base/java.lang.Thread.run(Thread.java:1570)
-Caused by: javax.naming.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:
-        ''
-]; remaining name '/'
-        at java.naming/com.sun.jndi.ldap.LdapCtx.mapErrorCode(LdapCtx.java:3310)
-        at java.naming/com.sun.jndi.ldap.LdapCtx.processReturnCode(LdapCtx.java:3231)
-        at java.naming/com.sun.jndi.ldap.LdapCtx.processReturnCode(LdapCtx.java:3022)
-        at java.naming/com.sun.jndi.ldap.LdapCtx.searchAux(LdapCtx.java:1878)
-        at java.naming/com.sun.jndi.ldap.LdapCtx.c_search(LdapCtx.java:1801)
-        at java.naming/com.sun.jndi.toolkit.ctx.ComponentDirContext.p_search(ComponentDirContext.java:392)
-        at java.naming/com.sun.jndi.toolkit.ctx.PartialCompositeDirContext.search(PartialCompositeDirContext.java:358)
-        at java.naming/javax.naming.directory.InitialDirContext.search(InitialDirContext.java:359)
-        at org.springframework.ldap.core.LdapTemplate.lambda$search$2(LdapTemplate.java:320)
-        at org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:375)
-        ... 184 common frames omitted
-{"@timestamp":"2026-12-23T12:16:41.519602855+05:30","level":"ERROR","service":"UserService","traceId":"853c507a-e42e-4f22-954e-9bcab78040ca","userId":"v1018405","clientIp":"10.0.57.36","apiPath":"/api/user/create-request","class":"c.t.u.exception.GlobalExceptionHandler","message":"An unexpected error occurred: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:\n\t''\n\u0000]","stack_trace":"org.springframework.ldap.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:\n\t''\n\u0000]\n\tat org.springframework.ldap.support.LdapUtils.convertLdapException(LdapUtils.java:186)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:388)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:326)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:632)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:602)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:1498)\n\tat com.tcs.userservice.service.AdAuthenticationService.checkIfUserAbsent(AdAuthenticationService.java:32)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:359)\nCaused by: javax.naming.NameNotFoundException: [LDAP: error code 32 - 0000208D: NameErr: DSID-03100223, problem 2001 (NO_OBJECT), data 0, best match of:\n\t''\n\u0000]; remaining name '/'\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.mapErrorCode(LdapCtx.java:3310)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.processReturnCode(LdapCtx.java:3231)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.processReturnCode(LdapCtx.java:3022)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.searchAux(LdapCtx.java:1878)\n\tat java.naming/com.sun.jndi.ldap.LdapCtx.c_search(LdapCtx.java:1801)\n\tat java.naming/com.sun.jndi.toolkit.ctx.ComponentDirContext.p_search(ComponentDirContext.java:392)\n\tat java.naming/com.sun.jndi.toolkit.ctx.PartialCompositeDirContext.search(PartialCompositeDirContext.java:358)\n\tat java.naming/javax.naming.directory.InitialDirContext.search(InitialDirContext.java:359)\n\tat org.springframework.ldap.core.LdapTemplate.lambda$search$2(LdapTemplate.java:320)\n\tat org.springframework.ldap.core.LdapTemplate.search(LdapTemplate.java:375)\n"}
-2026-12-23 06:46:41.525 INFO  [http-nio-8087-exec-1] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500
-{"@timestamp":"2026-12-23T12:16:41.525105361+05:30","level":"INFO","service":"UserService","traceId":"853c507a-e42e-4f22-954e-9bcab78040ca","userId":"v1018405","clientIp":"10.0.57.36","apiPath":"/api/user/create-request","class":"c.f.c.logging.MdcLoggingFilter","message":"API Execution Completed - Method: POST | URL: https://fincore.sbi/api/user/create-request | Status: 500","stack_trace":""}
-
-
-
-
-
-
-
-
-
-===============
-
-
-package com.tcs.userservice.service;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.ldap.CommunicationException;
-import org.springframework.ldap.core.AttributesMapper;
-import org.springframework.ldap.core.LdapTemplate;
-import org.springframework.ldap.query.LdapQueryBuilder;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-
-/**
- * Service responsible for interacting with Active Directory.
- * Handles the "Bind" operation to verify credentials.
- */
-@Slf4j
-@Service
-@RequiredArgsConstructor
-public class AdAuthenticationService {
-
-    private final LdapTemplate ldapTemplate;
-
-    public boolean checkIfUserAbsent(String username) {
-        if (username == null || username.isBlank()) {
-            log.warn("LDAP User Check Failed: Empty username");
-            return true;
-        }
-
-        try {
-
-            List<String> existingUsers = ldapTemplate.search(
-                    LdapQueryBuilder.query().base("").filter("(sAMAccountName={0})", username),
-                    (AttributesMapper<String>) attributes -> attributes.get("sAMAccountName").get().toString()
-            );
-
-            log.error("LDAP User Check: {}", existingUsers.toString());
-
-            return existingUsers.isEmpty();
-        } catch (CommunicationException e) {
-            // Server is down or SSL failed.
-            log.error("LDAP CONNECTION ERROR: {}", e.getMessage());
-            // Throwing exception allows LoginService to know it wasn't a wrong password
-            throw new RuntimeException("LDAP Server Down");
-        }
-    }
-
-    public boolean checkIfUserEmailInvalid(String username, String email) {
-        if (username == null || username.isBlank()) {
-            log.warn("LDAP User Check Failed: Empty username");
-            return true;
-        }
-        if (email == null || email.isBlank()) {
-            log.warn("LDAP User Check Failed: Empty email");
-            return true;
-        }
-
-        try {
-
-            List<String> existingUsers = ldapTemplate.search(
-                    LdapQueryBuilder.query().base("").filter("(&(sAMAccountName={0})(mail={1}))", username, email),
-                    (AttributesMapper<String>) attributes -> attributes.get("sAMAccountName").get().toString()
-            );
-
-            log.error("LDAP User Email Check: {}", existingUsers.toString());
-
-            return existingUsers.isEmpty();
-        } catch (CommunicationException e) {
-            // Server is down or SSL failed.
-            log.error("LDAP CONNECTION ERROR: {}", e.getMessage());
-            // Throwing exception allows LoginService to know it wasn't a wrong password
-            throw new RuntimeException("LDAP Server Down");
-        }
-    }
-}
-
-
-
-
-
-application-prod.properties :
-
-
-server.port=8087
-
-# --- Database ---
-spring.datasource.driver-class-name=${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
-spring.datasource.url=${SPRING_DATASOURCE_URL}
-spring.datasource.username=${SPRING_DATASOURCE_USERNAME}
-spring.datasource.password=${SPRING_DATASOURCE_PASSWORD
-
-# LOGIN SERVICE KEY USED BY common-entities
-jwt.secret=${JWT_SECRET}
-
-# --- Redis (Docker Localhost) ---
-# --- Redis Configuration ---
-spring.data.redis.host=${REDIS_HOST}
-spring.data.redis.port=${REDIS_PORT}
-
-# --- Kafka (Localhost) ---
-spring.kafka.consumer.bootstrap-servers=${KAFKA_CONSUMER_BOOTSTRAP_SERVERS}
-spring.kafka.producer.bootstrap-servers=${KAFKA_PRODUCER_BOOTSTRAP_SERVERS}
-spring.kafka.consumer.group-id=rbac-cache-group
-spring.kafka.consumer.auto-offset-reset=earliest
-
-# ========================= 2. LOG ROLLING POLICIES =========================
-# Keep logs for 7 days (Old logs auto-deleted)
-logging.logback.rollingpolicy.max-history=30
-
-# Log file rotation based on size (Each file max 10MB)
-logging.logback.rollingpolicy.max-file-size=10MB
-
-# Roll logs daily (Time-based rolling)
-logging.logback.rollingpolicy.file-name-pattern=${logging.file.path}/Archived/${spring.application.name}-%d{yyyy-MM-dd}.%i.log.zip
-
-# ========================= 3. LOG FORMATTING =========================
-# Console log pattern (Color-coded output)
-logging.pattern.console=%d{yyyy-MM-dd :: HH:mm:ss.SSS ||} %highlight(%-5level:: %file: | %line |){ERROR=bold red, WARN=yellow, INFO=white, DEBUG=green, TRACE=green} ::  %msg%n
-
-# File log pattern
-logging.pattern.file=%d{yyyy-MM-dd :: HH:mm:ss.SSS ||}  %-5level:: %file: | %line | :: %msg %n
-
-#used as encryption and decryption key for mail and phone number fields
-security.internal.kafka-aes-key=${KAFKA_AES_SECRET}
-
-
-
-
-
-
-application.properties : 
-
-spring.application.name=userService
-spring.datasource.driver-class-name=oracle.jdbc.OracleDriver
-spring.profiles.active=local
-
-server.port=8087
-
-# LDAP
-spring.ldap.domain=${LDAP_DOMAIN}
-spring.ldap.urls=${LDAP_URL}
-spring.ldap.base=${LDAP_BASE}
-spring.ldap.username=${LDAP_USERNAME}
-spring.ldap.password=${LDAP_PASSWORD}
-
-security.ldap.truststore-password=${LDAP_TRUSTSTORE_PASSWORD}
-security.ldap.truststore-path=${LDAP_TRUSTSTORE_PATH}
-
-
-# --- Redis Configuration ---
-spring.cache.type=redis
-
-# --- Jackson (JSON) ---
-spring.jackson.date-format=yyyy-MM-dd HH:mm:ss
-spring.jackson.time-zone=Asia/Kolkata
-# spring.jackson.serialization.write-dates-as-timestamps=false
-spring.jackson.deserialization.fail-on-unknown-properties=true   
-
-## --- Debezium JSON Deserialization ---
-spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-
-# Disable JSON type mapping features to prevent auto-conversion attempts
-spring.kafka.consumer.properties.spring.json.trusted.packages=*
-spring.kafka.consumer.properties.spring.json.use.type.headers=false
-
-# --- JPA Common ---
-spring.jpa.open-in-view=false
-
-# --- Actuator Base Config ---
-# Enable the endpoints, but control exposure in specific profile files
-management.endpoints.web.base-path=/actuator
-management.endpoint.health.probes.enabled=true
-management.endpoints.web.exposure.include=health, info, prometheus
-management.endpoint.health.show-details=always
-management.metrics.tags.application=${spring.application.name}
-management.info.env.enabled=true
-
-# Add some custom info to the /info endpoint
-info.app.name=UserService
-info.app.description=Service for managing all user and role related operations
-info.app.version=1.0.0
-
-# LOGIN SERVICE KEY USED BY common-entities
-jwt.secret=${JWT_SECRET}
-
-# DB Timeouts: Configuration of connection pooling timeouts ## 30 sec.
-spring.datasource.hikari.connection-timeout=30000
-spring.datasource.hikari.maximum-pool-size=30
-
-# ==============================================================
-# RESILIENCE4J CONFIGURATION (Global Rules)
-# ==============================================================
-
-# --- 1. RETRY STRATEGY ---
-# A. RETRY ON THESE (Transient / "Blips")
-# 1. Spring's wrapper for DB Timeouts, Deadlocks, Connection Drops
-resilience4j.retry.instances.defaultService.retry-exceptions[0]=org.springframework.dao.TransientDataAccessException
-# 2. Connection failure at start of transaction
-resilience4j.retry.instances.defaultService.retry-exceptions[1]=org.springframework.transaction.CannotCreateTransactionException
-# 3. DB Resource Failure (DB Down)
-resilience4j.retry.instances.defaultService.retry-exceptions[2]=org.springframework.dao.DataAccessResourceFailureException
-# 4. Network I/O errors (for Feign/RestCalls)
-resilience4j.retry.instances.defaultService.retry-exceptions[3]=java.io.IOException
-resilience4j.retry.instances.defaultService.retry-exceptions[4]=java.net.ConnectException
-resilience4j.retry.instances.defaultService.retry-exceptions[5]=java.net.SocketTimeoutException
-# B. DO NOT RETRY ON THESE (Logic / Permanent Errors)
-# Even if these happen, we fail immediately so GlobalExceptionHandler can return 400/409
-resilience4j.retry.instances.defaultService.ignore-exceptions[0]=java.lang.IllegalArgumentException
-resilience4j.retry.instances.defaultService.ignore-exceptions[1]=java.lang.NullPointerException
-resilience4j.retry.instances.defaultService.ignore-exceptions[2]=org.springframework.dao.DataIntegrityViolationException
-resilience4j.retry.instances.defaultService.ignore-exceptions[3]=org.springframework.dao.DuplicateKeyException
-resilience4j.retry.instances.defaultService.ignore-exceptions[4]=org.springframework.web.client.HttpClientErrorException
-
-# --- 2. CIRCUIT BREAKER STRATEGY ---
-# If 50% of requests fail, OPEN the circuit (Fail Fast)
-resilience4j.circuitbreaker.instances.defaultService.failure-rate-threshold=50
-# Wait 10 seconds before trying again (Half-Open state)
-resilience4j.circuitbreaker.instances.defaultService.wait-duration-in-open-state=10s
-# Must have at least 5 calls to calculate failure rate
-resilience4j.circuitbreaker.instances.defaultService.minimum-number-of-calls=5
-# When Half-Open, allow 3 test calls to see if backend is up
-resilience4j.circuitbreaker.instances.defaultService.permitted-number-of-calls-in-half-open-state=3
-# Automatically move from Open to Half-Open
-resilience4j.circuitbreaker.instances.defaultService.automatic-transition-from-open-to-half-open-enabled=true
-
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>mvn clean verify
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ----------------------< com.fincore:LoginService >----------------------
+[INFO] Building login-service 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- clean:3.5.0:clean (default-clean) @ LoginService ---
+[INFO] Deleting E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\target
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ LoginService ---
+[INFO] Copying 7 resources from src\main\resources to target\classes
+[INFO] Copying 3 resources from src\main\resources to target\classes
+[INFO]
+[INFO] --- compiler:3.15.0:compile (default-compile) @ LoginService ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 77 source files with javac [debug parameters release 21] to target\classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/Workspace/Fincore Main/Fincore_Gitlab/Backend/fincore_login_service/src/main/java/com/fincore/gateway/JwtUtil/HmacJwtUtil.java: E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\src\main\java\com\fincore\gateway\JwtUtil\HmacJwtUtil.java uses or overrides a deprecated API.
+[INFO] /E:/Workspace/Fincore Main/Fincore_Gitlab/Backend/fincore_login_service/src/main/java/com/fincore/gateway/JwtUtil/HmacJwtUtil.java: Recompile with -Xlint:deprecation for details.
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ LoginService ---
+[INFO] skip non existing resourceDirectory E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\src\test\resources
+[INFO]
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ LoginService ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 5 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO]
+[INFO] --- surefire:3.5.6:test (default-test) @ LoginService ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+Downloading from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.pom
+Downloaded from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.pom (5.2 kB at 5.0 kB/s)
+Downloading from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/surefire-providers/3.5.6/surefire-providers-3.5.6.pom
+Downloaded from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/surefire-providers/3.5.6/surefire-providers-3.5.6.pom (2.5 kB at 5.7 kB/s)
+Downloading from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/common-java5/3.5.6/common-java5-3.5.6.pom
+Downloaded from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/common-java5/3.5.6/common-java5-3.5.6.pom (3.1 kB at 6.5 kB/s)
+Downloading from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.jar
+Downloaded from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/surefire-junit-platform/3.5.6/surefire-junit-platform-3.5.6.jar (35 kB at 348 kB/s)
+Downloading from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/common-java5/3.5.6/common-java5-3.5.6.jar
+Downloaded from central: https://artifactory.jfrog.sbi:443/artifactory/devsecops-libs-release/org/apache/maven/surefire/common-java5/3.5.6/common-java5-3.5.6.jar (18 kB at 198 kB/s)
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.fincore.gateway.ldap.LdapRoutingRegressionTest
+PASS SRV cannot add old or remove approved endpoints
+PASS UNKNOWN excluded
+PASS healthy auth 0
+PASS healthy auth 1
+PASS healthy auth 2
+PASS healthy auth 3
+PASS healthy auth 4
+PASS healthy auth 5
+PASS healthy auth 6
+PASS healthy auth 7
+PASS healthy auth 8
+PASS healthy auth 9
+PASS healthy auth 10
+PASS healthy auth 11
+PASS healthy auth 12
+PASS healthy auth 13
+PASS healthy auth 14
+PASS healthy auth 15
+PASS healthy auth 16
+PASS healthy auth 17
+PASS healthy auth 18
+PASS healthy auth 19
+PASS equal PR round robin, no DR
+PASS search and bind use identical generation
+PASS unhealthy PR excluded
+PASS DNS IP change creates new generation
+PASS out-of-zone IP rejected; DR disabled
+PASS DR only when enabled and PR unavailable
+PASS bad password never retried
+PASS locked account never retried
+PASS ambiguous user bind returns infrastructure failure
+PASS no post-bind retry
+PASS pre-bind failure capped
+PASS at most two search attempts
+PASS manager failure trips guard
+PASS guard blocks new requests
+PASS no repeated failed manager binds
+PASS worker entered
+PASS global queue is bounded
+PASS active request completes
+PASS expired queued work never binds
+PASS no LDAP work after queue expiry
+PASS deadline test entered
+PASS client deadline bounds wait
+PASS no user bind after deadline
+PASS open circuit excludes normal traffic
+PASS single HALF_OPEN lease
+PASS exactly-once lease completion and recovery
+PASS retired generation excludes new leases
+PASS lease pinned before DNS refresh
+PASS in-flight old generation drains
+PASS search/bind retained old address throughout lease
+PASS new request uses new generation
+[ERROR] Tests run: 3, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 4.560 s <<< FAILURE! -- in com.fincore.gateway.ldap.LdapRoutingRegressionTest
+[ERROR] com.fincore.gateway.ldap.LdapRoutingRegressionTest.actualJndiTlsAndBind(Path) -- Time elapsed: 1.362 s <<< ERROR!
+javax.naming.CommunicationException: pr1.example.test:64640 [Root exception is java.net.SocketException: Use pinned host and port]
+        at java.naming/com.sun.jndi.ldap.Connection.<init>(Connection.java:258)
+        at java.naming/com.sun.jndi.ldap.LdapClient.<init>(LdapClient.java:144)
+        at java.naming/com.sun.jndi.ldap.LdapClient.getInstance(LdapClient.java:1656)
+        at java.naming/com.sun.jndi.ldap.LdapCtx.connect(LdapCtx.java:2859)
+        at java.naming/com.sun.jndi.ldap.LdapCtx.<init>(LdapCtx.java:351)
+        at java.naming/com.sun.jndi.ldap.LdapCtxFactory.getLdapCtxFromUrl(LdapCtxFactory.java:229)
+        at java.naming/com.sun.jndi.ldap.LdapCtxFactory.getUsingURL(LdapCtxFactory.java:189)
+        at java.naming/com.sun.jndi.ldap.LdapCtxFactory.getUsingURLs(LdapCtxFactory.java:247)
+        at java.naming/com.sun.jndi.ldap.LdapCtxFactory.getLdapCtxInstance(LdapCtxFactory.java:154)
+        at java.naming/com.sun.jndi.ldap.LdapCtxFactory.getInitialContext(LdapCtxFactory.java:84)
+        at java.naming/javax.naming.spi.NamingManager.getInitialContext(NamingManager.java:520)
+        at java.naming/javax.naming.InitialContext.getDefaultInitCtx(InitialContext.java:305)
+        at java.naming/javax.naming.InitialContext.init(InitialContext.java:236)
+        at java.naming/javax.naming.InitialContext.<init>(InitialContext.java:208)
+        at java.naming/javax.naming.directory.InitialDirContext.<init>(InitialDirContext.java:130)
+        at com.fincore.gateway.ldap.CoreTests.tls(CoreTests.java:211)
+        at com.fincore.gateway.ldap.LdapRoutingRegressionTest.actualJndiTlsAndBind(LdapRoutingRegressionTest.java:29)
+Caused by: java.net.SocketException: Use pinned host and port
+        at com.fincore.gateway.ldap.PinnedLdapSocketFactory.createSocket(PinnedLdapSocketFactory.java:76)
+        at java.naming/com.sun.jndi.ldap.Connection.createConnectionSocket(Connection.java:336)
+        at java.naming/com.sun.jndi.ldap.Connection.createSocket(Connection.java:290)
+        at java.naming/com.sun.jndi.ldap.Connection.<init>(Connection.java:237)
+        ... 16 more
+
+[INFO] Running com.fincore.gateway.v6.LoginV6Test
+PASS new code readable in rollback mode
+PASS wrong code never falls through
+PASS transaction binding
+PASS user binding
+PASS key mismatch
+PASS distinct generations
+PASS legacy write switch
+PASS legacy reader dispatch
+PASS unknown version denied
+PASS missing key
+PASS invalid digits
+PASS initial dispatch is free
+PASS re-login cannot reset quota
+PASS sliding cutoff
+PASS integer migration
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\v1018405\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.10\byte-buddy-agent-1.18.10.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+12:15:34.619 [main] WARN com.fincore.gateway.JwtUtil.JweUtil -- Failed to decrypt JWE. Invalid key or cipher.
+PASS ignore untrusted forwarded header
+PASS rightmost untrusted hop
+PASS partial prefix boundary
+PASS malformed chain stops
+PASS bounded header
+PASS IPv4 mapped IPv6
+PASS IPv6 ingress
+PASS reject universal proxy trust
+12:15:34.943 [main] WARN com.fincore.gateway.filter.AuthRateLimitingFilter -- Authentication IP quota reached
+PASS existing access type
+PASS refresh type
+PASS subject mismatch
+PASS refresh rejected as access
+PASS access rejected as refresh
+PASS expiry boundary
+PASS missing token ID
+PASS key delimiter and newline
+PASS token identities differ
+PASS 2,000 concurrent-worker OTP round trips
+PASS eligible profile
+PASS soft delete between factors
+PASS missing role
+PASS disabled role
+PASS locked account
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.673 s -- in com.fincore.gateway.v6.LoginV6Test
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Errors:
+[ERROR]   LdapRoutingRegressionTest.actualJndiTlsAndBind:29 » Communication pr1.example.test:64640
+[INFO]
+[ERROR] Tests run: 15, Failures: 0, Errors: 1, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  35.186 s
+[INFO] Finished at: 2026-12-28T12:15:35+05:30
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project LoginService:
+[ERROR]
+[ERROR] See E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+
+E:\Workspace\Fincore Main\Fincore_Gitlab\Backend\fincore_login_service>
 
