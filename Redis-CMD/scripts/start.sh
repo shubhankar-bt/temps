@@ -29,7 +29,7 @@ END
   fi
   exec redis-server /data/sentinel.conf --sentinel
 fi
-echo "user fincore on >$APP ~* resetchannels &fincore:* -@all +@read +@write +@transaction +@scripting +@pubsub -@dangerous +ping +auth +hello +select +client|setname +client|getname +client|id +client|setinfo +role +info +command +wait" >> /tmp/service.acl
+echo "user fincore on >$APP ~* resetchannels &fincore:* &notifications:push &notifications:progress -@all +@read +@write +@transaction +@scripting +@pubsub -@dangerous +ping +auth +hello +select +client|setname +client|getname +client|id +client|setinfo +role +info +command +wait" >> /tmp/service.acl
 query() {
   cli "fc-ha-$1.fc-ha.$POD_NAMESPACE.svc.cluster.local" 26379 SENTINEL get-master-addr-by-name fincore 2>/dev/null | head -n 1
 }
