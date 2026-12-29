@@ -1,30 +1,64 @@
 
 [root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CONFIG GET dir dbfilename
-dbfilename
-dump.rdb
-dir
-/data
-[root@fcuatgateway Redis-CMD]# redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null && echo 'Source tar OK'
-Source tar OK
-[root@fcuatgateway Redis-CMD]# ^C
-[root@fcuatgateway Redis-CMD]# Source tar OK
-bash: Source: command not found...
-[root@fcuatgateway Redis-CMD]# redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null && echo 'Target tar OK'
-Target tar OK
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# sed -i 's/resetchannels \&fincore:\* -@all/resetchannels \&fincore:* \&notifications:push \&notifications:progress -@all/' scripts/start.sh
-[root@fcuatgateway Redis-CMD]# sh -n scripts/start.sh
-[root@fcuatgateway Redis-CMD]# grep -F 'resetchannels &fincore:* &notifications:push &notifications:progress -@all' scripts/start.sh
-echo "user fincore on >$APP ~* resetchannels &fincore:* &notifications:push &notifications:progress -@all +@read +@write +@transaction +@scripting +@pubsub -@dangerous +ping +auth +hello +select +client|setname +client|getname +client|id +client|setinfo +role +info +command +wait" >> /tmp/service.acl
+[root@fcuatgateway Redis-CMD]# command -v python3
+/usr/bin/python3
+[root@fcuatgateway Redis-CMD]# PATCHDIR=$(mktemp -d "$HOME/.config/fc-ha/client-patches.XXXXXX")
+export PATCHDIR
+echo "$PATCHDIR"
+/root/.config/fc-ha/client-patches.Q4wQWj
+[root@fcuatgateway Redis-CMD]# (
+  set -euo pipefail
+  umask 077
+  redis_uat_ctl get deployments -o json | python3 -c '
+import json, os, sys
+from pathlib import Path
+directory = Path(os.environ["PATCHDIR"])
+keys = ["SPRING_DATA_REDIS_SENTINEL_MASTER", "SPRING_DATA_REDIS_SENTINEL_NODES", "SPRING_DATA_REDIS_USERNAME", "SPRING_DATA_REDIS_SENTINEL_USERNAME", "SPRING_DATA_REDIS_SSL_ENABLED"]
+passwords = ["SPRING_DATA_REDIS_PASSWORD", "SPRING_DATA_REDIS_SENTINEL_PASSWORD"]
+count = 0
+for dep in json.load(sys.stdin)["items"]:
+    name = dep["metadata"]["name"]
+    containers = []
+    for c in dep["spec"]["template"]["spec"]["containers"]:
+        if not any(x.get("configMapRef", {}).get("name") == "config-redis" for x in c.get("envFrom", [])):
+            continue
+        if name.startswith(("airflow", "redis-")):
+            continue
+        existing = {e["name"] for e in c.get("env", [])}
+        conflicts = existing.intersection(keys + passwords + ["SPRING_DATA_REDIS_URL", "SPRING_DATA_REDIS_CLUSTER_NODES"])
+        if conflicts:
+            sys.exit("STOP: {}/{} has conflicting Redis settings: {}".format(name, c["name"], sorted(conflicts)))
+        env = [{"name": k, "valueFrom": {"configMapKeyRef": {"name": "config-redis-ha", "key": k}}} for k in keys]
+        env += [{"name": k, "valueFrom": {"secretKeyRef": {"name": "fc-ha-app", "key": "password"}}} for k in passwords]
+        containers.append({"name": c["name"], "env": env})
+    if containers:
+        patch = {"spec": {"template": {"metadata": {"labels": {"fc-ha-client": "true"}}, "spec": {"containers": containers}}}}
+        (directory / (name + ".original.json")).write_text(json.dumps(dep, indent=2))
+        (directory / (name + ".patch.json")).write_text(json.dumps(patch, indent=2))
+        print(name, " ".join(c["name"] for c in containers))
+        count += 1
+if not count:
+    sys.exit("STOP: no eligible deployments found")
+print(f"Prepared {count} deployment patches")
+'
+)
+analytics-deployment analytics-container
+common-master-deployment common-master-container
+common-request-deployment common-request-container
+communication-deployment communication-container
+dashboard-deployment dashboard-container
+enquiry-service-deployment enquiry-service-container
+login-deployment login-backend-container
+notification-deployment notification-container
+process-status-deployment process-status-container
+report-builder-deployment report-builder-container
+report-deployment report-container
+template-config-deployment template-config-container
+transactions-deployment transactions-container
+user-deployment user-container
+voucher-enquiry-service-deployment voucher-enquiry-service-container
+voucher-service-deployment voucher-service-container
+Prepared 16 deployment patches
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
@@ -34,10 +68,58 @@ echo "user fincore on >$APP ~* resetchannels &fincore:* &notifications:push &not
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]# (
   set -euo pipefail
-  bash ha.sh UAT verify
-  redis_uat_ctl create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=client -o yaml | redis_uat_ctl apply -f -
-  redis_uat_ctl get configmap fc-ha -o jsonpath='{.data.start\.sh}' | grep -F 'resetchannels &fincore:* &notifications:push &notifications:progress -@all'
+  for patch in "$PATCHDIR"/*.patch.json; do
+    name=$(basename "$patch" .patch.json)
+    redis_uat_ctl patch deployment "$name" --type=strategic --patch-file "$patch" --dry-run=server -o name
+  done
 )
+deployment.apps/analytics-deployment
+deployment.apps/common-master-deployment
+deployment.apps/common-request-deployment
+deployment.apps/communication-deployment
+deployment.apps/dashboard-deployment
+deployment.apps/enquiry-service-deployment
+deployment.apps/login-deployment
+deployment.apps/notification-deployment
+deployment.apps/process-status-deployment
+deployment.apps/report-builder-deployment
+deployment.apps/report-deployment
+deployment.apps/template-config-deployment
+deployment.apps/transactions-deployment
+deployment.apps/user-deployment
+deployment.apps/voucher-enquiry-service-deployment
+deployment.apps/voucher-service-deployment
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     Running   0          61m   192.168.1.18   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+fc-ha-1   0/2     Running   0          62m   192.168.3.31   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running   0          61m   192.168.2.40   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d3h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d3h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 3h53m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 3h53m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 3h53m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT verify
 Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
 /usr/bin/redis-server
 /usr/bin/redis-cli
@@ -78,104 +160,4 @@ fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
 /usr/bin/cat
 /usr/bin/rm
 fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local verified
-Warning: resource configmaps/fc-ha is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
-configmap/fc-ha configured
-echo "user fincore on >$APP ~* resetchannels &fincore:* &notifications:push &notifications:progress -@all +@read +@write +@transaction +@scripting +@pubsub -@dangerous +ping +auth +hello +select +client|setname +client|getname +client|id +client|setinfo +role +info +command +wait" >> /tmp/service.acl
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# redis_uat_ctl delete pod fc-ha-0 fc-ha-1 fc-ha-2
-pod "fc-ha-0" deleted from uat-cbops1 namespace
-pod "fc-ha-1" deleted from uat-cbops1 namespace
-pod "fc-ha-2" deleted from uat-cbops1 namespace
-[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-No resources found in uat-cbops1 namespace.
-NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d2h
-airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d2h
-data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 171m
-data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 171m
-data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 171m
-debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
-grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
-redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
-[root@fcuatgateway Redis-CMD]# bash ha.sh UAT status
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-Error from server (NotFound): pods "fc-ha-0" not found
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
-bash ha.sh UAT verify
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
-fc-ha-0   0/2     Running   0          30s   192.168.1.18   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
-fc-ha-1   0/2     Running   0          60s   192.168.3.31   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
-fc-ha-2   0/2     Pending   0          30s   <none>         h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
-NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d2h
-airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d2h
-data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 172m
-data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 172m
-data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 172m
-debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
-grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
-redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local verified
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
-error: unable to upgrade connection: container not found ("redis")
 [root@fcuatgateway Redis-CMD]#
