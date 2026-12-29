@@ -1,8 +1,15 @@
-"When user initiates the OTP through Edge and waits for 1 min and login thorugh chrome new OTP is generated then when user tries to login with the first OTP in Edge error message is displayed as Your session has timed out. Please log in again.
-"
+                        // Build response (only populate attemptsLeft in local PWD_MODE)
+                        LoginResponseDTO errorResponse = LoginResponseDTO.builder()
+                                .userId(user.getUserId())
+                                .validCredentials(false)
+                                .userStatus(user.getUserStatus())
+                                .passwordLoginStatus(user.getPasswordLoginStatus())
+                                .attemptsLeft(user.getLoginMethod() == Constants.PWD_MODE ? user.getAttemptsLeft() : null)
+                                .error(user.getMessage())
+                                .build();
 
-
-When user enters the Invalid Password and click on signin button error message is displayed as Invalid User ID or Password. Please check and try again. for first 3 attempts but when user enters incorrect for the 4th time message is displayed as Invalid User ID or Password. Final attempt before lock,  the generic message should be displayed as Invalid User ID or Password. Please check and try again with {N} attempts remaining
-
-
-When user enters invalid Username and valid password error message is displayed as Invalid User ID or Password. But as per SD the message should be Invalid User ID or Password. Please check and try again
+                        // Locked/Inactive account -> 403 Forbidden; invalid credentials -> 401 Unauthorized
+                        HttpStatus status = user.isAccountLocked() ||
+                                Constants.INACTIVE.equalsIgnoreCase(user.getPasswordLoginStatus())
+                                ? HttpStatus.FORBIDDEN
+                                : HttpStatus.UNAUTHORIZED;
