@@ -3,7 +3,7 @@ spring:
     redis:
       username: fincore
       ssl:
-        enabled: ${FC_HA_TLS:true}
+        enabled: false
       client-type: lettuce
       password: ${FC_HA_PASSWORD}
       connect-timeout: 2s
@@ -13,6 +13,6 @@ spring:
         master: fincore
         password: ${FC_HA_PASSWORD}
         nodes:
-          - fc-ha-0.fc-ha.backend.svc.cluster.local:26379
-          - fc-ha-1.fc-ha.backend.svc.cluster.local:26379
-          - fc-ha-2.fc-ha.backend.svc.cluster.local:26379
+          - fc-ha-0.fc-ha.${FC_HA_NAMESPACE}.svc.cluster.local:26379
+          - fc-ha-1.fc-ha.${FC_HA_NAMESPACE}.svc.cluster.local:26379
+          - fc-ha-2.fc-ha.${FC_HA_NAMESPACE}.svc.cluster.local:26379

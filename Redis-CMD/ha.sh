@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run with bash ha.sh DEV check from the downloaded folder.
+# Run with bash ha.sh UAT check from the downloaded folder.
 set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
 die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
-[[ $# == 2 ]] || die "Usage: bash ha.sh DEV check|install|pods|verify|demo|restore|start|status|switch"
+[[ $# == 2 ]] || die "Usage: bash ha.sh UAT check|install|pods|verify|demo|restore|start|status|switch"
 region=$1
 action=$2
 case "$region" in DEV|UAT|PROD) ;; *) die 'Choose DEV, UAT or PROD';; esac
@@ -16,24 +16,24 @@ esac
 command -v kubectl >/dev/null || die 'kubectl missing from PATH'
 file="$HOME/.config/fc-ha/$region.env"
 [[ -r $file ]] || die "Copy config/linux.env.example to $file and edit it first"
-CFG= CTX= API= NSUID= KEYDIR= TLS= IMAGE= STORAGE=
+CFG= CTX= API= NSUID= KEYDIR= NS= TLS= IMAGE= STORAGE=
 while IFS= read -r line || [[ -n $line ]]; do
   line=${line%$'\r'}
   case "$line" in
     ''|'#'*) continue;;
-    CFG=*|CTX=*|API=*|NSUID=*|KEYDIR=*|TLS=*|IMAGE=*|STORAGE=*)
+    CFG=*|CTX=*|API=*|NSUID=*|KEYDIR=*|NS=*|TLS=*|IMAGE=*|STORAGE=*)
       printf -v "${line%%=*}" '%s' "${line#*=}";;
     *) die 'Expected NAME=value in the private settings file';;
   esac
 done < "$file"
 [[ $CFG == /* && -r $CFG && -f $CFG && -n $CTX && $API == https://* && -n $NSUID ]] || die "Check CFG, CTX, API and NSUID in $file"
-case "$region:$TLS" in DEV:off|DEV:on|UAT:on|PROD:on) ;; *) die 'Check TLS mode';; esac
-if [[ $action == restore && $TLS != on ]]; then die 'Restore requires TLS=on'; fi
-k() { kubectl --kubeconfig "$CFG" --context "$CTX" -n backend "$@"; }
+[[ $NS =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die 'Set NS to the verified namespace'
+[[ $TLS == off ]] || die 'This package uses unencrypted TCP only. Set TLS=off explicitly.'
+k() { kubectl --kubeconfig "$CFG" --context "$CTX" -n "$NS" "$@"; }
 server=$(k config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
-uid=$(k get namespace backend -o 'jsonpath={.metadata.uid}')
+uid=$(k get namespace "$NS" -o 'jsonpath={.metadata.uid}')
 [[ $server == "$API" && $uid == "$NSUID" ]] || die 'Wrong API server or namespace UID'
-echo "Verified $region $CTX $server backend $uid"
+echo "Verified $region $CTX $server $NS $uid"
 if [[ $action != check && $action != install ]]; then
   actual=$(k get configmap fc-ha-settings -o 'jsonpath={.data.REGION}:{.data.TLS}')
   [[ $actual == "$region:$TLS" ]] || die 'Installed region/TLS differs from local settings'
@@ -54,13 +54,16 @@ preflight() {
   done
   k get nodes
   k get storageclass "$STORAGE"
-  k get sa redis-sa
+  k get sa default
   k get svc,networkpolicy,pvc,resourcequota
-  for obj in pvc/data-fc-ha-{0,1,2} configmap/fc-ha configmap/fc-ha-settings; do
+  for obj in pvc/data-fc-ha-{0,1,2} configmap/fc-ha configmap/fc-ha-settings secret/fc-ha-auth secret/fc-ha-app; do
     found=$(k get "$obj" --ignore-not-found -o name)
     [[ -z $found ]] || die "$obj exists. Do not overwrite an existing installation."
   done
   manifest | k create --dry-run=server -f -
+  k create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=server
+  k auth can-i create secrets >/dev/null || die 'Cannot create namespace secrets'
+  k auth can-i create pods --subresource=exec >/dev/null || die 'Cannot execute checks in pods'
   echo 'Dry run passed. Check scheduling, quotas and storage before installing.'
 }
 credentials() {
@@ -70,9 +73,6 @@ credentials() {
     [[ -f $path && -r $path && $(wc -c < "$path") -eq 64 ]] && LC_ALL=C grep -Eq '^[a-f0-9]{64}$' "$path" || die "Invalid $f"
   done
   if cmp -s "$KEYDIR/admin.txt" "$KEYDIR/app.txt"; then die 'Use two different passwords'; fi
-  if [[ $TLS == on ]]; then
-    for f in ca.crt tls.crt tls.key; do [[ -s $KEYDIR/$f && -r $KEYDIR/$f ]] || die "Missing $f"; done
-  fi
 }
 confirm() {
   read -r -p "Type $region-$action to confirm: " reply
@@ -101,9 +101,6 @@ case "$action" in
     k create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh
     k create secret generic fc-ha-auth --from-file=password="$KEYDIR/admin.txt"
     k create secret generic fc-ha-app --from-file=password="$KEYDIR/app.txt"
-    if [[ $TLS == on ]]; then
-      k create secret generic fc-ha-tls --from-file=ca.crt="$KEYDIR/ca.crt" --from-file=tls.crt="$KEYDIR/tls.crt" --from-file=tls.key="$KEYDIR/tls.key"
-    fi
     manifest | k create -f -
     pods;;
   pods) pods;;

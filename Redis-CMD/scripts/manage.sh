@@ -1,6 +1,6 @@
 #!/bin/sh
 . /scripts/common.sh
-host() { echo "fc-ha-$1.fc-ha.backend.svc.cluster.local"; }
+host() { echo "fc-ha-$1.fc-ha.$POD_NAMESPACE.svc.cluster.local"; }
 fail() { echo "$*" >&2; exit 1; }
 health() {
   primary=''
@@ -9,9 +9,10 @@ health() {
     cli "$h" 26379 sentinel ckquorum fincore | grep -q '^OK' || fail "No quorum at $h"
     m=$(cli "$h" 26379 sentinel master fincore)
     echo "$m" | grep -A1 '^num-other-sentinels$' | grep -qx 2 || fail "Sentinel discovery incomplete at $h"
+    echo "$m" | grep -A1 '^num-slaves$' | grep -qx 2 || fail "Wait for both replicas to be discovered at $h"
     echo "$m" | grep -A1 '^flags$' | grep -qx master || fail "Election or fault at $h"
     p=$(cli "$h" 26379 sentinel get-master-addr-by-name fincore | head -n 1)
-    case "$p" in fc-ha-[012].fc-ha.backend.svc.cluster.local) ;; *) fail "Invalid discovery at $h";; esac
+    case "$p" in fc-ha-[012].fc-ha.$POD_NAMESPACE.svc.cluster.local) ;; *) fail "Invalid discovery at $h";; esac
     [ -z "$primary" ] || [ "$primary" = "$p" ] || fail 'Sentinels disagree'
     primary=$p
     [ "$(REDISCLI_AUTH="$APP" cli "$h" 26379 --user fincore sentinel get-master-addr-by-name fincore | head -n 1)" = "$p" ] || fail "Application discovery failed at $h"
@@ -21,7 +22,10 @@ health() {
     r=$(cli "$h" 6379 info replication)
     echo "$r" | grep -E '^(role:|master_host:|master_link_status:|connected_slaves:|master_repl_offset:|slave_repl_offset:|slave[01]:)'
     if [ "$h" = "$primary" ]; then
-      for check in role:master connected_slaves:2; do
+      for slot in 0 1; do
+        echo "$r" | grep -q "^slave$slot:.*state=online," || fail "Replica $slot is not online"
+      done
+      for check in role:master connected_slaves:2 min_slaves_good_slaves:2; do
         echo "$r" | grep -q "^$check" || fail "Primary check $check failed at $h"
       done
     else
@@ -40,13 +44,9 @@ health() {
 }
 case "$1" in
   verify)
-    for c in redis-server redis-cli redis-check-rdb timeout head grep seq sleep mv touch cat; do command -v "$c" || exit 1; done
+    for c in redis-server redis-cli redis-check-rdb timeout head grep seq sleep mv touch cat rm; do command -v "$c" || exit 1; done
     test -w /data && test -w /tmp || exit 1
     [ ! -e release ] || fail 'Already initialized'
-    if [ "$TLS" = on ]; then
-      for cert in tls.crt tls.key ca.crt; do test -r "/cert/$cert" || exit 1; done
-      redis-cli --help 2>&1 | grep -q -- --tls || fail 'No CLI TLS support'
-    fi
     echo "$me verified"
     ;;
   release) echo "$REGION" > release.tmp; mv release.tmp release;;

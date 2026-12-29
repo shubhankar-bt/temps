@@ -7,7 +7,7 @@ if [ "$1" = sentinel ]; then
   echo "user fincore on >$APP -@all +auth +hello +ping +role +command +client|setname +client|getname +client|id +client|setinfo +sentinel|get-master-addr-by-name +sentinel|master +sentinel|masters +sentinel|replicas +sentinel|sentinels +sentinel|myid" >> /tmp/service.acl
   if [ ! -s sentinel.conf ]; then
     [ ! -e sentinel-created ] || exit 1
-    transport 26379 > initial.conf
+    echo "port 26379" > initial.conf
     cat >>initial.conf <<END
 bind 0.0.0.0
 dir /data
@@ -31,16 +31,16 @@ END
 fi
 echo "user fincore on >$APP ~* resetchannels &fincore:* -@all +@read +@write +@transaction +@scripting +@pubsub -@dangerous +ping +auth +hello +select +client|setname +client|getname +client|id +client|setinfo +role +info +command +wait" >> /tmp/service.acl
 query() {
-  cli "fc-ha-$1.fc-ha.backend.svc.cluster.local" 26379 SENTINEL get-master-addr-by-name fincore 2>/dev/null | head -n 1
+  cli "fc-ha-$1.fc-ha.$POD_NAMESPACE.svc.cluster.local" 26379 SENTINEL get-master-addr-by-name fincore 2>/dev/null | head -n 1
 }
 while :; do
   a=$(query 0); b=$(query 1); c=$(query 2)
   primary=''
   if [ "$a" = "$b" ] || [ "$a" = "$c" ]; then primary="$a"; elif [ "$b" = "$c" ]; then primary="$b"; fi
-  case "$primary" in fc-ha-[012].fc-ha.backend.svc.cluster.local) break;; esac
+  case "$primary" in fc-ha-[012].fc-ha.$POD_NAMESPACE.svc.cluster.local) break;; esac
   sleep 2
 done
-transport 6379 > redis.conf
+echo "port 6379" > redis.conf
 cat >>redis.conf <<END
 bind 0.0.0.0
 protected-mode yes

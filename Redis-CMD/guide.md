@@ -1,90 +1,82 @@
-# Redis HA from a Linux jump server
+# Redis HA • UAT from PuTTY
 
-Use **Bash** in the `Redis-CMD` folder. You need kubectl and the files from this folder. No Helm, PowerShell, root access or executable permission is needed. [Windows CMD instructions](guide-windows.md) are separate.
+Work in Bash on the Linux jump server. Use this entire folder from the same commit. No Helm, Windows commands or Redis certificates are needed. The Kubernetes API continues using your existing kubeconfig.
 
-**First DEV test:** follow steps 1–6 with synthetic sessions. The new pods run alongside the existing Redis. Do not point shared applications at the empty demo. To preserve real sessions, use a **fresh TLS installation** and follow steps 1–4, then 7–8 instead.
+**Plan:** stage three new pods first. The original Redis stays online. Pause writers only for the final snapshot and cutover. Never start shared UAT or PROD with an empty demo. Stop on the first error.
 
-## 1. Open the folder
+## 1. Verify UAT and find the original Redis
+
+Use a private directory on the jump server. Do not run privileged scripts from a shared writable directory. Replace the example folder path. Run the blocks in the same Bash shell.
 
 ~~~bash
 cd /path/to/Redis-CMD
-ls ha.sh redis-ha.yaml config/linux.env.example scripts/
-bash --version
+ls ha.sh redis-ha.yaml scripts/ config/linux.env.example
 kubectl version --client
+printf '%s\n' "${KUBECONFIG:-$HOME/.kube/config}"
 ~~~
 
-If you downloaded the earlier version, get the current folder from [GitHub](https://github.com/shubhankar-bt/temps/tree/main/Redis-CMD) through your approved transfer process. Use a separate copy if you already edited files. Keep the original public YAML and LF line endings. Do not run the scripts in `scripts/` directly. They run inside the Redis containers.
-
-## 2. Find the correct DEV settings
-
-Use the absolute path to your approved DEV kubeconfig. Your previous example contained UAT in its name. Verify the target with your platform team before proceeding.
+Set CFG to the verified **single absolute path**. If the printed value is a colon-separated list or an alias selects another cluster, choose the correct UAT file explicitly. Replace the namespace placeholder with the namespace of your standalone Redis.
 
 ~~~bash
-CFG=/absolute/path/to/dev-kubeconfig
-kubectl --kubeconfig "$CFG" config get-contexts
-~~~
-
-Replace the context below with the exact verified name. Keep this shell open for the rest of the steps.
-
-~~~bash
-CTX='your-dev-context'
-k() { kubectl --kubeconfig "$CFG" --context "$CTX" -n backend "$@"; }
-k config view --minify -o 'jsonpath={.clusters[0].cluster.server}{"\n"}'
-k get namespace backend -o 'jsonpath={.metadata.uid}{"\n"}'
-k get pods -o wide | grep -i redis
+CFG="${KUBECONFIG:-$HOME/.kube/config}"
+CTX=$(kubectl --kubeconfig "$CFG" config current-context)
+NS='YOUR_UAT_NAMESPACE'
+k() { kubectl --kubeconfig "$CFG" --context "$CTX" -n "$NS" "$@"; }
+API=$(k config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
+NSUID=$(k get namespace "$NS" -o 'jsonpath={.metadata.uid}')
+printf '%s\n' "$CFG" "$CTX" "$API" "$NS" "$NSUID"
+k get pods -l app=redis-server -o wide
+k get endpointslices -l kubernetes.io/service-name=redis-service -o wide
 k get storageclass
 ~~~
 
-Check the API URL and namespace UID against trusted DEV records. Choose your original Redis pod from the result. Use its actual name below.
+Verify the target with your infrastructure records. The existing Service endpoint must match the **one** standalone pod. Do not use Airflow or vector Redis. Replace the two placeholders below with the current pod name and approved RWO storage class. Confirm the source container name. This guide assumes redis-container.
 
 ~~~bash
-SOURCEPOD='original-redis-pod-name'
-k get pod "$SOURCEPOD" -o 'jsonpath={.status.containerStatuses[?(@.name=="redis")].imageID}{"\n"}'
+SOURCEPOD='YOUR_CURRENT_STANDALONE_POD'
+STORAGE='YOUR_STORAGE_CLASS'
+SRC=redis-container
+IMAGE=$(k get pod "$SOURCEPOD" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}')
+printf '%s\n' "$IMAGE"
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO replication
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli CONFIG GET dir dbfilename
 ~~~
 
-The image should look like `registry/path/redis@sha256:...` with a full 64-character digest. If the output lacks the registry path, ask for the approved full reference. Never use a floating tag here.
+Confirm the source is the intended primary, uses /data/dump.rdb and the image is approved and pinned by a full registry path ending in @sha256 plus its digest. If CLI authentication is required, use your existing secure access procedure. Do not disable authentication.
 
-## 3. Save the settings privately
+## 2. Save the private configuration and run the dry run
+
+The launcher reads NS from your local file. The pods get their namespace directly from Kubernetes. Leave the public YAML placeholders unchanged.
 
 ~~~bash
 umask 077
-mkdir -p "$HOME/.config/fc-ha" "$HOME/.config/fc-ha/dev-keys"
-cp -n config/linux.env.example "$HOME/.config/fc-ha/DEV.env"
-echo "$HOME/.config/fc-ha/dev-keys"
-vi "$HOME/.config/fc-ha/DEV.env"
+KEYDIR="$HOME/.config/fc-ha/uat-keys"
+mkdir -p "$KEYDIR"
+(
+  set -euC
+  printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" \
+    "IMAGE=$IMAGE" "STORAGE=$STORAGE" "KEYDIR=$KEYDIR" "TLS=off" \
+    > "$HOME/.config/fc-ha/UAT.env"
+)
+bash ha.sh UAT check
 ~~~
 
-In vi, press `i` to edit, then Esc and `:wq` followed by Enter to save. Fill in each line without quotes. Use actual absolute paths, not `$HOME` or `~` inside this file.
+If the private file already exists, the block refuses to overwrite it. Review it with `vi "$HOME/.config/fc-ha/UAT.env"` and compare it with [the template](config/linux.env.example). Keep paths absolute and values unquoted. Do not source the file. Repeat step 1 if the shell changes.
 
-| Setting | Value |
-|---|---|
-| CFG | Full kubeconfig path |
-| CTX | Verified DEV context |
-| API | Exact server URL from step 2 |
-| NSUID | Verified backend namespace UID |
-| IMAGE | Full approved image with digest |
-| STORAGE | Approved storage class name |
-| KEYDIR | Full path printed by echo above |
-| TLS | `off` only for an isolated synthetic DEV test on an approved network. Use `on` for real data. |
+**Expected** — Dry run passed. Confirm three eligible workers, three 5 GiB claims, image pull access through the namespace default service account, cluster.local DNS and sufficient quota. This check does not create permanent resources.
 
-The launcher substitutes IMAGE and STORAGE in memory. **Do not edit redis-ha.yaml or ha.cmd.** All private files stay outside Git. If you reopen the shell, repeat step 2 before using the `k` shortcut. The launcher checks the API and UID on every run. Direct `k` commands use the current shell values.
+## 3. Prepare the two passwords
 
-~~~bash
-bash ha.sh DEV check
-~~~
+No CA, certificate, private key or Java Redis truststore is needed. Redis and Sentinel passwords and data travel without transport encryption. Use this only on a trusted network with effective isolation. Check the [network requirements](OPERATIONS.md) before sending login data.
 
-This is a pre-install dry run. Nothing is installed. Check for three eligible workers, `redis-sa`, storage for three 5 GiB claims, namespace `backend` and DNS suffix `cluster.local`. Stop if there are existing fc-ha resources. If access to nodes or storage classes is denied, ask the platform administrator to run the preflight with approved access.
-
-## 4. Install the separate pods
-
-In KEYDIR prepare `admin.txt` and `app.txt` with different random 32-byte secrets. Each must contain exactly 64 lowercase hexadecimal characters without a newline. Use approved secret management. For an isolated DEV demo, if local generation is allowed, run this once. It refuses to overwrite existing files.
+Use your approved secret manager. Save two different 32-byte random values as exactly 64 lowercase hex characters each, without a newline, in admin.txt and app.txt in KEYDIR. If local generation is allowed, this example refuses to overwrite files.
 
 ~~~bash
 (
   set -euo pipefail
   set -C
   umask 077
-  cd "$HOME/.config/fc-ha/dev-keys"
+  cd "$KEYDIR"
   for name in admin app; do
     openssl rand -hex 32 | tr -d '\n' > "$name.txt"
   done
@@ -92,121 +84,77 @@ In KEYDIR prepare `admin.txt` and `app.txt` with different random 32-byte secret
 )
 ~~~
 
-Expect 64 bytes each. Never paste the contents into chat or Git. For TLS on, also supply `ca.crt`, `tls.crt` and `tls.key` with the correct pod DNS names and configure client trust. See [TLS and access requirements](OPERATIONS.md).
+Expect 64 bytes each. Store recovery copies securely. Never post the passwords or private settings.
+
+## 4. Stage the new pods
 
 ~~~bash
-bash ha.sh DEV install
+bash ha.sh UAT install
 ~~~
 
-Type `DEV-install` when prompted. Run the next command until three new pods are Running on separate nodes and their claims are Bound.
+Type **UAT-install**. Check progress until the pods are Running on separate nodes and all three new PVCs are Bound.
 
 ~~~bash
-bash ha.sh DEV pods
+bash ha.sh UAT pods
+bash ha.sh UAT verify
 ~~~
 
-**0/2 Ready is expected at this point.** Confirm the old redis-service still targets only the old Redis pod. Then run:
+**0/2 Ready is normal now.** Both containers wait for a seed. Expect three verified messages. Compare the old Service endpoints with step 1. If anything fails, inspect [troubleshooting](OPERATIONS.md) before retrying. Do not delete claims.
+
+## 5. Prepare the application change before pausing traffic
+
+- Add [application-redis-ha.yml](app/application-redis-ha.yml) to Spring configuration. Append redis-ha to active profiles and rebuild if packaged. Keep existing database number, serializers, keys and TTLs.
+- Merge [client-fragment.yaml](app/client-fragment.yaml) into each complete Deployment template. Replace the container placeholder. Preserve the other labels and environment variables. The label fc-ha-client=true grants network access. FC_HA_NAMESPACE comes from the pod and FC_HA_PASSWORD comes from fc-ha-app. Clients must be in the same namespace.
+- Set aside old standalone host/URL overrides. Inspect custom Redis factories, reactive clients and Pub/Sub listeners. Verify all use the fincore Sentinel master, both usernames and passwords, primary reads and the three pod DNS names. Check the actual application Pub/Sub channels against the ACL. Confirm the application has no environment override forcing SSL.
+- Prepare all client deployments for one coordinated rollout. Include Login, Gateway, shared utilities, RBAC, jobs and listeners. Save original manifests and replica counts. Do not route them yet.
+
+## 6. Maintenance window only • copy the final session snapshot
+
+Pause new requests, drain running work, stop all writers and prevent jobs or autoscaling from restarting them. Keep the original Redis running. Reconfirm the original endpoint and pod name. Check disk and memory headroom. Use both commands below to verify tar is present before copying.
 
 ~~~bash
-bash ha.sh DEV verify
+k exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null
+k exec fc-ha-0 -c redis -- tar --help >/dev/null
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO keyspace
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli BGSAVE
 ~~~
 
-Expect three verified messages. Stop on any error. Do not rerun a partially completed install or remove claims. **For existing data go to step 7 now.**
-
-## 5. Start the empty DEV demo
+Wait for completion. Check LASTSAVE increased and the output shows rdb_bgsave_in_progress:0 and rdb_last_bgsave_status:ok. Stop if writers are still active.
 
 ~~~bash
-bash ha.sh DEV demo
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
+k exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO persistence
 ~~~
 
-Type `DEV-demo`. Allow up to five minutes. Then run the following.
+Replace the path with a restricted encrypted backup directory. Use your approved backup transfer instead if tar is unavailable. The original container is redis-container. The new container is redis.
 
 ~~~bash
-bash ha.sh DEV pods
-bash ha.sh DEV status
-~~~
-
-Expect three **2/2 Ready** pods, one primary (initially fc-ha-0), two connected replicas and healthy links. Allow a minute for Sentinel discovery and retry status if needed. Never run demo twice.
-
-## 6. Connect one test client and test failover
-
-1. Use an isolated Spring Boot test deployment and fake accounts. Keep normal login traffic on the existing Redis.
-2. Add [application-redis-ha.yml](app/application-redis-ha.yml) to Spring configuration and append `redis-ha` to active profiles. Rebuild if packaged inside the application.
-3. Merge [client-fragment.yaml](app/client-fragment.yaml) into the complete application Deployment. Replace the container name. Keep label `fc-ha-client: "true"` and Secret `fc-ha-app`. Set `FC_HA_TLS` to `"false"` only for the plaintext demo. Never apply the fragment alone.
-4. Remove conflicting standalone Redis URL overrides. Check custom Lettuce factories use Sentinel master `fincore`, all three Sentinel endpoints, both sets of credentials and primary-only reads. Retain serializers, database, key prefixes and TTLs. Deploy the reviewed test application through your usual process.
-5. Log in to the test application and keep the session open. Run a controlled promotion.
-
-~~~bash
-bash ha.sh DEV switch
-bash ha.sh DEV status
-~~~
-
-Confirm `DEV-switch`. Look for `Verified promotion` and a new primary. The launcher checks that a temporary key and its expiry survived. Verify the open session, fresh login, logout, OTP replay protection and notification reconnection. A planned switch alone does not prove recovery from an unexpected outage.
-
-**Stop here for the first demo.** The demo and restore paths require separate fresh volumes. If you need the same namespace later, coordinate retention and removal of only the isolated demo resources with the platform team.
-
-## 7. Restore existing sessions during a maintenance window
-
-Use a fresh installation after step 4 with TLS on. Prepare every consumer as in step 6 without switching traffic yet. Confirm the current shell's `k` function targets the correct region. Record the original client configuration and the rollback owner.
-
-1. Drain requests and pause all writers, jobs and autoscaling. Keep the original Redis running. Verify its pod matches the old service endpoint. The commands below assume approved local CLI access, a container named redis, `/data/dump.rdb` and tar in both containers. Use your approved backup tool if different. Check memory and disk headroom first.
-
-~~~bash
-k get endpointslices -l kubernetes.io/service-name=redis-service -o wide
-k get pod "$SOURCEPOD" -o wide
-k exec "$SOURCEPOD" -- redis-cli INFO replication
-k exec "$SOURCEPOD" -- redis-cli INFO keyspace
-k exec "$SOURCEPOD" -- redis-cli LASTSAVE
-k exec "$SOURCEPOD" -- redis-cli BGSAVE
-~~~
-
-2. Wait for completion. Require a newer LASTSAVE, `rdb_bgsave_in_progress:0` and `rdb_last_bgsave_status:ok`.
-
-~~~bash
-k exec "$SOURCEPOD" -- redis-cli LASTSAVE
-k exec "$SOURCEPOD" -- redis-cli INFO persistence
-~~~
-
-3. Use an approved encrypted backup location. Replace the example path. Run each command separately and stop on errors.
-
-~~~bash
-umask 077
 BACKUP=$(mktemp -d /approved/encrypted/path/redis.XXXXXXXX)
-test -n "$BACKUP" && k cp "$SOURCEPOD:/data/dump.rdb" "$BACKUP/frozen.rdb" -c redis
+test -n "$BACKUP" && k cp "$SOURCEPOD:/data/dump.rdb" "$BACKUP/frozen.rdb" -c "$SRC"
 test -n "$BACKUP" && test -s "$BACKUP/frozen.rdb" && k cp "$BACKUP/frozen.rdb" fc-ha-0:/data/dump.rdb -c redis --no-preserve
-bash ha.sh DEV restore
 ~~~
 
-4. Require `Seed ready` and reconcile source and restored counts allowing for expired keys. Then run:
+After both copies succeed, run:
 
 ~~~bash
-bash ha.sh DEV start
-bash ha.sh DEV status
+bash ha.sh UAT restore
 ~~~
 
-Check both replicas caught up and a known session has the expected remaining TTL. Keep backups protected according to your retention policy.
+Confirm **UAT-restore**. Require **Seed ready**. Compare key counts and expiries with the source, allowing for elapsed time. The script validates the snapshot and prepares AOF before starting any network-facing primary.
 
-## 8. Cut over and repeat in higher environments
-
-Keep traffic paused. Migrate all Redis clients together, including Gateway, Login, RBAC, jobs and Pub/Sub. Confirm the channel permissions match your application. Verify no writers remain on the old system. Test existing and fresh sessions, MFA, logout and permissions before reopening traffic.
-
-- Before any new authoritative writes, you can return all clients to the verified original dataset.
-- Once HA has accepted writes, freeze again and recover from current authoritative data. Pointing clients to a stale snapshot can revive revoked sessions.
-- A Redis outage should temporarily deny protected access without deleting browser credentials. Replication is asynchronous. Failover can interrupt login or lose recent writes.
-
-For UAT and PROD, create separate `UAT.env` and `PROD.env` from the template. Use verified targets, unique KEYDIRs and `TLS=on`. Repeat steps 1–4 and 7–8, replacing DEV in commands and filenames with the region. Demo and switch are blocked there. Check the [production checklist](OPERATIONS.md) and test restore, TLS, actual worker loss and peak load before promotion. The older command examples in OPERATIONS.md are for Windows. Use this guide for Bash.
-
-## Troubleshooting
-
-- **Wrong API or UID** — stop and recheck the target.
-- **Pending** — check storage, worker placement and quota.
-- **ImagePullBackOff** — verify registry access and digest.
-- **0/2 after startup** — inspect logs, DNS, file permissions and certificates.
-- **Application connection error** — check profile, label, Secret, TLS trust and any manual client factory.
+## 7. Start, validate and switch traffic
 
 ~~~bash
-k describe pod fc-ha-0
-k logs fc-ha-0 -c redis --tail=50
-k logs fc-ha-0 -c sentinel --tail=50
+bash ha.sh UAT start
+bash ha.sh UAT pods
+bash ha.sh UAT status
 ~~~
 
-Replace the pod name as needed. Redact sensitive information before sharing logs.
+Confirm **UAT-start**. Expect three 2/2 pods. Sentinel discovery may take another minute. Retry status only. Require one initial primary fc-ha-0, two online replicas, matching primary discovery, all three Sentinels seeing both replicas, and healthy AOF. Check offsets converge and a test session has the expected remaining lifetime.
+
+Keep ingress closed. Deploy the reviewed client changes together and verify no writes reach the old source. Test existing login, new MFA, logout, invalidated token, permissions and notifications. Reopen traffic only after passing. See [rollback](OPERATIONS.md) before the first application write.
+
+## 8. Other environments
+
+Use a fresh private file and credentials per region. For PROD use PROD.env, PROD commands and verified production settings. Repeat the restore procedure. Do not reuse UAT data. For an isolated DEV demo only, substitute DEV for UAT through step 4, then run `bash ha.sh DEV demo`, `bash ha.sh DEV status` and `bash ha.sh DEV switch`. Empty demo and forced switch are blocked in UAT and PROD. Test real disruption only in an approved isolated environment.

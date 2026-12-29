@@ -9,20 +9,20 @@ for %%A in (check install verify demo restore start status switch pods) do if /i
 if not defined ACT goto usage
 call "config\%R%.cmd"
 if not exist "%CFG%" goto bad
-if not "%TLS%"=="on" if not "%R%"=="DEV" goto bad
-if not "%TLS%"=="on" if "%ACT%"=="restore" goto bad
-set "K=kubectl --kubeconfig "%CFG%" --context "%CTX%" -n backend"
+if not "%TLS%"=="off" goto bad
+if not defined NS goto bad
+set "K=kubectl --kubeconfig "%CFG%" --context "%CTX%" -n %NS%"
 set "TMPFILE=%TEMP%\fc-ha-%RANDOM%-%RANDOM%.txt"
 %K% config view --minify -o jsonpath="{.clusters[0].cluster.server}" > "%TMPFILE%" || goto bad
 set "FOUND="
 set /p FOUND=<"%TMPFILE%"
 if not "%FOUND%"=="%API%" goto bad
-%K% get namespace backend -o jsonpath="{.metadata.uid}" > "%TMPFILE%" || goto bad
+%K% get namespace %NS% -o jsonpath="{.metadata.uid}" > "%TMPFILE%" || goto bad
 set "FOUND="
 set /p FOUND=<"%TMPFILE%"
 del "%TMPFILE%" >nul
 if not "%FOUND%"=="%NSUID%" goto bad
-echo Verified %R% %CTX% %API% backend %NSUID%
+echo Verified %R% %CTX% %API% %NS% %NSUID%
 if "%ACT%"=="check" goto check
 if "%ACT%"=="install" goto targetok
 %K% get configmap fc-ha-settings -o jsonpath="{.data.REGION}" > "%TMPFILE%" || goto bad
@@ -43,15 +43,12 @@ goto %ACT%
 :check
 %K% get nodes || goto bad
 %K% get storageclass replace-me-storage-class || goto bad
-%K% get sa redis-sa || goto bad
+%K% get sa default || goto bad
 %K% get svc,networkpolicy,pvc,resourcequota || goto bad
 %K% create --dry-run=server -f redis-ha.yaml || goto bad
 echo Check worker capacity, storage, image access and existing services before installing.
 exit /b 0
 :install
-if "%TLS%"=="on" (
-  for %%T in (ca.crt tls.crt tls.key) do if not exist "%KEYDIR%\%%T" goto bad
-)
 if not exist "%KEYDIR%\admin.txt" goto bad
 if not exist "%KEYDIR%\app.txt" goto bad
 for %%T in (admin.txt app.txt) do for %%F in ("%KEYDIR%\%%T") do if not "%%~zF"=="64" goto bad
@@ -63,9 +60,6 @@ for %%I in (0 1 2) do (
 %K% create configmap fc-ha --from-file=scripts || goto bad
 %K% create secret generic fc-ha-auth --from-file=password="%KEYDIR%\admin.txt" || goto bad
 %K% create secret generic fc-ha-app --from-file=password="%KEYDIR%\app.txt" || goto bad
-if "%TLS%"=="on" (
-  %K% create secret generic fc-ha-tls --from-file=ca.crt="%KEYDIR%\ca.crt" --from-file=tls.crt="%KEYDIR%\tls.crt" --from-file=tls.key="%KEYDIR%\tls.key" || goto bad
-)
 %K% create -f redis-ha.yaml || goto bad
 goto pods
 :fresh

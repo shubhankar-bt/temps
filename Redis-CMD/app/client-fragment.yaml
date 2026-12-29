@@ -1,4 +1,4 @@
-# Merge into each DEV consumer's deployment template. Preserve existing labels/env.
+# Merge into each consumer's deployment template. Preserve existing labels/env.
 spec:
   template:
     metadata:
@@ -8,8 +8,10 @@ spec:
       containers:
         - name: REPLACE_WITH_APPLICATION_CONTAINER
           env:
-            - name: FC_HA_TLS
-              value: "true" # Set to "false" only for the isolated DEV plaintext demo
+            - name: FC_HA_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
             - name: FC_HA_PASSWORD
               valueFrom:
                 secretKeyRef:
