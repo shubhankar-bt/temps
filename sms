@@ -1,250 +1,136 @@
-[root@fcprodkubjump Microservices]# cat prod-with_ldap_LB_configurationlogin-deployment.yaml_
-# =====================================================
-# Service Account
-# =====================================================
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: login-sa
-  namespace: backend
-automountServiceAccountToken: false
 
----
-# =====================================================
-# Pod Disruption Budget
-# =====================================================
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  name: login-pdb
-  namespace: backend
-spec:
-  minAvailable: 1
-  selector:
-    matchLabels:
-      app: login-backend
-
----
-# =====================================================
-# Deployment
-# =====================================================
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: login-deployment
-  namespace: backend
-
-spec:
-  replicas: 3
-  revisionHistoryLimit: 5
-
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
-
-  selector:
-    matchLabels:
-      app: login-backend
-
-  template:
-    metadata:
-      labels:
-        app: login-backend
-
-    spec:
-      serviceAccountName: login-sa
-      terminationGracePeriodSeconds: 30
-      enableServiceLinks: false
-
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        fsGroup: 10001
-
-      # =================================================
-      # Volumes
-      # =================================================
-      volumes:
-        - name: truststore-volume
-          secret:
-            secretName: ldap-truststore-file
-            items:
-              - key: ad-truststore.jks
-                path: ad-truststore.jks
-
-        - name: logs-volume
-          emptyDir: {}
-
-      containers:
-        - name: login-backend-container
-          image: a2p05vksharbor.corp.ad.sbi/cbops/login-service:PR-11
-          imagePullPolicy: Always
-
-          ports:
-            - containerPort: 8085
-
-          # =================================================
-          # Volume Mounts
-          # =================================================
-          volumeMounts:
-            - name: truststore-volume
-              mountPath: /etc/fincore/secrets
-              readOnly: true
-            - name: logs-volume
-              mountPath: /logs
-
-          envFrom:
-            - configMapRef:
-                name: redis-config
-            - configMapRef:
-                name: config-oracle
-            - configMapRef:
-                name: config-kafka
-            - secretRef:
-                name: kafka-aes-secret
-            - secretRef:
-                name: rsa-private-secret
-            - secretRef:
-                name: rsa-public-secret
-            - secretRef:
-                name: secret-oracle
-            - configMapRef:
-                name: ldap-config-new
-            - secretRef:
-                name: ldap-secret
-            - secretRef:
-                name: jwt-secret
-            - secretRef:
-                name: login-otp-key
-
-          env:
-            - name: SPRING_PROFILES_ACTIVE
-              value: "prod"
-            - name: JAVA_TOOL_OPTIONS
-              value: "-Djava.net.preferIPv4Stack=true -Dcom.sun.jndi.ldap.connect.pool.protocol=ssl -Dcom.sun.jndi.ldap.connect.pool.timeout=300000"
-            - name: LDAP_LB_ENABLED
-              value: "true"
-            - name: LDAP_LB_NAMESPACE
-              value: "fincore-login-prod"
-            - name: LDAP_LB_PORT
-              value: "636"
-
-
-
-          # =================================================
-          # Resources
-          # =================================================
-          resources:
-            requests:
-              cpu: "1000m"
-              memory: "1Gi"
-            limits:
-              cpu: "2000m"
-              memory: "2Gi"
-
-          # =================================================
-          # Probes
-          # =================================================
-          readinessProbe:
-            tcpSocket:
-              port: 8085
-            initialDelaySeconds: 30
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 5
-
-          livenessProbe:
-            tcpSocket:
-              port: 8085
-            initialDelaySeconds: 90
-            periodSeconds: 15
-            timeoutSeconds: 5
-            failureThreshold: 5
-
-          startupProbe:
-            tcpSocket:
-              port: 8085
-            failureThreshold: 60
-            periodSeconds: 10
-
-          lifecycle:
-            preStop:
-              exec:
-                command: ["/bin/sh", "-c", "sleep 10"]
-
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
-            capabilities:
-              drop:
-                - ALL
-
----
-# =====================================================
-# Horizontal Pod Autoscaler
-# =====================================================
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: login-hpa
-  namespace: backend
-
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: login-deployment
-
-  minReplicas: 3
-  maxReplicas: 8
-
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 65
-
-  behavior:
-    scaleUp:
-      stabilizationWindowSeconds: 0
-      selectPolicy: Min
-      policies:
-        - type: Percent
-          value: 100
-          periodSeconds: 60
-        - type: Pods
-          value: 4
-          periodSeconds: 60
-
-    scaleDown:
-      stabilizationWindowSeconds: 300
-      policies:
-        - type: Percent
-          value: 25
-          periodSeconds: 60
-
----
-# =====================================================
-# Service
-# =====================================================
-apiVersion: v1
-kind: Service
-metadata:
-  name: login-service
-  namespace: backend
-
-spec:
-  selector:
-    app: login-backend
-
-  ports:
-    - name: http
-      protocol: TCP
-      port: 80
-      targetPort: 8085
-
-  type: ClusterIP
+afs  bin  boot  dev  etc  home  lib  lib64  media  mnt  opt  pkg  proc  root  run  sbin  srv  sys  tmp  usr  var
+[root@fcuatgateway /]# cd media
+[root@fcuatgateway media]# ls
+add            clear-test          finny_deployment.yaml    ingress_chain.pem  ingress.key  server.cer            SSL-Fincoreuat     tanzu_certificate  UAT-airflow-dags  vars_22_12_26.json
+airflow-setup  cons_22_12_26.json  h06vksuat1cbopscls.conf  ingress.csr        root.cer     spark-operator-setup  tanzu_access_file  temp.txt           UAT-Deployments
+[root@fcuatgateway media]# cd UAT-
+-bash: cd: UAT-: No such file or directory
+[root@fcuatgateway media]# cd UAT-Deployments
+[root@fcuatgateway UAT-Deployments]# ls
+ENV-Microservice  h06vksuat1cbopscls-cred.conf  Ingress  Kafka  Microservice_old  Network  pysparkdeployment  Replicate-UAT-Production-ready  UAT-DB  UAT-Grafana  UAT-Secret-CM
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]#
+[root@fcuatgateway UAT-Deployments]# cd ENV-Microservice/
+[root@fcuatgateway ENV-Microservice]# ls
+'\'                                  uat-common-request-deployment.yaml    uat-login-deployment.yaml            uat-redis-server-deployment.yaml      uat-transactions-deployment.yaml
+ config-thrift.yaml                  uat-communication-deployment.yaml     uat-notification-deployment.yaml     uat-report-builder-deployment.yaml    uat-user-deployment.yaml
+ uat-analytics-service.yaml          uat-dashboard-deployment.yaml         uat-process-status-deployment.yaml   uat-report-deployment.yaml            uat-voucher-enquiry-deployment.yaml
+ uat-common-master-deployment.yaml   uat-enquiry-service-deployment.yaml   uat-react-deployment.yaml            uat-template-config-deployment.yaml   uat-voucher-service-deployment.yaml
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# which kubectl
+/usr/local/bin/kubectl
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# echo $SHELL
+/bin/bash
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# ls -la
+total 88
+drwxrwxrwx  2 root root 4096 Dec 28 12:43  .
+drwxrwxrwx 12 root root 4096 Dec 17 10:50  ..
+-rwxrwxrwx  1 root root 1063 Sep  2 13:49 '\'
+-rwxrwxrwx  1 root root  658 Nov  6 12:23  config-thrift.yaml
+-rwxrwxrwx  1 root root 1310 Nov  6 11:50  uat-analytics-service.yaml
+-rwxrwxrwx  1 root root 1322 Oct 13 16:38  uat-common-master-deployment.yaml
+-rwxrwxrwx  1 root root 1454 Dec  3 12:41  uat-common-request-deployment.yaml
+-rwxrwxrwx  1 root root 1743 Dec 16 16:11  uat-communication-deployment.yaml
+-rwxrwxrwx  1 root root 1135 Nov 17 18:59  uat-dashboard-deployment.yaml
+-rwxrwxrwx  1 root root 1234 Oct 16 11:21  uat-enquiry-service-deployment.yaml
+-rwxrwxrwx  1 root root 2046 Aug 21 18:32  uat-login-deployment.yaml
+-rwxrwxrwx  1 root root 1587 Dec 16 16:17  uat-notification-deployment.yaml
+-rwxrwxrwx  1 root root 1557 Dec 17 10:51  uat-process-status-deployment.yaml
+-rwxrwxrwx  1 root root  670 Dec  3 12:47  uat-react-deployment.yaml
+-rwxrwxrwx  1 root root  906 Jan  3  2026  uat-redis-server-deployment.yaml
+-rwxrwxrwx  1 root root 1414 Dec  3 12:42  uat-report-builder-deployment.yaml
+-rwxrwxrwx  1 root root 1450 Dec 16 15:51  uat-report-deployment.yaml
+-rwxrwxrwx  1 root root 1311 Dec  3 12:41  uat-template-config-deployment.yaml
+-rwxrwxrwx  1 root root 1492 Nov 23 16:24  uat-transactions-deployment.yaml
+-rwxrwxrwx  1 root root 2184 Nov 13 12:25  uat-user-deployment.yaml
+-rwxrwxrwx  1 root root 1116 Aug 13 17:55  uat-voucher-enquiry-deployment.yaml
+-rwxrwxrwx  1 root root 1169 Nov  6 12:23  uat-voucher-service-deployment.yaml
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# pwd
+/media/UAT-Deployments/ENV-Microservice
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# kc config current-config
+error: unknown command "current-config"
+See 'kubectl config -h' for help and examples
+[root@fcuatgateway ENV-Microservice]# kc config current-context
+kubernetes-admin@h06vksuat1cbopscls
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# kgp -n backend | grep redis
+No resources found in backend namespace.
+[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway ENV-Microservice]# kc get nodes
+NAME                                               STATUS   ROLES           AGE     VERSION
+h06vksuat1cbopscls-9mgb5-dn6n8                     Ready    control-plane   4d16h   v1.36.6+vmware.2
+h06vksuat1cbopscls-9mgb5-fckks                     Ready    control-plane   4d16h   v1.36.6+vmware.2
+h06vksuat1cbopscls-9mgb5-zp95c                     Ready    control-plane   4d16h   v1.36.6+vmware.2
+h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   Ready    <none>          4d16h   v1.36.6+vmware.2
+h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   Ready    <none>          4d16h   v1.36.6+vmware.2
+h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   Ready    <none>          4d16h   v1.36.6+vmware.2
+[root@fcuatgateway ENV-Microservice]# k get ns
+NAME                                 STATUS   AGE
+avi-system                           Active   384d
+cert-manager                         Active   237d
+contour                              Active   237d
+default                              Active   384d
+flow-aggregator                      Active   4d23h
+fluentbit-ns                         Active   319d
+kube-node-lease                      Active   384d
+kube-public                          Active   384d
+kube-system                          Active   384d
+logging                              Active   292d
+packages                             Active   237d
+pinniped-concierge                   Active   384d
+secretgen-controller                 Active   384d
+tanzu-system-ingress                 Active   237d
+tanzu-system-logging                 Active   319d
+tanzu-system-monitoring              Active   237d
+tkg-system                           Active   384d
+trendmicro-system                    Active   11d
+uat-cbops1                           Active   384d
+velero-vsphere-plugin-backupdriver   Active   384d
+vmware-system-antrea                 Active   384d
+vmware-system-auth                   Active   384d
+vmware-system-cloud-provider         Active   384d
+vmware-system-csi                    Active   384d
+vmware-system-tkg                    Active   384d
+[root@fcuatgateway ENV-Microservice]# kgp -n uat-cbops1 | grep redis
+airflow-redis-0                                       1/1     Running   0                 4d16h
+redis-deployment-76dd498cc-t8hxz                      1/1     Running   0                 4d16h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running   0                 4d16h
+[root@fcuatgateway ENV-Microservice]# kc get storageclass
+NAME                       PROVISIONER              RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+h06-vks-sp-5 (default)     csi.vsphere.vmware.com   Delete          Immediate              true                   384d
+h06-vks-sp-5-latebinding   csi.vsphere.vmware.com   Delete          WaitForFirstConsumer   true                   384d
+[root@fcuatgateway ENV-Microservice]#
