@@ -155,6 +155,8 @@ After the tests pass, resume paused jobs, autoscaling and traffic using their sa
 
 ## 5. Synchronize the application deployment manifests
 
+Use [application-manifest.md](application-manifest.md) for the exact seven environment variable entries, required pod label, affected deployment list and manual-release verification steps.
+
 The 16 application resources were patched live with kubectl. Their original deployment YAML files were not edited. Before the next release, update the authoritative manifests/build deployment templates with the corresponding Sentinel environment references and network-policy label, preserving other environment variables and deployment settings. Reference the shared ConfigMap and Secret; never embed actual passwords or commit private deployment backups. Compare the intended pod template against live configuration and use server dry run before redeploying. The live changes survive pod recreation, but a later deployment pipeline can override them. Include Help Service after its migration is confirmed.
 
 ## 6. Controlled UAT failover test (before production)
