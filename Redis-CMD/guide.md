@@ -10,12 +10,13 @@
 - [x] E. Private settings file created with permissions 600.
 - [x] F. Server-side dry run passed.
 - [x] Step 3. Both password files created, Kubernetes resources installed, three new pods Running on three separate workers, zero restarts, all three 5Gi PVCs Bound, and all three staging verification checks passed.
-- [ ] Step 4. Prepare application changes and check backup prerequisites.
+- [x] Step 4a. Source RDB location and both tar checks completed (operator confirmed).
+- [ ] Step 4b. Prepare application connection changes.
 - [ ] Steps 5–7. Snapshot, restore, start Redis/Sentinel and migrate applications during maintenance.
 
-**START AGAIN FROM STEP 4.** Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
+**START AGAIN FROM STEP 4b.** Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
 
-If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4.
+If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4b.
 
 ## 1. Confirm UAT and find the existing Redis
 
@@ -158,7 +159,9 @@ bash ha.sh UAT verify
 
 Expect **three verified messages**. If installation stops, inspect [troubleshooting](OPERATIONS.md). Do not delete volumes or rerun install blindly.
 
-## 4. START HERE — prepare the application changes
+## 4. Prepare the application changes
+
+### 4a. Backup prerequisites (completed in UAT)
 
 **Do not deploy application changes yet.** First run these read-only commands in the same PuTTY session. If variables or the function are missing, repeat A–D.
 
@@ -168,12 +171,59 @@ redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null && echo 'Sour
 redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null && echo 'Target tar OK'
 ~~~
 
-Expect `/data`, `dump.rdb` and both tar OK messages. Stop on any error. Next prepare the following application changes without rolling out any deployments.
+Expect `/data`, `dump.rdb` and both tar OK messages. Stop on any error.
 
-- Add [application-redis-ha.yml](app/application-redis-ha.yml) to Spring configuration. Append `redis-ha` to active profiles. Rebuild if the config is packaged.
-- Merge [client-fragment.yaml](app/client-fragment.yaml) into each full application Deployment. Keep existing labels and environment variables. Replace the container name. Do not apply the fragment on its own.
-- Include Login, Gateway, RBAC, jobs and listeners. Check custom Redis connection factories, Pub/Sub permissions and standalone URL overrides. Keep the same database, key prefixes, serializers and TTLs.
-- Save the old deployment settings and replica counts.
+### 4b. START HERE — switch the application connection settings
+
+For a Spring Boot 3.3 application that uses the auto-configured RedisConnectionFactory, you can change its Kubernetes Deployment YAML without rebuilding the application. Work on a copy of the existing YAML in your approved deployment directory. Do not apply it yet.
+
+**Change 1:** Add the label to the existing pod template labels under `spec.template.metadata.labels`. Preserve all other labels, especially selectors.
+
+~~~yaml
+fc-ha-client: "true"
+~~~
+
+**Change 2:** Add the following entries to the application container's existing `env:` list. Keep the namespace entry before the Sentinel nodes entry. Merge into the existing list and avoid duplicate names.
+
+~~~yaml
+- name: FC_HA_NAMESPACE
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.namespace
+- name: SPRING_DATA_REDIS_SENTINEL_MASTER
+  value: "fincore"
+- name: SPRING_DATA_REDIS_SENTINEL_NODES
+  value: "fc-ha-0.fc-ha.$(FC_HA_NAMESPACE).svc.cluster.local:26379,fc-ha-1.fc-ha.$(FC_HA_NAMESPACE).svc.cluster.local:26379,fc-ha-2.fc-ha.$(FC_HA_NAMESPACE).svc.cluster.local:26379"
+- name: SPRING_DATA_REDIS_USERNAME
+  value: "fincore"
+- name: SPRING_DATA_REDIS_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: fc-ha-app
+      key: password
+- name: SPRING_DATA_REDIS_SENTINEL_USERNAME
+  value: "fincore"
+- name: SPRING_DATA_REDIS_SENTINEL_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: fc-ha-app
+      key: password
+- name: SPRING_DATA_REDIS_SSL_ENABLED
+  value: "false"
+~~~
+
+The existing Kubernetes Secret supplies both passwords. No password needs to be copied manually. Remove obsolete standalone connection overrides from the prepared configuration, especially `SPRING_DATA_REDIS_URL` or `spring.data.redis.url`. Preserve the database index, TTLs, key prefixes, serializers, client library and pool settings.
+
+This environment-variable approach is an alternative to adding [application-redis-ha.yml](app/application-redis-ha.yml) and activating the redis-ha profile with [client-fragment.yaml](app/client-fragment.yaml). Use one approach. If you already prepared the profile method, keep it.
+
+**Check Java code before deciding whether a rebuild is needed.**
+
+- A RedisTemplate, ReactiveStringRedisTemplate or cache manager that receives a Spring-managed connection factory can usually stay unchanged.
+- If the application explicitly creates a LettuceConnectionFactory or JedisConnectionFactory using RedisStandaloneConfiguration, it must support Sentinel configuration as well. The environment variables alone cannot change that custom connection factory.
+- Check the Login Service's actual Redis configuration, Gateway and every FinCore Redis consumer. The reviewed common-utilities RedisConfig injects the existing RedisConnectionFactory, so that class itself does not need changing. Confirm the version deployed in UAT.
+- Validate Pub/Sub channel permissions, the client's Sentinel authentication and network-policy access. For clients outside the Redis namespace, additional approved network-policy access is required.
+
+Save the original deployment settings and replica counts for rollback. Test the prepared client settings in an isolated environment where possible. Keep the existing production and UAT application connections unchanged until the maintenance cutover.
 
 **STOP HERE until maintenance.** If you reconnect to PuTTY, repeat only blocks A–D in step 1. Recheck the original pod and Service. Do not repeat installation.
 
