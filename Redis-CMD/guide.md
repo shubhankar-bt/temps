@@ -1,6 +1,26 @@
 # UAT Redis HA — remaining steps
 
-**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore was cancelled because the confirmation was not entered, so the subsequent start exited without releasing Redis/Sentinel. The No quorum / Connection refused messages are expected before startup. No new Redis primary is active yet.
+**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. The confirmation was later entered correctly, but restore failed when loading the RDB because a required Redis module was not loaded. No new Redis primary is active yet.
+
+## CURRENT BLOCKER — Redis module compatibility
+
+The latest restore validated the RDB checksum and read 77 keys (39 with expiry, four already expired). Loading then failed because the RDB includes the module AUX type scdtype00. The Redis process started by seed.sh did not load the source Redis modules. Redis and Sentinel are still staged. Do not retry restore, start, or apply application patches until this is corrected.
+
+Run these read-only commands in PuTTY:
+
+~~~bash
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli MODULE LIST
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO modules
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO server | grep '^redis_version:'
+redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'find /opt /usr/local/lib /usr/lib -type f \( -iname "*search*.so" -o -iname "*rejson*.so" -o -iname "*bloom*.so" -o -iname "*timeseries*.so" \) 2>/dev/null'
+redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'for f in /data/dump.rdb /data/seeded /data/release /data/appendonlydir; do if [ -e "$f" ]; then echo "$f exists"; fi; done'
+~~~
+
+Keep module names, versions, paths and arguments for diagnosis. Redact sensitive values if any from module arguments. Never share RDB contents. The source module startup settings must be reproduced in the temporary restore Redis and all three actual Redis data containers. Sentinel does not need the data modules. Do not unload modules from the original Redis or strip module data from the backup.
+
+If maintenance is active and the fix cannot be completed within the window, the original standalone Redis remains authoritative as long as no applications have switched or written to the new Redis. Resume UAT on the original configuration with the saved replica counts and maintenance settings, if appropriate. Any resumed writes require a fresh snapshot and copy before retrying restoration.
+
+**Stop here until the module-compatible scripts are prepared and verified.** The following steps are retained for the subsequent migration.
 
 Run the following blocks in PuTTY, one at a time. Stop on any unexpected error. Keep the original Redis and Service intact.
 
