@@ -12,10 +12,11 @@
 - [x] Step 3. Both password files created, Kubernetes resources installed, three new pods Running on three separate workers, zero restarts, all three 5Gi PVCs Bound, and all three staging verification checks passed.
 - [x] Step 4a. Source RDB location and both tar checks completed (operator confirmed).
 - [ ] Step 4b. Prepare shared application connection settings. Login and Common Master YAML reviewed; Login's actual Redis connection factory must still be confirmed.
-- [ ] Step 4c. Update the staged Redis ACL to allow existing notification channels.
+- [x] Step 4c. Startup script updated, script ConfigMap applied, all three staged pods recreated, and existing Redis endpoint unchanged.
+- [ ] Step 4c final verification. Two staged pods passed; the third was Pending at the last check.
 - [ ] Steps 5–7. Snapshot, restore, start Redis/Sentinel and migrate applications during maintenance.
 
-**START AGAIN FROM STEP 4b.** Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
+**Resume at the Step 4c final verification below.** Do not repeat the script update or pod deletion. Once all three staged pods pass, finish Step 4b if it is still pending. Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
 
 If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4b.
 
@@ -229,6 +230,30 @@ The shared ConfigMap replaces the need to repeat Sentinel addresses in each Depl
 Save original deployment settings and replica counts. Keep existing applications connected to the old Redis until cutover.
 
 ### 4c. Update the notification channel permissions before restore
+
+**CURRENT CHECKPOINT — final verification only.** The startup script and ConfigMap corrections are already applied. The pods were recreated; two were Running and the third was Pending in the latest output. The original Service endpoint and all three PVCs remained unchanged. The apply annotation warning is expected for the first apply of a previously imperatively created ConfigMap.
+
+Run once now:
+
+~~~bash
+bash ha.sh UAT pods
+~~~
+
+When all three are Running, run:
+
+~~~bash
+bash ha.sh UAT verify
+~~~
+
+If fc-ha-2 is still Pending, inspect the scheduling/storage events:
+
+~~~bash
+redis_uat_ctl describe pod fc-ha-2
+~~~
+
+Do not delete pods again, delete PVCs, or run status/start/restore while any staging verification is incomplete. The status command is intended for after data restore and startup. Once all three verification messages succeed, finish Step 4b and proceed only during maintenance.
+
+**Earlier instructions for reference (already completed in UAT):**
 
 The reviewed notification and report/journal code uses `notifications:push` and `notifications:progress`. The initial Redis ACL permits only `fincore:*` channels. The updated startup script also permits these two exact channels. Confirm any UAT overrides to the progress topic or other Pub/Sub channels before migration.
 
