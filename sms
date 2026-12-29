@@ -1,464 +1,303 @@
+application.yml
 
-[root@fcuatgateway Redis-CMD]# printf '%s\n' "CTX=${CTX:-}" "NS=${NS:-}" "STORAGE=${STORAGE:-}" "SOURCEPOD=${SOURCEPOD:-}"
-CTX=kubernetes-admin@h06vksuat1cbopscls
-NS=uat-cbops1
-STORAGE=h06-vks-sp-5
-SOURCEPOD=redis-deployment-76dd498cc-t8hxz
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# (
-  set -euC
-  umask 077
-  [[ $CFG == /* && -f $CFG && -r $CFG && -n $CTX && $API == https://* && -n $NS && -n $NSUID && -n $STORAGE ]] || { echo 'STOP: check UAT settings'; exit 1; }
-  [[ $SOURCEPOD == redis-deployment-* && $SOURCEPOD != *$'\n'* ]] || { echo 'STOP: expected one standalone pod'; exit 1; }
-  [[ $IMAGE =~ ^[[:alnum:]_.:/-]+@sha256:[a-f0-9]{64}$ ]] || { echo 'STOP: missing full image digest'; exit 1; }
-  mkdir -p "$KEYDIR" || exit 1
-  printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" "IMAGE=$IMAGE" "STORAGE=$STORAGE" "KEYDIR=$KEYDIR" "TLS=off" > "$HOME/.config/fc-ha/UAT.env" || exit 1
-  echo "Private UAT.env created successfully"
-)
-Private UAT.env created successfully
-[root@fcuatgateway Redis-CMD]# ll
-total 52
-drwxr-x--- 2 addmitam addmitam   66 Dec 29 12:06 app
-drwxr-x--- 2 addmitam addmitam   77 Dec 29 12:06 config
--rw-r----- 1 addmitam addmitam 9008 Dec 29 12:01 guide.md
--rw-r----- 1 addmitam addmitam 2651 Dec 29 12:01 guide-windows.md
--rw-r----- 1 addmitam addmitam 4132 Dec 29 12:01 ha.cmd
--rw-r----- 1 addmitam addmitam 5386 Dec 29 12:01 ha.sh
--rw-r----- 1 addmitam addmitam 6178 Dec 29 12:01 OPERATIONS.md
--rw-r----- 1 addmitam addmitam 4787 Dec 29 12:01 redis-ha.yaml
-drwxr-x--- 2 addmitam addmitam   87 Dec 29 12:06 scripts
--rw-r----- 1 addmitam addmitam  889 Dec 29 12:01 START-HERE.md
-drwxr-x--- 2 addmitam addmitam   78 Dec 29 12:06 tests
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# ls -l "$HOME/.config/fc-ha/UAT.env"
--rw------- 1 root root 372 Dec 29 12:40 /root/.config/fc-ha/UAT.env
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# export PATH="/usr/local/bin:$PATH"
-bash ha.sh UAT check
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-NAME                                               STATUS   ROLES           AGE     VERSION
-h06vksuat1cbopscls-9mgb5-dn6n8                     Ready    control-plane   4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-9mgb5-fckks                     Ready    control-plane   4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-9mgb5-zp95c                     Ready    control-plane   4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   Ready    <none>          4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   Ready    <none>          4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   Ready    <none>          4d17h   v1.36.6+vmware.2
-NAME                     PROVISIONER              RECLAIMPOLICY   VOLUMEBINDINGMODE   ALLOWVOLUMEEXPANSION   AGE
-h06-vks-sp-5 (default)   csi.vsphere.vmware.com   Delete          Immediate           true                   384d
-NAME      AGE
-default   384d
-NAME                                                             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)             AGE
-service/active-ui-svc                                            ClusterIP   10.108.32.106    <none>        4040/TCP            284d
-service/airflow-api-server                                       ClusterIP   10.109.226.134   <none>        8080/TCP            5d20h
-service/airflow-redis                                            ClusterIP   10.98.166.202    <none>        6379/TCP            5d20h
-service/airflow-statsd                                           ClusterIP   10.96.213.215    <none>        9125/UDP,9102/TCP   5d20h
-service/airflow-triggerer                                        ClusterIP   None             <none>        8794/TCP            5d20h
-service/airflow-worker                                           ClusterIP   None             <none>        8793/TCP            5d20h
-service/akhq                                                     ClusterIP   10.101.76.199    <none>        8080/TCP            290d
-service/analytics-service                                        ClusterIP   10.105.147.231   <none>        80/TCP              53d
-service/cbs-pipeline-4e6ctwmc-ui-svc                             ClusterIP   10.110.184.194   <none>        4040/TCP            271d
-service/cbs-pipeline-dg1xu0om-ui-svc                             ClusterIP   10.104.39.238    <none>        4040/TCP            256d
-service/cbs-pipeline-hr7kqp4y-ui-svc                             ClusterIP   10.102.255.55    <none>        4040/TCP            271d
-service/cbs-pipeline-m6qw91oz-ui-svc                             ClusterIP   10.105.114.142   <none>        4040/TCP            256d
-service/cbs-pipeline-s12vyqrh-ui-svc                             ClusterIP   10.106.51.246    <none>        4040/TCP            256d
-service/cbs-pipeline-y27tjiar-ui-svc                             ClusterIP   10.101.62.91     <none>        4040/TCP            276d
-service/cbsalldatacluster-spark-operator-932-1x8g9eds-ui-svc     ClusterIP   10.105.252.135   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-4jbib0hc-ui-svc     ClusterIP   10.108.96.7      <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-4x0aa9zy-ui-svc     ClusterIP   10.102.16.22     <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-57vfeups-ui-svc     ClusterIP   10.107.20.239    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-5os6w015-ui-svc     ClusterIP   10.110.97.146    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-99rtt3qh-ui-svc     ClusterIP   10.99.192.13     <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-bjnubvtq-ui-svc     ClusterIP   10.106.16.10     <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-cf4lb39v-ui-svc     ClusterIP   10.101.150.128   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-d99gmtqp-ui-svc     ClusterIP   10.97.119.240    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-g1fsxirr-ui-svc     ClusterIP   10.109.113.216   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-hijsl0y3-ui-svc     ClusterIP   10.96.71.98      <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-hsacx38p-ui-svc     ClusterIP   10.102.6.10      <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-piqxrcep-ui-svc     ClusterIP   10.100.136.253   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-vix9mvgc-ui-svc     ClusterIP   10.100.221.237   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-xg20e5v7-ui-svc     ClusterIP   10.101.168.75    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-z56rhvlc-ui-svc     ClusterIP   10.111.219.94    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-a-966-wngvkdqx-ui-svc   ClusterIP   10.107.41.26     <none>        4040/TCP            234d
-service/common-master-service                                    ClusterIP   10.98.175.126    <none>        80/TCP              359d
-service/common-request-service                                   ClusterIP   10.105.138.6     <none>        80/TCP              359d
-service/communication-service                                    ClusterIP   10.106.68.148    <none>        80/TCP              196d
-service/connect                                                  ClusterIP   10.108.156.54    <none>        8083/TCP            358d
-service/dashboard-service                                        ClusterIP   10.98.118.252    <none>        80/TCP              89d
-service/debezium-server                                          ClusterIP   10.98.18.95      <none>        8080/TCP            265d
-service/delete-bulk-datalake-pipeline-cqh6f746-ui-svc            ClusterIP   10.110.231.233   <none>        4040/TCP            273d
-service/enquiry-service                                          ClusterIP   10.111.170.94    <none>        80/TCP              196d
-service/finny-service                                            ClusterIP   10.105.167.228   <none>        11434/TCP           220d
-service/gl-balance-pipeline-jglfk6g3-ui-svc                      ClusterIP   10.104.251.28    <none>        4040/TCP            251d
-service/glifalldata-spark-operator-a-895-8cxnnq7e-ui-svc         ClusterIP   10.102.169.205   <none>        4040/TCP            252d
-service/glifalldata-spark-operator-a-896-n85fe4pg-ui-svc         ClusterIP   10.106.173.77    <none>        4040/TCP            252d
-service/glifalldata-spark-operator-a-926-6g6iruee-ui-svc         ClusterIP   10.99.212.255    <none>        4040/TCP            250d
-service/glifalldata-spark-operator-a-927-i7cb2o2e-ui-svc         ClusterIP   10.104.185.45    <none>        4040/TCP            250d
-service/grafana                                                  ClusterIP   10.100.92.72     <none>        3000/TCP            305d
-service/help-service                                             ClusterIP   10.102.84.139    <none>        80/TCP              217d
-service/kafka                                                    ClusterIP   None             <none>        9092/TCP,9093/TCP   358d
-service/login-service                                            ClusterIP   10.109.64.84     <none>        80/TCP              359d
-service/notification-service                                     ClusterIP   10.106.252.233   <none>        80/TCP              88d
-service/postgres-db                                              ClusterIP   10.105.131.178   <none>        5432/TCP            359d
-service/precheck-pipeline-8gibj35c-ui-svc                        ClusterIP   10.102.28.193    <none>        4040/TCP            271d
-service/precheck-pipeline-cbw2borp-ui-svc                        ClusterIP   10.102.216.2     <none>        4040/TCP            276d
-service/precheck-pipeline-qgniudz7-ui-svc                        ClusterIP   10.96.45.2       <none>        4040/TCP            271d
-service/precheck-pipeline-qopx3rk4-ui-svc                        ClusterIP   10.106.121.184   <none>        4040/TCP            276d
-service/precheck-pipeline-y34q4r1b-ui-svc                        ClusterIP   10.101.118.251   <none>        4040/TCP            276d
-service/process-status-service                                   ClusterIP   10.104.135.101   <none>        80/TCP              359d
-service/react-service                                            ClusterIP   10.106.10.3      <none>        80/TCP              359d
-service/redis-service                                            ClusterIP   10.98.173.199    <none>        6379/TCP            359d
-service/redis-vector-service                                     ClusterIP   10.102.159.111   <none>        6380/TCP            217d
-service/report-builder-service                                   ClusterIP   10.97.107.121    <none>        80/TCP              359d
-service/report-service                                           ClusterIP   10.102.174.203   <none>        80/TCP              359d
-service/spark-operator-webhook-svc                               ClusterIP   10.99.108.239    <none>        9443/TCP            290d
-service/spark-thrift                                             ClusterIP   10.102.8.90      <none>        10000/TCP           53d
-service/template-config-service                                  ClusterIP   10.111.0.200     <none>        80/TCP              359d
-service/transactions-service                                     ClusterIP   10.102.214.112   <none>        80/TCP              359d
-service/user-service                                             ClusterIP   10.106.15.237    <none>        80/TCP              359d
-service/voucher-enquiry-service                                  ClusterIP   10.107.67.63     <none>        80/TCP              168d
-service/voucher-service                                          ClusterIP   10.97.91.64      <none>        80/TCP              168d
+spring:
+  application:
+    name: LoginService
+  ldap:
+    domain: ${LDAP_DOMAIN}
+    urls: ${LDAP_URL}
+    base: ${LDAP_BASE}
+    username: ${LDAP_USERNAME}
+    password: ${LDAP_PASSWORD}
 
-NAME                                             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-persistentvolumeclaim/airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 5d23h
-persistentvolumeclaim/airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 5d23h
-persistentvolumeclaim/debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
-persistentvolumeclaim/grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-persistentvolumeclaim/kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-persistentvolumeclaim/logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-persistentvolumeclaim/redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-persistentvolumeclaim/redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-service/fc-ha created (server dry run)
-poddisruptionbudget.policy/fc-ha created (server dry run)
-networkpolicy.networking.k8s.io/fc-ha created (server dry run)
-statefulset.apps/fc-ha created (server dry run)
-configmap/fc-ha created (server dry run)
-Dry run passed. Check scheduling, quotas and storage before installing.
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# (
-  set -euo pipefail
-  set -C
-  umask 077
-  cd "$KEYDIR"
-  for name in admin app; do
-    openssl rand -hex 32 | tr -d '\n' > "$name.txt"
-  done
-  wc -c admin.txt app.txt
-)
- 64 admin.txt
- 64 app.txt
-128 total
-[root@fcuatgateway Redis-CMD]# ll
-total 52
-drwxr-x--- 2 addmitam addmitam   66 Dec 29 12:06 app
-drwxr-x--- 2 addmitam addmitam   77 Dec 29 12:06 config
--rw-r----- 1 addmitam addmitam 9008 Dec 29 12:01 guide.md
--rw-r----- 1 addmitam addmitam 2651 Dec 29 12:01 guide-windows.md
--rw-r----- 1 addmitam addmitam 4132 Dec 29 12:01 ha.cmd
--rw-r----- 1 addmitam addmitam 5386 Dec 29 12:01 ha.sh
--rw-r----- 1 addmitam addmitam 6178 Dec 29 12:01 OPERATIONS.md
--rw-r----- 1 addmitam addmitam 4787 Dec 29 12:01 redis-ha.yaml
-drwxr-x--- 2 addmitam addmitam   87 Dec 29 12:06 scripts
--rw-r----- 1 addmitam addmitam  889 Dec 29 12:01 START-HERE.md
-drwxr-x--- 2 addmitam addmitam   78 Dec 29 12:06 tests
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# bash ha.sh UAT install
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-NAME                                               STATUS   ROLES           AGE     VERSION
-h06vksuat1cbopscls-9mgb5-dn6n8                     Ready    control-plane   4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-9mgb5-fckks                     Ready    control-plane   4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-9mgb5-zp95c                     Ready    control-plane   4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   Ready    <none>          4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   Ready    <none>          4d17h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   Ready    <none>          4d17h   v1.36.6+vmware.2
-NAME                     PROVISIONER              RECLAIMPOLICY   VOLUMEBINDINGMODE   ALLOWVOLUMEEXPANSION   AGE
-h06-vks-sp-5 (default)   csi.vsphere.vmware.com   Delete          Immediate           true                   384d
-NAME      AGE
-default   384d
-NAME                                                             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)             AGE
-service/active-ui-svc                                            ClusterIP   10.108.32.106    <none>        4040/TCP            284d
-service/airflow-api-server                                       ClusterIP   10.109.226.134   <none>        8080/TCP            5d20h
-service/airflow-redis                                            ClusterIP   10.98.166.202    <none>        6379/TCP            5d20h
-service/airflow-statsd                                           ClusterIP   10.96.213.215    <none>        9125/UDP,9102/TCP   5d20h
-service/airflow-triggerer                                        ClusterIP   None             <none>        8794/TCP            5d20h
-service/airflow-worker                                           ClusterIP   None             <none>        8793/TCP            5d20h
-service/akhq                                                     ClusterIP   10.101.76.199    <none>        8080/TCP            290d
-service/analytics-service                                        ClusterIP   10.105.147.231   <none>        80/TCP              53d
-service/cbs-pipeline-4e6ctwmc-ui-svc                             ClusterIP   10.110.184.194   <none>        4040/TCP            271d
-service/cbs-pipeline-dg1xu0om-ui-svc                             ClusterIP   10.104.39.238    <none>        4040/TCP            256d
-service/cbs-pipeline-hr7kqp4y-ui-svc                             ClusterIP   10.102.255.55    <none>        4040/TCP            271d
-service/cbs-pipeline-m6qw91oz-ui-svc                             ClusterIP   10.105.114.142   <none>        4040/TCP            256d
-service/cbs-pipeline-s12vyqrh-ui-svc                             ClusterIP   10.106.51.246    <none>        4040/TCP            256d
-service/cbs-pipeline-y27tjiar-ui-svc                             ClusterIP   10.101.62.91     <none>        4040/TCP            276d
-service/cbsalldatacluster-spark-operator-932-1x8g9eds-ui-svc     ClusterIP   10.105.252.135   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-4jbib0hc-ui-svc     ClusterIP   10.108.96.7      <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-4x0aa9zy-ui-svc     ClusterIP   10.102.16.22     <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-57vfeups-ui-svc     ClusterIP   10.107.20.239    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-5os6w015-ui-svc     ClusterIP   10.110.97.146    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-99rtt3qh-ui-svc     ClusterIP   10.99.192.13     <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-bjnubvtq-ui-svc     ClusterIP   10.106.16.10     <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-cf4lb39v-ui-svc     ClusterIP   10.101.150.128   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-d99gmtqp-ui-svc     ClusterIP   10.97.119.240    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-g1fsxirr-ui-svc     ClusterIP   10.109.113.216   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-hijsl0y3-ui-svc     ClusterIP   10.96.71.98      <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-hsacx38p-ui-svc     ClusterIP   10.102.6.10      <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-piqxrcep-ui-svc     ClusterIP   10.100.136.253   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-vix9mvgc-ui-svc     ClusterIP   10.100.221.237   <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-xg20e5v7-ui-svc     ClusterIP   10.101.168.75    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-932-z56rhvlc-ui-svc     ClusterIP   10.111.219.94    <none>        4040/TCP            249d
-service/cbsalldatacluster-spark-operator-a-966-wngvkdqx-ui-svc   ClusterIP   10.107.41.26     <none>        4040/TCP            234d
-service/common-master-service                                    ClusterIP   10.98.175.126    <none>        80/TCP              359d
-service/common-request-service                                   ClusterIP   10.105.138.6     <none>        80/TCP              359d
-service/communication-service                                    ClusterIP   10.106.68.148    <none>        80/TCP              196d
-service/connect                                                  ClusterIP   10.108.156.54    <none>        8083/TCP            358d
-service/dashboard-service                                        ClusterIP   10.98.118.252    <none>        80/TCP              89d
-service/debezium-server                                          ClusterIP   10.98.18.95      <none>        8080/TCP            265d
-service/delete-bulk-datalake-pipeline-cqh6f746-ui-svc            ClusterIP   10.110.231.233   <none>        4040/TCP            273d
-service/enquiry-service                                          ClusterIP   10.111.170.94    <none>        80/TCP              196d
-service/finny-service                                            ClusterIP   10.105.167.228   <none>        11434/TCP           220d
-service/gl-balance-pipeline-jglfk6g3-ui-svc                      ClusterIP   10.104.251.28    <none>        4040/TCP            251d
-service/glifalldata-spark-operator-a-895-8cxnnq7e-ui-svc         ClusterIP   10.102.169.205   <none>        4040/TCP            252d
-service/glifalldata-spark-operator-a-896-n85fe4pg-ui-svc         ClusterIP   10.106.173.77    <none>        4040/TCP            252d
-service/glifalldata-spark-operator-a-926-6g6iruee-ui-svc         ClusterIP   10.99.212.255    <none>        4040/TCP            250d
-service/glifalldata-spark-operator-a-927-i7cb2o2e-ui-svc         ClusterIP   10.104.185.45    <none>        4040/TCP            250d
-service/grafana                                                  ClusterIP   10.100.92.72     <none>        3000/TCP            305d
-service/help-service                                             ClusterIP   10.102.84.139    <none>        80/TCP              217d
-service/kafka                                                    ClusterIP   None             <none>        9092/TCP,9093/TCP   358d
-service/login-service                                            ClusterIP   10.109.64.84     <none>        80/TCP              359d
-service/notification-service                                     ClusterIP   10.106.252.233   <none>        80/TCP              88d
-service/postgres-db                                              ClusterIP   10.105.131.178   <none>        5432/TCP            359d
-service/precheck-pipeline-8gibj35c-ui-svc                        ClusterIP   10.102.28.193    <none>        4040/TCP            271d
-service/precheck-pipeline-cbw2borp-ui-svc                        ClusterIP   10.102.216.2     <none>        4040/TCP            276d
-service/precheck-pipeline-qgniudz7-ui-svc                        ClusterIP   10.96.45.2       <none>        4040/TCP            271d
-service/precheck-pipeline-qopx3rk4-ui-svc                        ClusterIP   10.106.121.184   <none>        4040/TCP            276d
-service/precheck-pipeline-y34q4r1b-ui-svc                        ClusterIP   10.101.118.251   <none>        4040/TCP            276d
-service/process-status-service                                   ClusterIP   10.104.135.101   <none>        80/TCP              359d
-service/react-service                                            ClusterIP   10.106.10.3      <none>        80/TCP              359d
-service/redis-service                                            ClusterIP   10.98.173.199    <none>        6379/TCP            359d
-service/redis-vector-service                                     ClusterIP   10.102.159.111   <none>        6380/TCP            217d
-service/report-builder-service                                   ClusterIP   10.97.107.121    <none>        80/TCP              359d
-service/report-service                                           ClusterIP   10.102.174.203   <none>        80/TCP              359d
-service/spark-operator-webhook-svc                               ClusterIP   10.99.108.239    <none>        9443/TCP            290d
-service/spark-thrift                                             ClusterIP   10.102.8.90      <none>        10000/TCP           53d
-service/template-config-service                                  ClusterIP   10.111.0.200     <none>        80/TCP              359d
-service/transactions-service                                     ClusterIP   10.102.214.112   <none>        80/TCP              359d
-service/user-service                                             ClusterIP   10.106.15.237    <none>        80/TCP              359d
-service/voucher-enquiry-service                                  ClusterIP   10.107.67.63     <none>        80/TCP              168d
-service/voucher-service                                          ClusterIP   10.97.91.64      <none>        80/TCP              168d
+  profiles:
+    active: dev
+  main:
+    web-application-type: reactive
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+  config:
+    import: "optional:file:.env[.properties]"
 
-NAME                                             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-persistentvolumeclaim/airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 5d23h
-persistentvolumeclaim/airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 5d23h
-persistentvolumeclaim/debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
-persistentvolumeclaim/grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-persistentvolumeclaim/kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-persistentvolumeclaim/logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-persistentvolumeclaim/postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-persistentvolumeclaim/redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-persistentvolumeclaim/redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-service/fc-ha created (server dry run)
-poddisruptionbudget.policy/fc-ha created (server dry run)
-networkpolicy.networking.k8s.io/fc-ha created (server dry run)
-statefulset.apps/fc-ha created (server dry run)
-configmap/fc-ha created (server dry run)
-Dry run passed. Check scheduling, quotas and storage before installing.
-Type UAT-install to confirm: UAT-install
-configmap/fc-ha-settings created
-configmap/fc-ha created
-secret/fc-ha-auth created
-secret/fc-ha-app created
-service/fc-ha created
-poddisruptionbudget.policy/fc-ha created
-networkpolicy.networking.k8s.io/fc-ha created
-statefulset.apps/fc-ha created
-No resources found in uat-cbops1 namespace.
-NAME                       STATUS    VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-airflow-uat-dags           Bound     airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 5d23h
-airflow-uat-logs-pvc       Bound     airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 5d23h
-data-fc-ha-0               Pending                                                                        h06-vks-sp-5               <unset>                 0s
-debezium-pvc               Bound     pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
-grafana-pvc                Bound     pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-kafka-data-kafka-0         Bound     pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-logs-airflow-triggerer-0   Bound     pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-0      Bound     pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-1      Bound     pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-2      Bound     pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-postgres-data              Bound     pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-redis-airflow-uat-pvc      Bound     redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-redis-vector-pvc           Bound     pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
-redis-service-rvc2l   IPv4          6379    192.168.1.10   359d
-[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
-fc-ha-0   0/2     Running   0          29s   192.168.3.26   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
-fc-ha-1   0/2     Running   0          28s   192.168.2.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
-fc-ha-2   0/2     Running   0          28s   192.168.1.17   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
-NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 5d23h
-airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 5d23h
-data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 29s
-data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 28s
-data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 28s
-debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
-grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
-redis-service-rvc2l   IPv4          6379    192.168.1.10   359d
-[root@fcuatgateway Redis-CMD]# bash ha.sh UAT verify
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local verified
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local verified
-[root@fcuatgateway Redis-CMD]# kgp
-NAME                                                  READY   STATUS             RESTARTS          AGE
-airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0                 4d17h
-airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0                 4d17h
-airflow-redis-0                                       1/1     Running            0                 4d17h
-airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0                 4d17h
-airflow-statsd-5d9c68755c-tc246                       1/1     Running            0                 4d17h
-airflow-triggerer-0                                   2/2     Running            0                 4d17h
-airflow-worker-0                                      2/2     Running            0                 4d17h
-airflow-worker-1                                      2/2     Running            0                 4d17h
-airflow-worker-2                                      2/2     Running            0                 4d17h
-akhq-b4457f875-cgmfj                                  1/1     Running            0                 4d17h
-analytics-deployment-7bc4d8cf86-tlzwr                 1/1     Running            0                 4d17h
-common-master-deployment-5d7dd466d4-9tpmk             1/1     Running            0                 4d17h
-common-request-deployment-bc8468665-r6mfb             1/1     Running            3 (4d17h ago)     4d17h
-communication-deployment-59886f7fd5-8b75l             1/1     Running            2 (4d17h ago)     4d17h
-dashboard-deployment-66bf55c4b4-96wvd                 1/1     Running            0                 4d17h
-debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0                 4d17h
-enquiry-service-deployment-f8b9d68cb-vwrpg            1/1     Running            0                 4d17h
-fc-ha-0                                               0/2     Running            0                 115s
-fc-ha-1                                               0/2     Running            0                 114s
-fc-ha-2                                               0/2     Running            0                 114s
-finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0                 4d17h
-help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d17h ago)     4d17h
-kafka-0                                               1/1     Running            0                 4d17h
-login-deployment-74784479bb-cdt75                     1/1     Running            0                 25h
-notification-deployment-7777fb4bd7-ngthm              1/1     Running            1 (4d17h ago)     4d17h
-postgres-db-667b7688cb-pjlmt                          1/1     Running            0                 4d17h
-process-status-deployment-6bf697b9fc-t47h4            0/1     CrashLoopBackOff   1284 (101s ago)   4d17h
-react-app-deployment-f569f5775-556vt                  1/1     Running            0                 23h
-redis-deployment-76dd498cc-t8hxz                      1/1     Running            0                 4d17h
-redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0                 4d17h
-report-builder-deployment-d5c4fd98f-kptm8             1/1     Running            2 (4d17h ago)     4d17h
-report-deployment-c9fb777c4-tm44x                     1/1     Running            2 (4d17h ago)     4d17h
-spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0                 4d17h
-spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0                 4d17h
-spark-thrift-5d74b48447-dcbnz                         1/1     Running            0                 4d17h
-template-config-deployment-58ffb744dc-qzpnv           1/1     Running            0                 4d17h
-transactions-deployment-546449846f-ssztc              1/1     Running            0                 4d17h
-user-deployment-7dc98cffc6-2pp7b                      1/1     Running            0                 4d17h
-voucher-enquiry-service-deployment-5f5998fcbf-4qsc8   1/1     Running            0                 4d17h
-voucher-service-deployment-b99bb4b88-p8hrs            1/1     Running            0                 4d17h
+  # ========== DB Details ==========
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+
+  # ========== kafka Details ==========
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 2147483647
+      properties:
+        enable.idempotence: true
+        linger.ms: 0
+        request.timeout.ms: 5000
+        # Bound producer metadata/buffer waits and the total delivery budget.
+        max.block.ms: ${LOGIN_KAFKA_MAX_BLOCK_MS:3000}
+        delivery.timeout.ms: ${LOGIN_KAFKA_DELIVERY_MS:15000}
+
+server:
+  port: 8085
+
+# ========== JWT MODE ==========
+security:
+  jwt:
+    mode: hmac
+    hmac-base64-secret: ${JWT_SECRET}
+    #    Timeout in 15 Min (900 Sec)
+    ttl-seconds: 900
+    #    ttl-seconds: 60
+    refresh-ttl-seconds: 43200
+  ldap:
+    # LOCAL WINDOWS PATH EXAMPLE (Note the forward slashes /)
+    truststore-path: ${LDAP_TRUSTSTORE_PATH}
+    truststore-password: ${LDAP_TRUSTSTORE_PASSWORD}
+    lb:
+      # Only this switch chooses legacy LDAP or the DNS-aware load balancer.
+      # LOGIN_PARAM in Oracle still decides LDAP vs local password and OTP on/off.
+      enabled: ${LDAP_LB_ENABLED:false}
+      # Reuse spring.ldap.domain for automatic A/SRV/PTR discovery.
+      # GBL/RBL controller names determine PR/DR; unknown names are quarantined.
+      # DNS membership, private IPv4, TLS and verified AD RootDSE are required.
+      # Optional approved network ranges (space/comma-separated CIDRs).
+      # Unset means private IPv4 only, with strict TLS hostname verification.
+      pr-cidrs: ${LDAP_LB_PR_CIDRS:}
+      dr-cidrs: ${LDAP_LB_DR_CIDRS:}
+      # Secure LDAP port; production uses 636.
+      port: ${LDAP_LB_PORT:636}
+      # Same unique namespace for all replicas of this environment (required when enabled).
+      namespace: ${LDAP_LB_NAMESPACE:}
+      # Per-pod LDAP workers. Internal queue, timeout and health checks have safe defaults.
+      workers: ${LDAP_LB_WORKERS:16}
+      # Aggregate in-flight requests and per-DC limit across ALL Login Service replicas.
+      global-limit: ${LDAP_LB_GLOBAL_LIMIT:16}
+      per-host-limit: ${LDAP_LB_HOST_LIMIT:8}
+      # Shared service-account search concurrency; start at one to limit lockout risk.
+      manager-limit: ${LDAP_LB_MANAGER_LIMIT:1}
+      # Aggregate and per-DC attempt rates per second; tune only after measured tests.
+      global-rate: ${LDAP_LB_GLOBAL_RATE:100}
+      host-rate: ${LDAP_LB_HOST_RATE:40}
+
+  payload:
+    rsa-private: ${RSA_PRIVATE}
+    rsa-public: ${RSA_PUBLIC}
+  rate-limit:
+    auth:
+      # Existing shared IP quota, including login, OTP and refresh requests.
+      max-per-minute: ${LOGIN_IP_PER_MINUTE:20}
+  login:
+    # Only trust forwarded client IPs from these approved ingress CIDRs; blank trusts socket peer.
+    trusted-proxies: ${LOGIN_TRUSTED_PROXIES:}
+    # Separate bounded worker pools for Oracle, crypto and Kafka; tune against actual limits.
+    db-workers: ${LOGIN_DB_WORKERS:8}
+    crypto-workers: ${LOGIN_CRYPTO_WORKERS:4}
+    kafka-workers: ${LOGIN_KAFKA_WORKERS:4}
+    # Required Base64-encoded dedicated random HMAC key (32 bytes minimum).
+    # Same key on every replica; never reuse the existing Kafka/database AES key.
+    # New OTPs use HMAC-SHA256; unexpired legacy BCrypt OTPs remain verifiable.
+    otp-hmac-key: ${LOGIN_OTP_HMAC_KEY}
+
+# ========== Redis ==========
+redis:
+  enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      database: 0
+      # password: ""  # if needed
+
+# ========== Logging ==========
+logging:
+  level:
+    com.fincore.login: DEBUG   # ← your actual base package
+  pattern:
+    console: "%d{yyyy-MM-dd :: HH:mm:ss.SSS ||} %highlight(%-5level:: %file: | %line |){ERROR=bold red, WARN=yellow, INFO=white, DEBUG=green, TRACE=green} :: %msg%n"
+
+
+# ========= Actuator ==========
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: LoginService
+    description: Service to handle Login Related Active User check, Login, Logout, Refresh token, Update Password
+    version: 1.0.0
+
+
+
+
+
+
+
+
+
+
+application-uat.yml
+
+security:
+  jwt:
+    mode: hmac
+    hmac-base64-secret: ${JWT_SECRET}
+    ttl-seconds: 900
+  internal:
+    kafka-aes-key: ${KAFKA_AES_SECRET}
+
+spring:
+  ldap:
+    domain: ${LDAP_DOMAIN}
+    urls: ${LDAP_URL}
+    base: ${LDAP_BASE}
+    username: ${LDAP_USERNAME}
+    password: ${LDAP_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      database: 0
+  kafka:
+    bootstrap-servers: ${KAFKA_PRODUCER_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 2147483647
+      properties:
+        enable.idempotence: true
+        linger.ms: 0
+        request.timeout.ms: 5000
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+  jpa:
+    database-platform : org.hibernate.dialect.OracleDialect
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+kubernets.deployment yml :
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: login-deployment
+  namespace: uat-cbops1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: login-backend
+  template:
+    metadata:
+      labels:
+        app: login-backend
+    spec:
+      hostAliases:
+      - ip: "10.189.42.83"
+        hostnames:
+        - "uatrootdc1.uatad.sbi"
+      volumes:
+      - name: truststore-volume
+        secret:
+          secretName: ldap-truststore-file
+          items:
+            - key: ad-truststore.jks        # Ensure this matches the key you created
+              path: ad-truststore.jks       # Forces the filename inside /etc/fincore/secrets/
+      containers:
+      - name: login-backend-container
+        image: h06vksharbor.corp.ad.sbi/cbops/login-service:UAT22
+        volumeMounts:
+        - name: truststore-volume
+          mountPath: "/etc/fincore/secrets"
+          readOnly: true
+        envFrom:
+            - configMapRef:
+                name: config-oracle
+            - configMapRef:
+                name: config-ldap
+            - configMapRef:
+                name: config-redis 
+            - configMapRef:
+                name: config-kafka
+            - secretRef:
+                name: kafka-aes-secret
+            - secretRef:
+                name: rsa-private-secret
+            - secretRef:
+                name: rsa-public-secret                  
+            - secretRef:
+                name: oracle-secret
+            - secretRef:      
+                name: jwt-secret     
+            - secretRef:      
+                name: secret-ldap  
+            - secretRef:      
+                name: blocked-login-ip    
+        env: 
+          - name: SPRING_PROFILES_ACTIVE			
+            value: "uat"  
+        ports:
+          - containerPort: 8085
+        imagePullPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: login-service
+  namespace: uat-cbops1
+spec:
+  selector:
+    app: login-backend
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8085
+  type: ClusterIP
+
+
+
+
+
+
+
