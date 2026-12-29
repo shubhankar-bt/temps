@@ -1,178 +1,71 @@
 
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# redis_uat_ctl get pods -o wide | grep communication-deployment
-redis_uat_ctl logs deployment/communication-deployment --previous --tail=120
-redis_uat_ctl logs deployment/communication-deployment --tail=120
-communication-deployment-754f5c6f57-hj48h             1/1     Running   5 (91s ago)     4m49s   192.168.3.43   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [ner#1-dlq-0-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-dlq: Consumer stopped
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [ner#0-dlq-4-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-dlq-5 unregistered
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [ner#0-dlq-4-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-dlq: Consumer stopped
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [1-retry-2-0-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-2-66 unregistered
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [1-retry-2-0-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-2: Consumer stopped
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [0-retry-1-4-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-retry-1-25 unregistered
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [0-retry-1-4-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-retry-1: Consumer stopped
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [1-retry-1-9-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-1-65 unregistered
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [1-retry-1-9-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-1: Consumer stopped
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [0-retry-0-4-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-retry-0-30 unregistered
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [0-retry-0-4-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-retry-0: Consumer stopped
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [ner#1-dlq-9-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-dlq-15 unregistered
-2026-12-29T12:04:57.646Z  INFO 1 --- [CommunicationService] [ner#1-dlq-9-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-dlq: Consumer stopped
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [ner#0-dlq-0-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-dlq-1 unregistered
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [ner#0-dlq-0-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-dlq: Consumer stopped
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-1-6-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-1-62 unregistered
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-1-6-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-1: Consumer stopped
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-2-4-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-2-70 unregistered
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-2-4-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-2: Consumer stopped
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-1-3-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-1-59 unregistered
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-1-3-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-1: Consumer stopped
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [0-retry-0-3-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-retry-0-29 unregistered
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [0-retry-0-3-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-retry-0: Consumer stopped
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-2-2-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-2-68 unregistered
-2026-12-29T12:04:57.647Z  INFO 1 --- [CommunicationService] [1-retry-2-2-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-2: Consumer stopped
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [ner#1-dlq-4-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-dlq-10 unregistered
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [ner#1-dlq-4-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-dlq: Consumer stopped
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [0-retry-2-3-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-retry-2-19 unregistered
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [0-retry-2-3-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-retry-2: Consumer stopped
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [1-retry-2-9-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-2-75 unregistered
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [1-retry-2-9-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-2: Consumer stopped
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [1-retry-1-7-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-login-otp-group-v7-retry-1-63 unregistered
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [1-retry-1-7-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-login-otp-group-v7-retry-1: Consumer stopped
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [0-retry-0-0-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-retry-0-26 unregistered
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [0-retry-0-0-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-retry-0: Consumer stopped
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [0-retry-0-2-C-1] o.a.kafka.common.utils.AppInfoParser     : App info kafka.consumer for consumer-communication-generic-group-v2-retry-0-28 unregistered
-2026-12-29T12:04:57.648Z  INFO 1 --- [CommunicationService] [0-retry-0-2-C-1] o.s.k.l.KafkaMessageListenerContainer    : communication-generic-group-v2-retry-0: Consumer stopped
-2026-12-29T12:04:57.649Z  INFO 1 --- [CommunicationService] [           main] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
-2026-12-29T12:04:57.652Z  INFO 1 --- [CommunicationService] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
-2026-12-29T12:04:57.665Z  WARN 1 --- [CommunicationService] [           main] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.context.ApplicationContextException: Failed to start bean 'redisContainer'
-2026-12-29T12:04:57.669Z  INFO 1 --- [CommunicationService] [           main] c.f.C.util.DirectoryCleaner              : Application stopping: Cleaning directory...
-2026-12-29T12:04:57.671Z  INFO 1 --- [CommunicationService] [           main] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
-2026-12-29T12:04:57.673Z  INFO 1 --- [CommunicationService] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
-2026-12-29T12:04:57.698Z  INFO 1 --- [CommunicationService] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
-2026-12-29T12:04:57.723Z  INFO 1 --- [CommunicationService] [           main] .s.b.a.l.ConditionEvaluationReportLogger :
+[root@fcuatgateway Redis-CMD]# for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+  echo "$pod"
+  redis_uat_ctl exec "$pod" -c redis -- sh -c 'REDISCLI_AUTH="$PASS" redis-cli --raw ACL LOG 30'
+done
+fc-ha-0
+count
+1
+reason
+channel
+context
+toplevel
+object
+fincore_cache_evict_topic
+username
+fincore
+age-seconds
+93.205
+client-info
+id=216 addr=192.168.3.43:43146 laddr=192.168.2.42:6379 fd=34 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=51 qbuf-free=20423 argv-mem=34 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37810 events=r cmd=subscribe user=fincore redir=-1 resp=3 lib-name=Lettuce lib-ver=7.8.0.RELEASE/4d12c0c
+entry-id
+2
+timestamp-created
+1798545996455
+timestamp-last-updated
+1798545996455
+count
+5
+reason
+channel
+context
+toplevel
+object
+fincore_cache_evict_topic
+username
+fincore
+age-seconds
+197.472
+client-info
+id=194 addr=192.168.3.43:42286 laddr=192.168.2.42:6379 fd=34 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=51 qbuf-free=20423 argv-mem=34 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37810 events=r cmd=subscribe user=fincore redir=-1 resp=3 lib-name=Lettuce lib-ver=7.8.0.RELEASE/4d12c0c
+entry-id
+0
+timestamp-created
+1798545739252
+timestamp-last-updated
+1798545892188
+count
+5
+reason
+command
+context
+toplevel
+object
+keys
+username
+fincore
+age-seconds
+335.35
+client-info
+id=150 addr=192.168.3.50:50080 laddr=192.168.2.42:6379 fd=28 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=37 qbuf-free=20437 argv-mem=20 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37796 events=r cmd=keys user=fincore redir=-1 resp=3 lib-name=Lettuce lib-ver=7.5.2.RELEASE/5728917
+entry-id
+1
+timestamp-created
+1798545754240
+timestamp-last-updated
+1798545754310
+fc-ha-1
 
-Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
-2026-12-29T12:04:57.739Z ERROR 1 --- [CommunicationService] [           main] o.s.boot.SpringApplication               : Application run failed
+fc-ha-2
 
-org.springframework.context.ApplicationContextException: Failed to start bean 'redisContainer'
-        at org.springframework.context.support.DefaultLifecycleProcessor.doStart(DefaultLifecycleProcessor.java:428) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at org.springframework.context.support.DefaultLifecycleProcessor.doStart(DefaultLifecycleProcessor.java:409) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at org.springframework.context.support.DefaultLifecycleProcessor$LifecycleGroup.start(DefaultLifecycleProcessor.java:636) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at java.base/java.lang.Iterable.forEach(Iterable.java:75) ~[na:na]
-        at org.springframework.context.support.DefaultLifecycleProcessor.startBeans(DefaultLifecycleProcessor.java:379) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at org.springframework.context.support.DefaultLifecycleProcessor.onRefresh(DefaultLifecycleProcessor.java:306) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at org.springframework.context.support.AbstractApplicationContext.finishRefresh(AbstractApplicationContext.java:1014) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:625) ~[spring-context-7.1.0.jar!/:7.1.0]
-        at org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:131) ~[spring-boot-web-server-4.2.0.jar!/:4.2.0]
-        at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:742) ~[spring-boot-4.2.0.jar!/:4.2.0]
-        at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:431) ~[spring-boot-4.2.0.jar!/:4.2.0]
-        at org.springframework.boot.SpringApplication.run(SpringApplication.java:309) ~[spring-boot-4.2.0.jar!/:4.2.0]
-        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1354) ~[spring-boot-4.2.0.jar!/:4.2.0]
-        at org.springframework.boot.SpringApplication.run(SpringApplication.java:1343) ~[spring-boot-4.2.0.jar!/:4.2.0]
-        at com.fincore.CommunicationService.CommunicationServiceApplication.main(CommunicationServiceApplication.java:12) ~[!/:0.0.1-SNAPSHOT]
-        at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
-        at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
-        at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:94) ~[app.jar:0.0.1-SNAPSHOT]
-        at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:52) ~[app.jar:0.0.1-SNAPSHOT]
-        at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:28) ~[app.jar:0.0.1-SNAPSHOT]
-Caused by: org.springframework.data.redis.listener.adapter.RedisListenerExecutionFailedException: org.springframework.data.redis.RedisSystemException: Error in execution
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer.lazyListen(RedisMessageListenerContainer.java:389) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer.start(RedisMessageListenerContainer.java:366) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.context.support.DefaultLifecycleProcessor.doStart(DefaultLifecycleProcessor.java:424) ~[spring-context-7.1.0.jar!/:7.1.0]
-        ... 19 common frames omitted
-Caused by: org.springframework.data.redis.RedisSystemException: Error in execution
-        at org.springframework.data.redis.connection.lettuce.LettuceExceptionConverter.convert(LettuceExceptionConverter.java:68) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.connection.lettuce.LettuceExceptionConverter.convert(LettuceExceptionConverter.java:66) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.connection.lettuce.LettuceExceptionConverter.convert(LettuceExceptionConverter.java:44) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.PassThroughExceptionTranslationStrategy.translate(PassThroughExceptionTranslationStrategy.java:39) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.FallbackExceptionTranslationStrategy.translate(FallbackExceptionTranslationStrategy.java:38) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.connection.lettuce.LettuceConnection.convertLettuceAccessException(LettuceConnection.java:320) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.connection.lettuce.LettuceConnection.subscribe(LettuceConnection.java:851) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer$Subscriber.doSubscribe(RedisMessageListenerContainer.java:1330) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer$Subscriber.eventuallyPerformSubscription(RedisMessageListenerContainer.java:1312) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer$Subscriber.lambda$initialize$0(RedisMessageListenerContainer.java:1285) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer$Subscriber.doInLock(RedisMessageListenerContainer.java:1486) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer$Subscriber.initialize(RedisMessageListenerContainer.java:1266) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer.doSubscribe(RedisMessageListenerContainer.java:436) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer.lazyListen(RedisMessageListenerContainer.java:410) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        at org.springframework.data.redis.listener.RedisMessageListenerContainer.lazyListen(RedisMessageListenerContainer.java:380) ~[spring-data-redis-4.2.0.jar!/:4.2.0]
-        ... 21 common frames omitted
-Caused by: io.lettuce.core.RedisCommandExecutionException: NOPERM No permissions to access a channel
-        at io.lettuce.core.internal.ExceptionFactory.createExecutionException(ExceptionFactory.java:153) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.internal.ExceptionFactory.createExecutionException(ExceptionFactory.java:122) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.protocol.AsyncCommand.completeResult(AsyncCommand.java:124) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.protocol.AsyncCommand.complete(AsyncCommand.java:115) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.protocol.CommandWrapper.complete(CommandWrapper.java:67) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.protocol.CommandHandler.complete(CommandHandler.java:773) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.pubsub.PubSubCommandHandler.complete(PubSubCommandHandler.java:152) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.protocol.CommandHandler.decode(CommandHandler.java:692) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.pubsub.PubSubCommandHandler.decode(PubSubCommandHandler.java:97) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.lettuce.core.protocol.CommandHandler.channelRead(CommandHandler.java:611) ~[lettuce-core-7.8.0.RELEASE.jar!/:7.8.0.RELEASE/4d12c0c]
-        at io.netty.channel.AbstractChannelHandlerContext.fireChannelRead(AbstractChannelHandlerContext.java:355) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.DefaultChannelPipeline$HeadContext.channelRead(DefaultChannelPipeline.java:1471) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.DefaultChannelPipeline.fireChannelRead(DefaultChannelPipeline.java:960) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.AbstractNioByteChannel$NioByteUnsafe.read(AbstractNioByteChannel.java:176) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.AbstractNioChannel$AbstractNioUnsafe.handle(AbstractNioChannel.java:448) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.NioIoHandler$DefaultNioRegistration.handle(NioIoHandler.java:388) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.NioIoHandler.processSelectedKey(NioIoHandler.java:564) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.NioIoHandler.processSelectedKeysOptimized(NioIoHandler.java:539) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.NioIoHandler.processSelectedKeys(NioIoHandler.java:480) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.nio.NioIoHandler.run(NioIoHandler.java:452) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.SingleThreadIoEventLoop.runIo(SingleThreadIoEventLoop.java:299) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.channel.SingleThreadIoEventLoop.run(SingleThreadIoEventLoop.java:216) ~[netty-transport-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:1244) ~[netty-common-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74) ~[netty-common-4.2.22.Final.jar!/:4.2.22.Final]
-        at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30) ~[netty-common-4.2.22.Final.jar!/:4.2.22.Final]
-        at java.base/java.lang.Thread.run(Thread.java:1570) ~[na:na]
-
-
-  .   ____          _            __ _ _
- /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
-( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
- \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
-  '  |____| .__|_| |_|_| |_\__, | / / / /
- =========|_|==============|___/=/_/_/_/
-
- :: Spring Boot ::                (v4.2.0)
-
-2026-12-29T12:06:24.942Z  INFO 1 --- [CommunicationService] [           main] c.f.C.CommunicationServiceApplication    : Starting CommunicationServiceApplication v0.0.1-SNAPSHOT using Java 22.0.2 with PID 1 (/app.jar started by root in /)
-2026-12-29T12:06:24.948Z  INFO 1 --- [CommunicationService] [           main] c.f.C.CommunicationServiceApplication    : The following 1 profile is active: "uat"
-2026-12-29T12:06:26.172Z  INFO 1 --- [CommunicationService] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
-2026-12-29T12:06:26.174Z  INFO 1 --- [CommunicationService] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
-2026-12-29T12:06:26.307Z  INFO 1 --- [CommunicationService] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 124 ms. Found 7 JPA repository interfaces.
-2026-12-29T12:06:26.385Z  INFO 1 --- [CommunicationService] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
-2026-12-29T12:06:26.387Z  INFO 1 --- [CommunicationService] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Redis repositories in DEFAULT mode.
-2026-12-29T12:06:26.410Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.CommAuditLogRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.411Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.FincoreSettingsRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.411Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.NotificationTemplateRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.412Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.RoleRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.412Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.TemplateRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.412Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.UserRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.412Z  INFO 1 --- [CommunicationService] [           main] .RepositoryConfigurationExtensionSupport : Spring Data Redis - Could not safely identify store assignment for repository candidate interface com.fincore.CommunicationService.repository.UserRoleRepository; If you want this repository to be a Redis repository, consider annotating your entities with one of these annotations: org.springframework.data.redis.core.RedisHash (preferred), or consider extending one of the following types with your repository: org.springframework.data.keyvalue.repository.KeyValueRepository
-2026-12-29T12:06:26.412Z  INFO 1 --- [CommunicationService] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 10 ms. Found 0 Redis repository interfaces.
-2026-12-29T12:06:27.684Z  INFO 1 --- [CommunicationService] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8001 (http)
-2026-12-29T12:06:27.702Z  INFO 1 --- [CommunicationService] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-12-29T12:06:27.703Z  INFO 1 --- [CommunicationService] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.29]
-2026-12-29T12:06:27.730Z  INFO 1 --- [CommunicationService] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 2720 ms
-2026-12-29T12:06:28.479Z  INFO 1 --- [CommunicationService] [           main] o.s.boot.web.servlet.RegistrationBean    : Filter mdcFilterRegistration was not registered (disabled)
-2026-12-29T12:06:28.479Z  INFO 1 --- [CommunicationService] [           main] o.s.boot.web.servlet.RegistrationBean    : Filter rbacFilterRegistration was not registered (disabled)
-2026-12-29T12:06:28.828Z  INFO 1 --- [CommunicationService] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-12-29T12:06:29.274Z  INFO 1 --- [CommunicationService] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection oracle.jdbc.driver.T4CConnection@1ab502f6
-2026-12-29T12:06:29.275Z  INFO 1 --- [CommunicationService] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-12-29T12:06:29.321Z  INFO 1 --- [CommunicationService] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
-2026-12-29T12:06:29.372Z  INFO 1 --- [CommunicationService] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.17.Final
-2026-12-29T12:06:29.829Z  INFO 1 --- [CommunicationService] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
-2026-12-29T12:06:30.058Z  WARN 1 --- [CommunicationService] [           main] org.hibernate.orm.deprecation            : HHH90000025: OracleDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
-2026-12-29T12:06:30.089Z  WARN 1 --- [CommunicationService] [           main] org.hibernate.orm.jdbc                   : HHH100123: Low default JDBC fetch size: 10 (consider setting 'hibernate.jdbc.fetch_size')
-2026-12-29T12:06:30.094Z  INFO 1 --- [CommunicationService] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
-        Database JDBC URL [jdbc:oracle:thin:@10.177.179.85:1523/fincorepdb1]
-        Database driver: Oracle JDBC driver
-        Database dialect: OracleDialect
-        Database version: 19.32
-        Default catalog/schema: undefined/FINCORE
-        Autocommit mode: undefined/unknown
-        Isolation level: READ_COMMITTED [default READ_COMMITTED]
-        JDBC fetch size: 10
-        Pool: DataSourceConnectionProvider
-        Minimum pool size: undefined/unknown
-        Maximum pool size: undefined/unknown
 [root@fcuatgateway Redis-CMD]#
