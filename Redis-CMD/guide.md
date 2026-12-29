@@ -2,7 +2,7 @@
 
 **Current checkpoint: 16 application deployment patches applied, desired replica counts restored, and all 16 rollouts reported successful.** All six Redis module versions match the source on every HA pod. Post-rollout HA status passed with one primary, two online replicas, healthy Sentinel quorum and AOF. Both replica offsets caught up in the sampled output.
 
-**Two issues remain:** Communication Service subsequently entered Error with two restarts, and the original Redis still has an idle Lettuce connection matching the Help Service pod IP (Help Service was not among the 16 patched deployments). The old Redis is still intact. No further installation, restore, deployment patch loop or scale-up is required.
+**Two issues remain:** Communication Service has restarted five times; its previous log confirms `Failed to start bean 'redisContainer'` caused by `NOPERM No permissions to access a channel` during Redis SUBSCRIBE (not a connection or Kafka failure), and the original Redis still has an idle Lettuce connection matching the Help Service pod IP (Help Service was not among the 16 patched deployments). The old Redis is still intact. No further installation, restore, deployment patch loop or scale-up is required.
 
 Keep UAT traffic blocked until the outstanding issues and session integrity checks are resolved. The evidence does not establish whether all old Redis writers were paused continuously from snapshot creation to cutover. If old writes occurred after the snapshot, or both systems received writes, retain both datasets and coordinate reconciliation before reopening traffic. Never reseed or switch back blindly now that applications have started against the new configuration.
 
@@ -21,15 +21,22 @@ printf '%s\n' "$CTX" "$NS" "$SOURCEPOD"
 bash ha.sh UAT pods
 ~~~
 
-## 1. START HERE — investigate Communication Service
+## 1. START HERE — identify the denied Redis Pub/Sub channel
+
+The previous Communication Service log conclusively shows a channel ACL denial. The current application's startup script limits channels to FinCore-prefixed channels and two notification channels. Do not widen to unrestricted channels, disable authentication, restart Redis or change connection settings.
+
+Run this read-only diagnostic on all three Redis data pods:
 
 ~~~bash
-redis_uat_ctl get pods -o wide | grep communication-deployment
-redis_uat_ctl logs deployment/communication-deployment --previous --tail=120
-redis_uat_ctl logs deployment/communication-deployment --tail=120
+for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+  echo "$pod"
+  redis_uat_ctl exec "$pod" -c redis -- sh -c 'REDISCLI_AUTH="$PASS" redis-cli --raw ACL LOG 30'
+done
 ~~~
 
-Inspect the actual exception before changing any settings. A successful Kubernetes rollout does not prove a service stays healthy. If the previous log is unavailable, use the current log and pod events. Redact credentials, tokens, OTPs, user data, internal addresses and other sensitive details before sharing excerpts. Do not blindly restart or rollback.
+Inspect entries with reason `channel` and username `fincore`. Share only the denied channel name (the `object` field) and whether it is a literal channel or pattern subscription if known. Do not post raw ACL logs, client information, addresses, credentials or personal data. If the log has no channel entry, check the latest Communication Service error again and rerun the diagnostic.
+
+The fix will be a least-privilege addition for the confirmed channel on all three live Redis data pods, plus the same channel rule in the managed startup configuration so it survives restarts and failover. Verify authorization and a stable Communication Service after that change. The exact channel is not yet known; do not guess or apply unrestricted channel access.
 
 ## 2. Check Help Service and old Redis users
 
