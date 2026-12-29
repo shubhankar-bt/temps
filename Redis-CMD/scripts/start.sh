@@ -59,6 +59,7 @@ appendonly yes
 appendfsync everysec
 save 3600 1 300 100 60 10000
 END
+redis_module_config >> redis.conf
 if [ "$primary" != "$me" ]; then
   echo "replicaof $primary 6379" >> redis.conf
 elif [ ! -s appendonlydir/appendonly.aof.manifest ]; then

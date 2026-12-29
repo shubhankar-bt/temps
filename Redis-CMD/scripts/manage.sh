@@ -45,6 +45,7 @@ health() {
 case "$1" in
   verify)
     for c in redis-server redis-cli redis-check-rdb timeout head grep seq sleep mv touch cat rm; do command -v "$c" || exit 1; done
+    redis_module_config >/dev/null
     test -w /data && test -w /tmp || exit 1
     [ ! -e release ] || fail 'Already initialized'
     echo "$me verified"

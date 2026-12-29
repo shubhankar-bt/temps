@@ -1,26 +1,134 @@
 # UAT Redis HA — remaining steps
 
-**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. The confirmation was later entered correctly, but restore failed when loading the RDB because a required Redis module was not loaded. No new Redis primary is active yet.
+**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The correction is ready to apply. No new Redis primary is active yet.
 
-## CURRENT BLOCKER — Redis module compatibility
+## START HERE — apply the Redis Stack compatibility correction
 
-The latest restore validated the RDB checksum and read 77 keys (39 with expiry, four already expired). Loading then failed because the RDB includes the module AUX type scdtype00. The Redis process started by seed.sh did not load the source Redis modules. Redis and Sentinel are still staged. Do not retry restore, start, or apply application patches until this is corrected.
+Source Redis 7.4.7 is running Redis Stack with six modules (RedisCompat, Search 2.10.20, TimeSeries 1.12.6, JSON 2.8.9, Bloom 2.8.16 and Gears 2.0.20). The initial loader omitted those modules. The existing RDB checksum passed, and the staged primary contains dump.rdb with no seed/release markers shown. We will load the same modules and arguments in the temporary restore process and all actual Redis data containers. Sentinel remains unchanged.
 
-Run these read-only commands in PuTTY:
+The correction is committed in common.sh, seed.sh, start.sh and manage.sh. Script syntax and configuration generation were tested locally. Actual Redis Stack libraries and module-compatible restore must be validated on UAT.
+
+### A. Confirm all seven libraries are present
 
 ~~~bash
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli MODULE LIST
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO modules
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO server | grep '^redis_version:'
-redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'find /opt /usr/local/lib /usr/lib -type f \( -iname "*search*.so" -o -iname "*rejson*.so" -o -iname "*bloom*.so" -o -iname "*timeseries*.so" \) 2>/dev/null'
-redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'for f in /data/dump.rdb /data/seeded /data/release /data/appendonlydir; do if [ -e "$f" ]; then echo "$f exists"; fi; done'
+(
+  set -euo pipefail
+  bash ha.sh UAT verify
+  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+    redis_uat_ctl exec "$pod" -c redis -- sh -c 'for f in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do test -r "/opt/redis-stack/lib/$f" || { echo "Missing $f"; exit 1; }; done; test ! -e /data/seeded && test ! -e /data/release && test ! -e /data/appendonlydir && echo "Libraries OK, still staged"'
+  done
+)
 ~~~
 
-Keep module names, versions, paths and arguments for diagnosis. Redact sensitive values if any from module arguments. Never share RDB contents. The source module startup settings must be reproduced in the temporary restore Redis and all three actual Redis data containers. Sentinel does not need the data modules. Do not unload modules from the original Redis or strip module data from the backup.
+Expect three Libraries OK messages. Stop if any file is missing or a pod was already initialized.
 
-If maintenance is active and the fix cannot be completed within the window, the original standalone Redis remains authoritative as long as no applications have switched or written to the new Redis. Resume UAT on the original configuration with the saved replica counts and maintenance settings, if appropriate. Any resumed writes require a fresh snapshot and copy before retrying restoration.
+### B. Update the four scripts in the existing local Redis-CMD folder
 
-**Stop here until the module-compatible scripts are prepared and verified.** The following steps are retained for the subsequent migration.
+Copy the entire block into PuTTY (not Vim). This updates only the known lines and is safe to repeat if those lines were already updated. No new image or external download is needed.
+
+~~~bash
+python3 - <<'PY'
+from pathlib import Path
+base = Path("scripts")
+changes = {}
+common = base / "common.sh"
+content = common.read_text()
+helper = r'''# Redis Stack images use these same module arguments in their original launcher.
+# Plain Redis images have no Stack library directory and require no modules.
+redis_module_config() {
+  lib=/opt/redis-stack/lib
+  [ -d "$lib" ] || return 0
+  for file in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do
+    [ -r "$lib/$file" ] || { echo "Missing Redis Stack library: $lib/$file" >&2; return 1; }
+  done
+  printf '%s\n' \
+    "loadmodule $lib/rediscompat.so" \
+    "loadmodule $lib/redisearch.so MAXSEARCHRESULTS 10000 MAXAGGREGATERESULTS 10000" \
+    "loadmodule $lib/redistimeseries.so" \
+    "loadmodule $lib/rejson.so" \
+    "loadmodule $lib/redisbloom.so" \
+    "loadmodule $lib/redisgears.so v8-plugin-path $lib/libredisgears_v8_plugin.so"
+}
+'''
+if "redis_module_config() {" not in content:
+    content = content.rstrip() + "\n\n" + helper
+elif helper.strip() not in content:
+    raise SystemExit("STOP: unexpected module helper; inspect common.sh")
+changes[common] = content
+replacements = [
+    ("seed.sh", "redis-server /tmp/seed.conf --port", "redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }\nredis-server /tmp/seed.conf --port"),
+    ("start.sh", 'END\nif [ "$primary"', 'END\nredis_module_config >> redis.conf\nif [ "$primary"'),
+    ("manage.sh", "    test -w /data && test -w /tmp || exit 1", "    redis_module_config >/dev/null\n    test -w /data && test -w /tmp || exit 1"),
+]
+for name, old, new in replacements:
+    f = base / name
+    content = f.read_text()
+    if new not in content:
+        if content.count(old) != 1:
+            raise SystemExit("STOP: unexpected script contents: " + name)
+        content = content.replace(old, new, 1)
+    changes[f] = content
+if "resetchannels &fincore:* &notifications:push &notifications:progress" not in changes[base / "start.sh"]:
+    raise SystemExit("STOP: notification ACL correction is missing")
+for f, content in changes.items():
+    f.write_text(content)
+    print("Updated", f)
+PY
+~~~
+
+~~~bash
+(
+  set -e
+  for f in common seed start manage; do sh -n "scripts/$f.sh"; done
+  grep -F 'redis_module_config >> /tmp/seed.conf' scripts/seed.sh
+  grep -F 'redis_module_config >> redis.conf' scripts/start.sh
+)
+~~~
+
+### C. Apply the corrected ConfigMap and recreate the staged HA pods
+
+~~~bash
+(
+  set -euo pipefail
+  bash ha.sh UAT verify
+  redis_uat_ctl create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=client -o yaml | redis_uat_ctl apply -f -
+  redis_uat_ctl get configmap fc-ha -o jsonpath='{.data.common\.sh}' | grep -F 'loadmodule $lib/redisearch.so'
+)
+~~~
+
+Only after the block succeeds, recreate the three staged pods so startup processes read the corrected scripts.
+
+~~~bash
+redis_uat_ctl delete pod fc-ha-0 fc-ha-1 fc-ha-2
+~~~
+
+Wait for all to become Running (0/2 Ready expected). Then run:
+
+~~~bash
+bash ha.sh UAT pods
+bash ha.sh UAT verify
+redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'test -s /data/dump.rdb && test ! -e /data/seeded && test ! -e /data/release && echo "RDB present, ready for restore"'
+~~~
+
+Expect three verified messages, three Bound PVCs, original Service endpoint unchanged, and RDB present. Do not delete the original Redis or any PVC. If a pod is Pending, wait or describe it.
+
+### D. Resume restoration
+
+Confirm maintenance and all writers paused. If the original Redis received writes since the copied snapshot, follow the fresh snapshot and copy procedure below before restore. If UAT traffic was paused for too long, continue serving from the original Redis until ready for a new maintenance window.
+
+Once the RDB is current, complete the final checks and run the restore/start sequence in Steps 4–5 below. After startup, check the six loaded module versions on every data pod:
+
+~~~bash
+(
+  set -euo pipefail
+  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+    echo "$pod"
+    redis_uat_ctl exec "$pod" -c redis -- sh -c 'REDISCLI_AUTH="$PASS" redis-cli --raw INFO modules | grep "^module:"'
+  done
+)
+~~~
+
+The loaded versions must match the source before applying any application patch. If restore fails, stop and share the error. Do not remove or unload the source modules and do not manually delete partial restore files.
 
 Run the following blocks in PuTTY, one at a time. Stop on any unexpected error. Keep the original Redis and Service intact.
 

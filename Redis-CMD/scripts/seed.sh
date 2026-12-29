@@ -12,6 +12,7 @@ esac
 # An authenticated loopback-only process loads the RDB before enabling AOF.
 # Keep the password out of command lines. This port is never exposed by a Service.
 printf 'requirepass %s\n' "$PASS" > /tmp/seed.conf
+redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }
 redis-server /tmp/seed.conf --port 16379 --bind 127.0.0.1 --dir /data --appendonly no --save "" &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true; rm -f /tmp/seed.conf' EXIT
