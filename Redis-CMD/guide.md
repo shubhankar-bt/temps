@@ -15,9 +15,12 @@
 - [ ] Step 4b-1/2 verification and 4b-5. Confirm shared ConfigMap and application Secret exist with the expected keys, check all Redis consumers and confirm Login's connection factory.
 - [x] Step 4c. Startup script updated, script ConfigMap applied, all three staged pods recreated, and existing Redis endpoint unchanged.
 - [x] Step 4c final verification. All three staged pods Running on separate workers with zero restarts, all PVCs Bound and all three verification messages passed.
-- [ ] Steps 5–7. Snapshot, restore, start Redis/Sentinel and migrate applications during maintenance.
+- [x] Step 5 snapshot test. BGSAVE succeeded; LASTSAVE increased and RDB status was OK (93 keys in db0 before save, 55 with TTL).
+- [ ] Step 5 final migration snapshot. Confirm all writers are paused and take a fresh snapshot immediately before copying.
+- [ ] Step 6. Backup copy failed because the illustrative directory does not exist. Restore and start have not run.
+- [ ] Step 7. Application migration pending.
 
-**Resume at Step 4b-5 (final application checks).** Do not repeat the script update, pod deletion, or patch generation. Retain the existing private patch directory. Sixteen deployment patch dry runs passed; a dry run alone does not verify referenced ConfigMap/Secret keys or Redis connectivity. Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
+**Current checkpoint: snapshot test passed; backup path error in Step 6.** Complete the remaining Step 4b-5 application checks first, and ensure maintenance is active before taking the final snapshot in Step 5. Then resume Step 6 using an actual approved backup directory. The previous copy did not run because mktemp failed. Do not repeat the script update, pod deletion, or patch generation. Retain the existing private patch directory. Sixteen deployment patch dry runs passed; a dry run alone does not verify referenced ConfigMap/Secret keys or Redis connectivity. Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
 
 If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4b-5.
 
@@ -372,7 +375,7 @@ Expect three Running pods at 0/2 Ready, three Bound PVCs, three verified message
 
 ## 5. During maintenance, take a final snapshot
 
-Block new requests, drain active work and pause every Redis writer, including jobs and autoscaling that could restart writers. Keep the old Redis up. Verify the source is the intended primary and has enough disk and memory for a snapshot.
+The earlier BGSAVE succeeded. It may have been taken while applications were still writing. Before the final migration snapshot, block new requests, drain active work and pause every Redis writer, including jobs and autoscaling that could restart writers. Keep the old Redis up. Confirm the existing application configuration checks are complete. If there was any interruption or uncertainty, rerun the final snapshot after all writers are paused. Verify the source is the intended primary and has enough disk and memory for a snapshot.
 
 ~~~bash
 redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO replication
@@ -392,19 +395,36 @@ Continue only if LASTSAVE increased, `rdb_bgsave_in_progress:0` and `rdb_last_bg
 
 ## 6. Copy, restore and start
 
-Replace `/approved/encrypted/path` with your restricted encrypted backup directory. Keep it outside the project.
+**Do not paste a placeholder backup path.** Enter a real, existing, approved restricted backup directory on the jump server when prompted. The RDB contains session data; use approved encrypted storage. Keep the backup outside Redis-CMD and GitHub. If no approved directory is available, obtain one before copying. If the previous copy failed, keep the original Redis running and reconfirm all writers are paused before taking a fresh snapshot in step 5.
+
+~~~bash
+read -r -p 'Enter the approved existing backup directory: ' BACKUP_BASE
+~~~
+
+Confirm the directory is valid before continuing:
+
+~~~bash
+if [[ $BACKUP_BASE == /* && -d $BACKUP_BASE && -w $BACKUP_BASE ]]; then echo 'Backup directory OK'; else echo 'STOP: choose an existing writable absolute directory'; fi
+~~~
 
 ~~~bash
 (
   set -eu
   umask 077
-  BACKUP=$(mktemp -d /approved/encrypted/path/redis.XXXXXXXX)
+  [[ $BACKUP_BASE == /* && -d $BACKUP_BASE && -w $BACKUP_BASE ]] || { echo 'STOP: invalid backup directory'; exit 1; }
+  BACKUP=$(mktemp -d -- "$BACKUP_BASE/redis.XXXXXXXX")
   echo "Backup directory: $BACKUP"
   redis_uat_ctl cp "$SOURCEPOD:/data/dump.rdb" "$BACKUP/frozen.rdb" -c "$SRC"
   test -s "$BACKUP/frozen.rdb"
   redis_uat_ctl cp "$BACKUP/frozen.rdb" fc-ha-0:/data/dump.rdb -c redis --no-preserve
-  bash ha.sh UAT restore
+  echo 'Backup copied to staged primary'
 )
+~~~
+
+Only after the copy succeeds, run:
+
+~~~bash
+bash ha.sh UAT restore
 ~~~
 
 Type `UAT-restore`. Require **Seed ready**. Compare key counts with step 5, allowing for keys that expired. Only then run:
