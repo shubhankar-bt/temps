@@ -2,7 +2,7 @@
 
 **Current checkpoint: 16 application deployment patches applied, desired replica counts restored, and all 16 rollouts reported successful.** All six Redis module versions match the source on every HA pod. Post-rollout HA status passed with one primary, two online replicas, healthy Sentinel quorum and AOF. Both replica offsets caught up in the sampled output.
 
-**ACL channel correction verified on all three Redis instances. New confirmed issue:** User Service starts but its RBAC permission cache warmer fails at PermissionCacheService.refreshRolePermissions (line 50) because Redis denies `KEYS`. Repeated failures open the defaultService circuit breaker. The final processed-role count does not prove successful cache warming. Communication Service recovery is not yet verified; Help Service's old connection also needs investigation. No further restore or application deployment patch loop is required.
+**Latest verified checkpoint:** all Redis HA pods are Ready, both replicas caught up at the sampled offsets and the full HA health check passed. All 16 migrated application pods are Running with zero restarts in the current listing, including the new Communication and User Service pods. New Redis has 74 keys, 36 expiring, 18 client connections and 5 Pub/Sub clients; old Redis has 58 keys and only one non-local observed connection, from Help Service (idle for several days). Help Service explicitly uses standalone Spring Data Redis host/port environment variables and was not covered by the 16 patches. User Service cache-warming success and the live/persistent KEYS rule still need explicit confirmation; its Running status alone is insufficient. No further restore or blanket patch loop is required.
 
 Keep UAT traffic blocked until the outstanding issues and session integrity checks are resolved. The evidence does not establish whether all old Redis writers were paused continuously from snapshot creation to cutover. If old writes occurred after the snapshot, or both systems received writes, retain both datasets and coordinate reconciliation before reopening traffic. Never reseed or switch back blindly now that applications have started against the new configuration.
 
@@ -21,118 +21,114 @@ printf '%s\n' "$CTX" "$NS" "$SOURCEPOD"
 bash ha.sh UAT pods
 ~~~
 
-## 1. START HERE — restore User Service permission warming
+## 1. START HERE — confirm User Service and KEYS correction
 
-The log confirms that existing code calls RedisTemplate.keys(). Allow just `KEYS` for compatibility with the current application. Keep other dangerous commands blocked. This exception applies to the existing shared FinCore ACL user; all its clients can use KEYS. KEYS scans the entire database and can block Redis, so replace this application call with an incremental scan or a role-key index before production, then remove the exception. Do not grant +@dangerous or +@all.
-
-### 1A. Permanent ConfigMap correction
-
-~~~bash
-(
-  set -euo pipefail
-  patch=$(mktemp)
-  trap 'rm -f "$patch"' EXIT
-  redis_uat_ctl get configmap fc-ha -o json | python3 -c '
-import json, sys
-cm = json.load(sys.stdin)
-script = cm["data"]["start.sh"]
-old = "-@dangerous +ping"
-new = "-@dangerous +keys +ping"
-if script.count(new) == 1:
-    pass
-elif script.count(old) == 1 and new not in script:
-    script = script.replace(old, new)
-else:
-    sys.exit("Unexpected ACL rule: stop and inspect")
-print(json.dumps({"metadata":{"resourceVersion":cm["metadata"]["resourceVersion"]},"data":{"start.sh":script}}))
-' > "$patch"
-  redis_uat_ctl patch configmap fc-ha --type=merge --patch-file "$patch" --dry-run=server -o name
-  redis_uat_ctl patch configmap fc-ha --type=merge --patch-file "$patch"
-)
-~~~
-
-~~~bash
-sed -i 's/-@dangerous +ping/-@dangerous +keys +ping/' scripts/start.sh
-sh -n scripts/start.sh
-grep -Fq -- '-@dangerous +keys +ping' scripts/start.sh && echo 'Local script updated'
-~~~
-
-### 1B. Apply the live ACL on all three Redis data pods
-
-~~~bash
-(
-  set -euo pipefail
-  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
-    echo "$pod"
-    redis_uat_ctl exec "$pod" -c redis -- sh -ec '
-      export REDISCLI_AUTH="$PASS"
-      test "$(redis-cli --raw ACL SETUSER fincore +keys)" = OK
-      test "$(redis-cli --raw ACL SAVE)" = OK
-      test "$(redis-cli --raw ACL DRYRUN fincore KEYS "*")" = OK
-      test "$(redis-cli --raw ACL DRYRUN fincore FLUSHALL)" != OK
-      echo "KEYS allowed; FLUSHALL blocked"
-    '
-  done
-)
-~~~
-
-The dry runs execute no data commands. Expect the same result on all three. Confirm the startup rule projected to each Redis pod:
+Communication Service is now 1/1 Running, zero restarts after 11 minutes in the supplied output. User Service is also 1/1 Running with zero restarts, but its earlier RBAC cache-warming error needs a functional check. Do not restart either service again unless a specific issue is found.
 
 ~~~bash
 for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
   echo "$pod"
-  redis_uat_ctl exec "$pod" -c redis -- sh -c 'grep -Fq -- "-@dangerous +keys +ping" /scripts/start.sh && echo "Startup rule OK"'
+  redis_uat_ctl exec "$pod" -c redis -- sh -ec '
+    export REDISCLI_AUTH="$PASS"
+    test "$(redis-cli --raw ACL DRYRUN fincore KEYS "*")" = OK
+    test "$(redis-cli --raw ACL DRYRUN fincore FLUSHALL)" != OK
+    grep -Fq -- "-@dangerous +keys +ping" /scripts/start.sh
+    echo "KEYS allowed; FLUSHALL blocked; startup rule OK"
+  '
 done
 ~~~
 
-If the projected script is not updated yet, wait and repeat this check. Do not restart Redis.
-
-### 1C. Restart only User Service once during UAT maintenance
-
-This reruns startup cache warming and creates a fresh circuit breaker instance after the ACL fix.
-
 ~~~bash
-redis_uat_ctl rollout restart deployment/user-deployment
-redis_uat_ctl rollout status deployment/user-deployment --timeout=300s
-redis_uat_ctl logs deployment/user-deployment --tail=200 | grep -Ei 'Started UserService|CacheWarmer|Cache Warming|Failed to refresh|NOPERM|CallNotPermittedException'
+redis_uat_ctl logs deployment/user-deployment | grep -Ei 'Started UserService|CacheWarmer|Cache Warming|Failed to refresh|NOPERM|CallNotPermittedException' | tail -40
 ~~~
 
-Wait until cache warming finishes. Confirm no new failed role refresh, permission or circuit breaker errors, and test RBAC with approved known users (including an intentionally unauthorized operation). A Running pod and processed-role count alone are insufficient.
+Expect the permission check on all three and successful warming without new errors. If any permission check fails, stop and revisit the prior KEYS ACL correction (GitHub commit c1acce07c69fd6ac35d42f05dfb7e4b86c0eadc2 contains the exact change instructions). Do not restart Redis. Test actual RBAC with allowed and denied operations. The KEYS exception is a compatibility measure; replace the application call with incremental SCAN or a role-key index before production, then remove the exception.
 
-### 1D. Confirm Communication Service recovery
+## 2. Migrate the remaining Help Service
+
+The current Help Service container explicitly sets standalone host and port. It still has a connection to original Redis. Verify its actual Java factory uses Spring Boot Sentinel auto-configuration or otherwise supports the new Sentinel settings before applying this patch. If it constructs a standalone factory manually, update that code first; do not assume environment changes alone are sufficient.
+
+Check the existing shared configuration and Secret key names only:
 
 ~~~bash
-redis_uat_ctl get pods -o wide | grep communication-deployment
-redis_uat_ctl logs deployment/communication-deployment --tail=100
-bash ha.sh UAT status
+redis_uat_ctl get configmap config-redis-ha -o go-template='{{range $key, $value := .data}}{{printf "%s\n" $key}}{{end}}'
+redis_uat_ctl get secret fc-ha-app -o go-template='{{range $key, $value := .data}}{{printf "%s\n" $key}}{{end}}'
 ~~~
 
-If Communication Service remains in CrashLoopBackOff and you have not yet restarted it following the confirmed channel correction, restart it once in the maintenance window:
+Confirm the five SPRING_DATA_REDIS configuration keys in the patch below exist and the Secret contains password. Keep traffic blocked and confirm Help Service has no in-flight work. The following creates a private backup and a strategic patch for Help Service only; it keeps existing client type, profile, other settings, and desired replica count. It removes the standalone host/port references and supplies the same Sentinel configuration and network-policy client label as the 16 migrated applications.
 
 ~~~bash
-redis_uat_ctl rollout restart deployment/communication-deployment
-redis_uat_ctl rollout status deployment/communication-deployment --timeout=300s
+umask 077
+HELP_PATCHDIR=$(mktemp -d "$HOME/.config/fc-ha/help-patch.XXXXXX")
+redis_uat_ctl get deployment help-service-deployment -o json > "$HELP_PATCHDIR/original.json"
+cat > "$HELP_PATCHDIR/sentinel.patch.yaml" <<'YAML'
+spec:
+  template:
+    metadata:
+      labels:
+        fc-ha-client: "true"
+    spec:
+      containers:
+      - name: help-service-container
+        env:
+        - name: SPRING_DATA_REDIS_HOST
+          $patch: delete
+        - name: SPRING_DATA_REDIS_PORT
+          $patch: delete
+        - name: SPRING_DATA_REDIS_SENTINEL_MASTER
+          valueFrom:
+            configMapKeyRef:
+              name: config-redis-ha
+              key: SPRING_DATA_REDIS_SENTINEL_MASTER
+        - name: SPRING_DATA_REDIS_SENTINEL_NODES
+          valueFrom:
+            configMapKeyRef:
+              name: config-redis-ha
+              key: SPRING_DATA_REDIS_SENTINEL_NODES
+        - name: SPRING_DATA_REDIS_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: config-redis-ha
+              key: SPRING_DATA_REDIS_USERNAME
+        - name: SPRING_DATA_REDIS_SENTINEL_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: config-redis-ha
+              key: SPRING_DATA_REDIS_SENTINEL_USERNAME
+        - name: SPRING_DATA_REDIS_SSL_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: config-redis-ha
+              key: SPRING_DATA_REDIS_SSL_ENABLED
+        - name: SPRING_DATA_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: fc-ha-app
+              key: password
+        - name: SPRING_DATA_REDIS_SENTINEL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: fc-ha-app
+              key: password
+YAML
+redis_uat_ctl patch deployment help-service-deployment --type=strategic --patch-file "$HELP_PATCHDIR/sentinel.patch.yaml" --dry-run=server -o name
 ~~~
 
-Check new logs and verify 1/1 Running with a stable restart count after 60 seconds. If it fails again, inspect the new failure rather than repeatedly restarting.
-
-Share only redacted diagnostic excerpts and permission verification results; do not share raw ACL logs, role/user data, passwords, session data or infrastructure addresses.
-
-## 2. Check Help Service and old Redis users
+If the backup or dry run fails, stop. Check the five ConfigMap keys and approved client configuration before applying. Preserve the backup privately; never upload it. No other workload is changed.
 
 ~~~bash
+redis_uat_ctl patch deployment help-service-deployment --type=strategic --patch-file "$HELP_PATCHDIR/sentinel.patch.yaml"
+redis_uat_ctl rollout status deployment help-service-deployment --timeout=300s
 redis_uat_ctl get pods -o wide | grep help-service
-redis_uat_ctl get deployment help-service-deployment -o jsonpath='{range .spec.template.spec.containers[*]}{"Container: "}{.name}{"\n"}{range .envFrom[*]}{"ConfigMap: "}{.configMapRef.name}{" Secret: "}{.secretRef.name}{"\n"}{end}{range .env[*]}{.name}{"\n"}{end}{end}'
 ~~~
 
-This prints references and environment variable names, not values. Review the Help Service Redis connection configuration and its actual factory before preparing a separate patch if needed. Do not change the old shared Redis Service or ConfigMap. Check Gateway, external clients and jobs too.
+Verify the new Help Service logs and exercise an actual Redis-dependent Help Service operation. Confirm the new pod uses HA, not another Redis or localhost. Inspect original Redis clients locally:
 
 ~~~bash
 redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CLIENT LIST
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO keyspace
 ~~~
 
-Inspect the client addresses locally against the pod list. The observed Help Service connection was idle for several days, so it does not by itself establish an active write or data divergence. Do not upload raw CLIENT LIST output. Confirm all FinCore consumers are routed to the same authoritative Redis before reopening traffic. Airflow Redis and Redis Vector are separate systems and must not be altered.
+Expect the previous Help Service connection to be gone after old pod termination. A local administrative connection is normal. Check Gateway, external clients and jobs too; do not upload raw CLIENT LIST. Do not change Airflow Redis or Redis Vector.
 
 ## 3. Confirm application connections and overall health
 
