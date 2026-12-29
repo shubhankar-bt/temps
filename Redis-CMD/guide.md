@@ -1,112 +1,94 @@
-# Redis HA in UAT • PuTTY
+# Redis HA in UAT • Linux / PuTTY
 
-## Start here • five read-only checks
+**Start here.** Paste one block at a time in the same Bash window. Stop on any error. Blocks A–F leave the existing Redis running and make no persistent cluster changes. Keep the output private.
 
-Run **one command at a time** in PuTTY. Wait for the prompt to return. These checks do not change Redis. Keep internal values and shortcut definitions out of public posts.
+## 1. Confirm UAT and find the existing Redis
 
-**1. Check the kubeconfig path**
+**A. Open the folder and reuse your UAT settings.** This works even if you are already inside Redis-CMD. Use a trusted copy that other users cannot modify. Leave the YAML unchanged.
 
 ~~~bash
-echo "$KUBECONFIG"
+cd /media/UAT-Deployments/Redis-CMD && pwd
+ls ha.sh redis-ha.yaml scripts/ config/linux.env.example
+CFG="${KUBECONFIG:-}"
+SRC=redis-container
+KEYDIR="$HOME/.config/fc-ha/uat-keys"
+printf 'Kubeconfig: %s\nNamespace: %s\nStorage class: %s\n' "$CFG" "${NS:-}" "${STORAGE:-}"
 ~~~
 
-**2. List Redis pods in UAT**
-
-Enter your verified UAT namespace when prompted. Run the second command separately.
+Check the folder and the single absolute UAT kubeconfig path. If either is wrong or missing, stop. If namespace and storage class are already correct, skip the next two prompts. Otherwise paste each line separately and enter the approved UAT value when asked.
 
 ~~~bash
 read -r -p 'UAT namespace: ' NS
 ~~~
 
 ~~~bash
-kc get pods -n "${NS:?Enter the UAT namespace first}" | grep redis
+read -r -p 'UAT storage class: ' STORAGE
 ~~~
 
-**3. Check the API URL**
+**B. Use kubectl directly.** No shell shortcuts are required.
 
 ~~~bash
-kc config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
+CTX=$(/usr/local/bin/kubectl --kubeconfig "${CFG:?Missing UAT kubeconfig}" config current-context)
+redis_uat_ctl() {
+  /usr/local/bin/kubectl --kubeconfig "${CFG:?}" --context "${CTX:?}" -n "${NS:?}" "$@"
+}
+printf 'Context: %s\n' "$CTX"
 ~~~
 
-**4. Check the namespace UID**
+Continue only if the context matches UAT.
+
+**C. Find the source pod and image automatically.**
 
 ~~~bash
-kc get namespace "${NS:?Enter the UAT namespace first}" -o jsonpath='{.metadata.uid}{"\n"}'
+API=$(redis_uat_ctl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+NSUID=$(redis_uat_ctl get namespace "$NS" -o jsonpath='{.metadata.uid}')
+SOURCEPOD=$(redis_uat_ctl get pods -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+IMAGE=$(redis_uat_ctl get pod "${SOURCEPOD:?Missing source pod}" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}')
 ~~~
 
-**5. Inspect your shell shortcuts**
+**D. Verify the target before saving.**
 
 ~~~bash
-type k
-type kc
-type kubectl
-~~~
-
-If a command hangs, press Ctrl+C once and note which command stalled. If `kc` is unavailable, skip to check 5. An undefined `k` is fine. If the API or UID is missing, or the target is uncertain, stop before installation. The steps below use `redis_uat_ctl` so your existing shortcuts stay unchanged. Use that name in place of `k` in the troubleshooting notes too.
-
-## Deployment steps
-
-**Do steps 1–4 after the checks pass. Stop before step 5 until the maintenance window.** Keep the original Redis running throughout. Run one block at a time in the same Bash session. Stop on any error.
-
-## 1. Open the folder and confirm UAT
-
-If you are already in Redis-CMD, skip the cd line. Otherwise start in your UAT deployments directory.
-
-~~~bash
-cd Redis-CMD
-pwd
-ls ha.sh redis-ha.yaml scripts/ config/linux.env.example
-echo "$KUBECONFIG"
-~~~
-
-Linux names are case-sensitive. If your folder is called `redis-cmd`, use that spelling. Use a trusted copy in a directory other users cannot modify. You do not need to edit the YAML or scripts.
-
-Keep the namespace you entered above. Set the approved storage class only if it is not already set in this shell.
-
-~~~bash
-if [[ -z ${STORAGE:-} ]]; then read -r -p 'UAT storage class: ' STORAGE; fi
-printf '%s\n' "$NS" "$STORAGE"
-~~~
-
-Use the active UAT kubeconfig. If the printed path is empty, relative or contains several paths, set CFG manually to one verified absolute UAT file instead.
-
-~~~bash
-CFG="${KUBECONFIG:-}"
-# If needed, replace the line above with CFG=/absolute/path/to/uat-kubeconfig
-CTX=$(command kubectl --kubeconfig "$CFG" config current-context)
-redis_uat_ctl() { command kubectl --kubeconfig "$CFG" --context "$CTX" -n "$NS" "$@"; }
-API=$(redis_uat_ctl config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
-NSUID=$(redis_uat_ctl get namespace "$NS" -o 'jsonpath={.metadata.uid}')
-printf '%s\n' "$CTX" "$API" "$NS" "$NSUID"
+printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" "STORAGE=$STORAGE" "SOURCEPOD=$SOURCEPOD" "IMAGE=$IMAGE"
 redis_uat_ctl get pods -l app=redis-server -o wide
 redis_uat_ctl get endpointslices -l kubernetes.io/service-name=redis-service -o wide
 ~~~
 
-**Check:** confirm the cluster and namespace against your UAT records. Expect one running `redis-deployment-…` pod matching the old Service endpoint. Never use the Airflow or vector Redis pod.
+All values must be present. Compare the context, API, namespace, UID and storage class with your UAT records. The Service must point only to the single Ready `redis-deployment-…` pod. Exclude Airflow and vector Redis. If a command hangs, press Ctrl+C and stop.
 
-## 2. Create UAT.env and check the setup
+## 2. Save the private settings and run the dry run
 
-This block finds the running pod and image automatically. It does not overwrite an existing configuration.
+**E. Create UAT.env once.** If it already exists, compare it privately with block D and [the template](config/linux.env.example). Continue only if it matches. Never upload this file.
 
 ~~~bash
-SRC=redis-container
-KEYDIR="$HOME/.config/fc-ha/uat-keys"
-SOURCEPOD=$(redis_uat_ctl get pods -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
 (
   set -euC
   umask 077
+  [[ $CFG == /* && -f $CFG && -r $CFG && -n $CTX && $API == https://* && -n $NS && -n $NSUID && -n $STORAGE ]] || { echo 'STOP: check UAT settings'; exit 1; }
   [[ $SOURCEPOD == redis-deployment-* && $SOURCEPOD != *$'\n'* ]] || { echo 'STOP: expected one standalone pod'; exit 1; }
-  IMAGE=$(redis_uat_ctl get pod "$SOURCEPOD" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}')
-  [[ $IMAGE == *@sha256:* ]] || { echo 'STOP: missing full image digest'; exit 1; }
+  [[ $IMAGE =~ ^[[:alnum:]_.:/-]+@sha256:[a-f0-9]{64}$ ]] || { echo 'STOP: missing full image digest'; exit 1; }
   mkdir -p "$KEYDIR"
-  printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" \
-    "IMAGE=$IMAGE" "STORAGE=$STORAGE" "KEYDIR=$KEYDIR" "TLS=off" \
-    > "$HOME/.config/fc-ha/UAT.env"
-  bash ha.sh UAT check
+  cat > "$HOME/.config/fc-ha/UAT.env" <<EOF
+CFG=$CFG
+CTX=$CTX
+API=$API
+NS=$NS
+NSUID=$NSUID
+IMAGE=$IMAGE
+STORAGE=$STORAGE
+KEYDIR=$KEYDIR
+TLS=off
+EOF
 )
 ~~~
 
-**Check:** look for `Dry run passed`. If UAT.env already exists, review it privately against [the template](config/linux.env.example), then run `bash ha.sh UAT check`. Do not run install twice.
+**F. Check before installing.**
+
+~~~bash
+bash ha.sh UAT check
+~~~
+
+**Pause here.** Continue to step 3 only after seeing **Dry run passed** and confirming worker capacity, storage and quotas. If HA is already installed, skip this dry run and use `bash ha.sh UAT pods` instead.
 
 ## 3. Prepare passwords and install
 
@@ -158,7 +140,7 @@ redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null
 redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null
 ~~~
 
-**STOP HERE until maintenance.** If you reconnect to PuTTY, repeat step 1 and only the first three variable assignments in step 2. Recheck the original pod and Service. Do not repeat installation.
+**STOP HERE until maintenance.** If you reconnect to PuTTY, repeat only blocks A–D in step 1. Recheck the original pod and Service. Do not repeat installation.
 
 ## 5. During maintenance, take a final snapshot
 
