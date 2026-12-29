@@ -2,7 +2,7 @@
 
 **Current checkpoint: 16 application deployment patches applied, desired replica counts restored, and all 16 rollouts reported successful.** All six Redis module versions match the source on every HA pod. Post-rollout HA status passed with one primary, two online replicas, healthy Sentinel quorum and AOF. Both replica offsets caught up in the sampled output.
 
-**Outstanding issues:** Communication Service's subscription to `fincore_cache_evict_topic` is denied by Redis ACL. The ACL log also reports five denied `KEYS` commands (client IP matched User Service in the previous pod list); investigate separately, since `KEYS` is deliberately blocked. Help Service still has an old Redis connection. No further installation, restore or deployment patch loop is required.
+**ACL channel correction verified:** the ConfigMap patch succeeded, the local startup script was updated, all three Redis instances passed subscription/publish ACL checks, and all three projected startup scripts contain the new rule. Communication Service remains in CrashLoopBackOff with six prior restarts; it has not yet proven a healthy startup after the ACL fix. The ACL log also reports five earlier denied `KEYS` commands (client IP matched User Service in the previous pod listing). Help Service still has an old Redis connection to investigate. No further Redis ACL channel patch, restore or deployment patch loop is required.
 
 Keep UAT traffic blocked until the outstanding issues and session integrity checks are resolved. The evidence does not establish whether all old Redis writers were paused continuously from snapshot creation to cutover. If old writes occurred after the snapshot, or both systems received writes, retain both datasets and coordinate reconciliation before reopening traffic. Never reseed or switch back blindly now that applications have started against the new configuration.
 
@@ -21,97 +21,40 @@ printf '%s\n' "$CTX" "$NS" "$SOURCEPOD"
 bash ha.sh UAT pods
 ~~~
 
-## 1. START HERE — fix the confirmed cache eviction channel
+## 1. START HERE — restart and verify Communication Service only
 
-The ACL log confirms that Communication Service cannot subscribe to `fincore_cache_evict_topic`. The GitHub startup script has been corrected. Apply the same exact channel rule to the live UAT startup ConfigMap and all three Redis data pods. Do not restart Redis or grant all channel permissions.
-
-### 1A. Save the permanent rule in the live ConfigMap
-
-Run in the existing PuTTY session. This changes only the start.sh key of the current ConfigMap, preserving all of its other scripts and existing settings.
+The permanent and live channel ACL changes are already verified. Do not repeat the channel patch or restart Redis. The last Communication Service pod listing shows CrashLoopBackOff with six restarts and no new log in the last two minutes. During the approved UAT maintenance window, restart only this application deployment once instead of waiting for its retry backoff.
 
 ~~~bash
-(
-  set -euo pipefail
-  patch=$(mktemp)
-  trap 'rm -f "$patch"' EXIT
-  redis_uat_ctl get configmap fc-ha -o json | python3 -c '
-import json, sys
-cm = json.load(sys.stdin)
-script = cm["data"]["start.sh"]
-old = "&notifications:progress -@all"
-new = "&notifications:progress &fincore_cache_evict_topic -@all"
-if script.count(new) == 1:
-    pass
-elif script.count(old) == 1 and new not in script:
-    script = script.replace(old, new)
-else:
-    sys.exit("Unexpected ACL rule: stop and inspect")
-print(json.dumps({"metadata":{"resourceVersion":cm["metadata"]["resourceVersion"]},"data":{"start.sh":script}}))
-' > "$patch"
-  redis_uat_ctl patch configmap fc-ha --type=merge --patch-file "$patch" --dry-run=server -o name
-  redis_uat_ctl patch configmap fc-ha --type=merge --patch-file "$patch"
-)
-~~~
-
-Keep the downloaded local startup script consistent with the corrected GitHub version:
-
-~~~bash
-sed -i 's/&notifications:progress -@all/\&notifications:progress \&fincore_cache_evict_topic -@all/' scripts/start.sh
-sh -n scripts/start.sh
-grep -Fq '&fincore_cache_evict_topic' scripts/start.sh && echo 'Local script updated'
-~~~
-
-### 1B. Fix the live Redis ACL on every instance
-
-~~~bash
-(
-  set -euo pipefail
-  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
-    echo "$pod"
-    redis_uat_ctl exec "$pod" -c redis -- sh -ec '
-      export REDISCLI_AUTH="$PASS"
-      test "$(redis-cli --raw ACL SETUSER fincore "&fincore_cache_evict_topic")" = OK
-      test "$(redis-cli --raw ACL SAVE)" = OK
-      test "$(redis-cli --raw ACL DRYRUN fincore SUBSCRIBE fincore_cache_evict_topic)" = OK
-      test "$(redis-cli --raw ACL DRYRUN fincore PUBLISH fincore_cache_evict_topic test)" = OK
-      echo "Subscription and publish permission OK"
-    '
-  done
-)
-~~~
-
-Expect permission OK on all three. The dry runs do not publish a message. No passwords are printed. The startup ConfigMap is the durable source of the ACL on restart; wait until its updated script is projected to all pods:
-
-~~~bash
-for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
-  echo "$pod"
-  redis_uat_ctl exec "$pod" -c redis -- sh -c 'grep -Fq "&fincore_cache_evict_topic" /scripts/start.sh && echo "Startup rule OK"'
-done
-~~~
-
-If a pod does not show Startup rule OK yet, wait for the ConfigMap projection and repeat this read-only check. Do not recreate pods to force it.
-
-### 1C. Check Communication Service and User Service
-
-Allow the existing Communication Service pod to retry automatically.
-
-~~~bash
+redis_uat_ctl rollout restart deployment/communication-deployment
+redis_uat_ctl rollout status deployment/communication-deployment --timeout=300s
 redis_uat_ctl get pods -o wide | grep communication-deployment
-redis_uat_ctl logs deployment/communication-deployment --since=2m --tail=100
+redis_uat_ctl logs deployment/communication-deployment --tail=100
 ~~~
 
-Wait until the service finishes startup. Repeat the pod check after 60 seconds; Ready must remain 1/1 and restart count must stop increasing. If it still fails, inspect the latest exception rather than repeatedly restarting it.
+Expect the new pod to finish application startup, remain 1/1 Running, and have no new Redis permission errors. Wait 60 seconds and check its status again.
 
-Check the User Service separately. The ACL log shows the `KEYS` command was denied, and the previous pod IP matched User Service. A Running pod does not establish that its cache invalidation works.
+~~~bash
+sleep 60
+redis_uat_ctl get pods -o wide | grep communication-deployment
+~~~
+
+If the new application pod fails, inspect the latest previous log:
+
+~~~bash
+redis_uat_ctl logs deployment/communication-deployment --previous --tail=120
+~~~
+
+Do not repeatedly restart it. Share only redacted exception excerpts (no session, OTP, credentials or internal infrastructure details).
+
+Check User Service separately. The earlier Redis ACL log showed five denied KEYS calls; a Ready pod does not establish that cache invalidation works.
 
 ~~~bash
 redis_uat_ctl logs deployment/user-deployment --since=30m | grep -Ei 'NOPERM|RedisSystemException|RedisCommandExecutionException|permission|cache.evict' | tail -60
 bash ha.sh UAT status
 ~~~
 
-If `KEYS` is required by existing application code, discuss a narrowly scoped explicit compatibility permission before granting it; `KEYS` may block Redis while scanning a large keyspace. Prefer converting the application to incremental SCAN before production. Do not grant all dangerous commands.
-
-Share only redacted error excerpts and the three permission checks. Do not upload raw ACL logs, credentials, tokens, session data or internal infrastructure details.
+If KEYS is required by existing application code, discuss an explicit compatibility permission before granting it. Prefer incremental SCAN before production, and do not grant all dangerous commands.
 
 ## 2. Check Help Service and old Redis users
 
