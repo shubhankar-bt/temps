@@ -1,34 +1,22 @@
 # UAT Redis HA — remaining steps
 
-**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The corrected module scripts and ConfigMap are now applied. Recreating the staged pods is the remaining correction step. No new Redis primary is active yet.
+**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The corrected module scripts, ConfigMap and staged pod recreation are complete. The RDB has not yet been restored. No new Redis primary is active yet.
 
-## START HERE — recreate the staged HA pods
+## START HERE — restore with Redis Stack modules
 
-The module correction has been applied successfully to the local scripts and Kubernetes ConfigMap. All seven libraries are readable in all three pods, and all staging checks passed before the ConfigMap update. Do not repeat the script patch or ConfigMap update.
+The module correction and staged pod recreation are complete. All three replacement pods are Running on separate workers, zero restarts, all three PVCs Bound, and all three verification messages passed. The original Service endpoint is unchanged. The RDB is present on fc-ha-0 and no seed or release marker was found.
 
-Recreate only the three staged HA pods so their startup processes read the corrected scripts. The PVCs, including the copied RDB, remain attached to the StatefulSet. The original standalone Redis is unaffected.
+Before restoring, confirm the maintenance and client checks below. The copied RDB is usable only if all Redis writers have remained paused since the snapshot. If any writes resumed, follow Steps 2–4 to pause, take a fresh snapshot and copy it again. No need to reinstall, reapply the ConfigMap or delete pods again.
 
-~~~bash
-redis_uat_ctl delete pod fc-ha-0 fc-ha-1 fc-ha-2
-~~~
-
-Wait for the replacement pods to become Running (0/2 Ready is expected). Run these one at a time:
+If the backup is current and all writers remain paused, go directly to Step 4 restore:
 
 ~~~bash
-bash ha.sh UAT pods
+bash ha.sh UAT restore
 ~~~
 
-~~~bash
-bash ha.sh UAT verify
-~~~
+When the prompt appears, type `UAT-restore` and press Enter. Wait for **Seed ready**. Only then continue to Step 5. If restore fails, share the error and do not retry blindly.
 
-~~~bash
-redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'test -s /data/dump.rdb && test ! -e /data/seeded && test ! -e /data/release && echo "RDB present, ready for restore"'
-~~~
-
-Expect three verified messages, three Bound PVCs, unchanged original Service endpoint, and RDB present. Do not delete the source Redis or any PVC. If a pod is Pending, wait or inspect it with describe. If the module correction is not visible in the new pods or a verification fails, stop before restore.
-
-### D. Resume restoration
+### After successful restore and startup — verify module versions
 
 Confirm maintenance and all writers paused. If the original Redis received writes since the copied snapshot, follow the fresh snapshot and copy procedure below before restore. If UAT traffic was paused for too long, continue serving from the original Redis until ready for a new maintenance window.
 
