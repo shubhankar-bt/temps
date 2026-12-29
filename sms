@@ -1,143 +1,186 @@
 
+[root@fcuatgateway Redis-CMD]# (
+  set -euo pipefail
+  bash ha.sh UAT verify
+  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+    redis_uat_ctl exec "$pod" -c redis -- sh -c 'for f in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do test -r "/opt/redis-stack/lib/$f" || { echo "Missing $f"; exit 1; }; done; test ! -e /data/seeded && test ! -e /data/release && test ! -e /data/appendonlydir && echo "Libraries OK, still staged"'
+  done
+)
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+/usr/bin/redis-server
+/usr/bin/redis-cli
+/usr/bin/redis-check-rdb
+/usr/bin/timeout
+/usr/bin/head
+/usr/bin/grep
+/usr/bin/seq
+/usr/bin/sleep
+/usr/bin/mv
+/usr/bin/touch
+/usr/bin/cat
+/usr/bin/rm
+fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local verified
+/usr/bin/redis-server
+/usr/bin/redis-cli
+/usr/bin/redis-check-rdb
+/usr/bin/timeout
+/usr/bin/head
+/usr/bin/grep
+/usr/bin/seq
+/usr/bin/sleep
+/usr/bin/mv
+/usr/bin/touch
+/usr/bin/cat
+/usr/bin/rm
+fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
+/usr/bin/redis-server
+/usr/bin/redis-cli
+/usr/bin/redis-check-rdb
+/usr/bin/timeout
+/usr/bin/head
+/usr/bin/grep
+/usr/bin/seq
+/usr/bin/sleep
+/usr/bin/mv
+/usr/bin/touch
+/usr/bin/cat
+/usr/bin/rm
+fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local verified
+Libraries OK, still staged
+Libraries OK, still staged
+Libraries OK, still staged
 [root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli MODULE LIST
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO modules
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO server | grep '^redis_version:'
-redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'find /opt /usr/local/lib /usr/lib -type f \( -iname "*search*.so" -o -iname "*rejson*.so" -o -iname "*bloom*.so" -o -iname "*timeseries*.so" \) 2>/dev/null'
-redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'for f in /data/dump.rdb /data/seeded /data/release /data/appendonlydir; do if [ -e "$f" ]; then echo "$f exists"; fi; done'
-name
-timeseries
-ver
-11206
-path
-/opt/redis-stack/lib/redistimeseries.so
-args
-
-name
-search
-ver
-21020
-path
-/opt/redis-stack/lib/redisearch.so
-args
-MAXSEARCHRESULTS
-10000
-MAXAGGREGATERESULTS
-10000
-name
-redisgears_2
-ver
-20020
-path
-/opt/redis-stack/lib/redisgears.so
-args
-v8-plugin-path
-/opt/redis-stack/lib/libredisgears_v8_plugin.so
-name
-RedisCompat
-ver
-1
-path
-/opt/redis-stack/lib/rediscompat.so
-args
-
-name
-bf
-ver
-20816
-path
-/opt/redis-stack/lib/redisbloom.so
-args
-
-name
-ReJSON
-ver
-20809
-path
-/opt/redis-stack/lib/rejson.so
-args
-
-# Modules
-module:name=timeseries,ver=11206,api=1,filters=0,usedby=[],using=[],options=[]
-module:name=search,ver=21020,api=1,filters=0,usedby=[],using=[ReJSON],options=[handle-io-errors]
-module:name=redisgears_2,ver=20020,api=1,filters=0,usedby=[],using=[],options=[]
-module:name=RedisCompat,ver=1,api=1,filters=0,usedby=[],using=[],options=[]
-module:name=bf,ver=20816,api=1,filters=0,usedby=[],using=[],options=[handle-io-errors]
-module:name=ReJSON,ver=20809,api=1,filters=0,usedby=[search],using=[],options=[handle-io-errors]
-
-# search_version
-search_version:2.10.20
-search_redis_version:7.4.7 - oss
-
-# search_index
-search_number_of_indexes:0
-search_number_of_active_indexes:0
-search_number_of_active_indexes_running_queries:0
-search_number_of_active_indexes_indexing:0
-search_total_active_write_threads:0
-
-# search_fields_statistics
-
-# search_memory
-search_used_memory_indexes:0
-search_used_memory_indexes_human:0
-search_smallest_memory_index:0
-search_smallest_memory_index_human:0
-search_largest_memory_index:0
-search_largest_memory_index_human:0
-search_total_indexing_time:0
-search_used_memory_vector_index:0
-
-# search_cursors
-search_global_idle:0
-search_global_total:0
-
-# search_gc
-search_bytes_collected:0
-search_total_cycles:0
-search_total_ms_run:0
-search_total_docs_not_collected_by_gc:0
-search_marked_deleted_vectors:0
-
-# search_queries
-search_total_queries_processed:0
-search_total_query_commands:0
-search_total_query_execution_time_ms:0
-search_total_active_queries:0
-
-# search_warnings_and_errors
-search_errors_indexing_failures:0
-search_errors_for_index_with_max_failures:0
-search_OOM_indexing_failures_indexes_count:0
-
-# search_dialect_statistics
-search_dialect_1:0
-search_dialect_2:0
-search_dialect_3:0
-search_dialect_4:0
-
-# search_runtime_configurations
-search_enableGC:ON
-search_minimal_term_prefix:2
-search_minimal_stem_length:4
-search_maximal_prefix_expansions:200
-search_query_timeout_ms:500
-search_timeout_policy:return
-search_cursor_read_size:1000
-search_cursor_max_idle_time:300000
-search_max_doc_table_size:1000000
-search_max_search_results:10000
-search_max_aggregate_results:10000
-search_gc_scan_size:100
-search_min_phonetic_term_length:3
-search_bm25std_tanh_factor:4
-
-# redisgears_2_UninitialisedBackends
-redisgears_2_backend_name:js
-redis_version:7.4.7
-/opt/redis-stack/lib/rejson.so
-/opt/redis-stack/lib/redistimeseries.so
-/opt/redis-stack/lib/redisbloom.so
-/opt/redis-stack/lib/redisearch.so
-/data/dump.rdb exists
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# python3 - <<'PY'
+from pathlib import Path
+base = Path("scripts")
+changes = {}
+common = base / "common.sh"
+content = common.read_text()
+helper = r'''# Redis Stack images use these same module arguments in their original launcher.
+# Plain Redis images have no Stack library directory and require no modules.
+redis_module_config() {
+  lib=/opt/redis-stack/lib
+  [ -d "$lib" ] || return 0
+  for file in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do
+    [ -r "$lib/$file" ] || { echo "Missing Redis Stack library: $lib/$file" >&2; return 1; }
+  done
+  printf '%s\n' \
+    "loadmodule $lib/rediscompat.so" \
+    "loadmodule $lib/redisearch.so MAXSEARCHRESULTS 10000 MAXAGGREGATERESULTS 10000" \
+    "loadmodule $lib/redistimeseries.so" \
+    "loadmodule $lib/rejson.so" \
+    "loadmodule $lib/redisbloom.so" \
+    "loadmodule $lib/redisgears.so v8-plugin-path $lib/libredisgears_v8_plugin.so"
+}
+'''
+if "redis_module_config() {" not in content:
+    content = content.rstrip() + "\n\n" + helper
+elif helper.strip() not in content:
+    raise SystemExit("STOP: unexpected module helper; inspect common.sh")
+changes[common] = content
+replacements = [
+    ("seed.sh", "redis-server /tmp/seed.conf --port", "redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }\nredis-server /tmp/seed.conf --port"),
+    ("start.sh", 'END\nif [ "$primary"', 'END\nredis_module_config >> redis.conf\nif [ "$primary"'),
+    ("manage.sh", "    test -w /data && test -w /tmp || exit 1", "    redis_module_config >/dev/null\n    test -w /data && test -w /tmp || exit 1"),
+]
+for name, old, new in replacements:
+    f = base / name
+    content = f.read_text()
+    if new not in content:
+        if content.count(old) != 1:
+            raise SystemExit("STOP: unexpected script contents: " + name)
+        content = content.replace(old, new, 1)
+    changes[f] = content
+if "resetchannels &fincore:* &notifications:push &notifications:progress" not in changes[base / "start.sh"]:
+    raise SystemExit("STOP: notification ACL correction is missing")
+for f, content in changes.items():
+    f.write_text(content)
+    print("Updated", f)
+PY
+Updated scripts/common.sh
+Updated scripts/seed.sh
+Updated scripts/start.sh
+Updated scripts/manage.sh
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# (
+  set -e
+  for f in common seed start manage; do sh -n "scripts/$f.sh"; done
+  grep -F 'redis_module_config >> /tmp/seed.conf' scripts/seed.sh
+  grep -F 'redis_module_config >> redis.conf' scripts/start.sh
+)
+redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }
+redis_module_config >> redis.conf
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# (
+  set -euo pipefail
+  bash ha.sh UAT verify
+  redis_uat_ctl create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=client -o yaml | redis_uat_ctl apply -f -
+  redis_uat_ctl get configmap fc-ha -o jsonpath='{.data.common\.sh}' | grep -F 'loadmodule $lib/redisearch.so'
+)
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+/usr/bin/redis-server
+/usr/bin/redis-cli
+/usr/bin/redis-check-rdb
+/usr/bin/timeout
+/usr/bin/head
+/usr/bin/grep
+/usr/bin/seq
+/usr/bin/sleep
+/usr/bin/mv
+/usr/bin/touch
+/usr/bin/cat
+/usr/bin/rm
+fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local verified
+/usr/bin/redis-server
+/usr/bin/redis-cli
+/usr/bin/redis-check-rdb
+/usr/bin/timeout
+/usr/bin/head
+/usr/bin/grep
+/usr/bin/seq
+/usr/bin/sleep
+/usr/bin/mv
+/usr/bin/touch
+/usr/bin/cat
+/usr/bin/rm
+fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
+/usr/bin/redis-server
+/usr/bin/redis-cli
+/usr/bin/redis-check-rdb
+/usr/bin/timeout
+/usr/bin/head
+/usr/bin/grep
+/usr/bin/seq
+/usr/bin/sleep
+/usr/bin/mv
+/usr/bin/touch
+/usr/bin/cat
+/usr/bin/rm
+fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local verified
+configmap/fc-ha configured
+    "loadmodule $lib/redisearch.so MAXSEARCHRESULTS 10000 MAXAGGREGATERESULTS 10000" \
 [root@fcuatgateway Redis-CMD]#
