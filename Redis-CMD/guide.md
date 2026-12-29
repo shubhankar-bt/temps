@@ -1,10 +1,56 @@
 # Redis HA in UAT • PuTTY
 
-**Do steps 1–4 now. Stop before step 5 until the maintenance window.** Keep the original Redis running throughout. Run one block at a time in the same Bash session. Stop on any error.
+## Start here • five read-only checks
+
+Run **one command at a time** in PuTTY. Wait for the prompt to return. These checks do not change Redis. Keep internal values and shortcut definitions out of public posts.
+
+**1. Check the kubeconfig path**
+
+~~~bash
+echo "$KUBECONFIG"
+~~~
+
+**2. List Redis pods in UAT**
+
+Enter your verified UAT namespace when prompted. Run the second command separately.
+
+~~~bash
+read -r -p 'UAT namespace: ' NS
+~~~
+
+~~~bash
+kc get pods -n "${NS:?Enter the UAT namespace first}" | grep redis
+~~~
+
+**3. Check the API URL**
+
+~~~bash
+kc config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
+~~~
+
+**4. Check the namespace UID**
+
+~~~bash
+kc get namespace "${NS:?Enter the UAT namespace first}" -o jsonpath='{.metadata.uid}{"\n"}'
+~~~
+
+**5. Inspect your shell shortcuts**
+
+~~~bash
+type k
+type kc
+type kubectl
+~~~
+
+If a command hangs, press Ctrl+C once and note which command stalled. If `kc` is unavailable, skip to check 5. An undefined `k` is fine. If the API or UID is missing, or the target is uncertain, stop before installation. The steps below use `redis_uat_ctl` so your existing shortcuts stay unchanged. Use that name in place of `k` in the troubleshooting notes too.
+
+## Deployment steps
+
+**Do steps 1–4 after the checks pass. Stop before step 5 until the maintenance window.** Keep the original Redis running throughout. Run one block at a time in the same Bash session. Stop on any error.
 
 ## 1. Open the folder and confirm UAT
 
-From your UAT deployments directory run:
+If you are already in Redis-CMD, skip the cd line. Otherwise start in your UAT deployments directory.
 
 ~~~bash
 cd Redis-CMD
@@ -15,11 +61,11 @@ echo "$KUBECONFIG"
 
 Linux names are case-sensitive. If your folder is called `redis-cmd`, use that spelling. Use a trusted copy in a directory other users cannot modify. You do not need to edit the YAML or scripts.
 
-Set the **two values** below to your UAT namespace and approved storage class. If already set in this shell, skip these two lines.
+Keep the namespace you entered above. Set the approved storage class only if it is not already set in this shell.
 
 ~~~bash
-NS='YOUR_UAT_NAMESPACE'
-STORAGE='YOUR_UAT_STORAGE_CLASS'
+if [[ -z ${STORAGE:-} ]]; then read -r -p 'UAT storage class: ' STORAGE; fi
+printf '%s\n' "$NS" "$STORAGE"
 ~~~
 
 Use the active UAT kubeconfig. If the printed path is empty, relative or contains several paths, set CFG manually to one verified absolute UAT file instead.
@@ -27,13 +73,13 @@ Use the active UAT kubeconfig. If the printed path is empty, relative or contain
 ~~~bash
 CFG="${KUBECONFIG:-}"
 # If needed, replace the line above with CFG=/absolute/path/to/uat-kubeconfig
-CTX=$(kubectl --kubeconfig "$CFG" config current-context)
-k() { kubectl --kubeconfig "$CFG" --context "$CTX" -n "$NS" "$@"; }
-API=$(k config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
-NSUID=$(k get namespace "$NS" -o 'jsonpath={.metadata.uid}')
+CTX=$(command kubectl --kubeconfig "$CFG" config current-context)
+redis_uat_ctl() { command kubectl --kubeconfig "$CFG" --context "$CTX" -n "$NS" "$@"; }
+API=$(redis_uat_ctl config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
+NSUID=$(redis_uat_ctl get namespace "$NS" -o 'jsonpath={.metadata.uid}')
 printf '%s\n' "$CTX" "$API" "$NS" "$NSUID"
-k get pods -l app=redis-server -o wide
-k get endpointslices -l kubernetes.io/service-name=redis-service -o wide
+redis_uat_ctl get pods -l app=redis-server -o wide
+redis_uat_ctl get endpointslices -l kubernetes.io/service-name=redis-service -o wide
 ~~~
 
 **Check:** confirm the cluster and namespace against your UAT records. Expect one running `redis-deployment-…` pod matching the old Service endpoint. Never use the Airflow or vector Redis pod.
@@ -45,12 +91,12 @@ This block finds the running pod and image automatically. It does not overwrite 
 ~~~bash
 SRC=redis-container
 KEYDIR="$HOME/.config/fc-ha/uat-keys"
-SOURCEPOD=$(k get pods -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+SOURCEPOD=$(redis_uat_ctl get pods -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
 (
   set -euC
   umask 077
   [[ $SOURCEPOD == redis-deployment-* && $SOURCEPOD != *$'\n'* ]] || { echo 'STOP: expected one standalone pod'; exit 1; }
-  IMAGE=$(k get pod "$SOURCEPOD" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}')
+  IMAGE=$(redis_uat_ctl get pod "$SOURCEPOD" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}')
   [[ $IMAGE == *@sha256:* ]] || { echo 'STOP: missing full image digest'; exit 1; }
   mkdir -p "$KEYDIR"
   printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" \
@@ -107,9 +153,9 @@ Expect **three verified messages**. If installation stops, inspect [troubleshoot
 - Save the old deployment settings and replica counts. Confirm the source uses `/data/dump.rdb` and both containers have tar.
 
 ~~~bash
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli CONFIG GET dir dbfilename
-k exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null
-k exec fc-ha-0 -c redis -- tar --help >/dev/null
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CONFIG GET dir dbfilename
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null
+redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null
 ~~~
 
 **STOP HERE until maintenance.** If you reconnect to PuTTY, repeat step 1 and only the first three variable assignments in step 2. Recheck the original pod and Service. Do not repeat installation.
@@ -119,17 +165,17 @@ k exec fc-ha-0 -c redis -- tar --help >/dev/null
 Block new requests, drain active work and pause every Redis writer, including jobs and autoscaling that could restart writers. Keep the old Redis up. Verify the source is the intended primary and has enough disk and memory for a snapshot.
 
 ~~~bash
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO replication
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO keyspace
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli BGSAVE
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO replication
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO keyspace
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli BGSAVE
 ~~~
 
 Wait for the save to finish, then check:
 
 ~~~bash
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
-k exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO persistence
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO persistence
 ~~~
 
 Continue only if LASTSAVE increased, `rdb_bgsave_in_progress:0` and `rdb_last_bgsave_status:ok`.
@@ -144,9 +190,9 @@ Replace `/approved/encrypted/path` with your restricted encrypted backup directo
   umask 077
   BACKUP=$(mktemp -d /approved/encrypted/path/redis.XXXXXXXX)
   echo "Backup directory: $BACKUP"
-  k cp "$SOURCEPOD:/data/dump.rdb" "$BACKUP/frozen.rdb" -c "$SRC"
+  redis_uat_ctl cp "$SOURCEPOD:/data/dump.rdb" "$BACKUP/frozen.rdb" -c "$SRC"
   test -s "$BACKUP/frozen.rdb"
-  k cp "$BACKUP/frozen.rdb" fc-ha-0:/data/dump.rdb -c redis --no-preserve
+  redis_uat_ctl cp "$BACKUP/frozen.rdb" fc-ha-0:/data/dump.rdb -c redis --no-preserve
   bash ha.sh UAT restore
 )
 ~~~
