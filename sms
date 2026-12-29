@@ -184,3 +184,47 @@ spec:
       targetPort: 6379
   type: ClusterIP
 
+
+
+# ===== UAT Redis checks | Linux jump server (PuTTY / Bash) =====
+# Copy only this block into interactive Bash. Do not execute the whole sms file.
+# Read-only. Keep the output private. Never paste credentials or kubeconfig contents.
+(
+  set -eo pipefail
+  # A. Kubeconfig location and selected context. kc must be your usual kubectl shortcut.
+  printf 'KUBECONFIG=%s\n' "${KUBECONFIG:-$HOME/.kube/config}"
+  ls -la "$HOME/.kube/" || echo 'Check your custom kubeconfig path.'
+  kc config current-context
+
+  # B. Check the API server and verify the intended UAT namespace.
+  kc config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
+  read -r -p 'Enter the verified UAT namespace (blank cancels): ' NS
+  [[ -n "$NS" ]] || exit 1
+  kc get namespace "$NS" -o jsonpath='{.metadata.uid}{"\n"}'
+
+  # C. Select the standalone Redis pod only. Stop during rolling updates.
+  POD=$(kc get pods -n "$NS" -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  if [[ "$POD" != redis-deployment-* || "$POD" == *$'\n'* ]]; then
+    echo 'Expected exactly one running redis-deployment pod. Check the deployment and labels.'
+    exit 1
+  fi
+  echo "Selected $NS/$POD"
+  kc get pod "$POD" -n "$NS" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}{"\n"}'
+
+  # D. Redis and Sentinel binaries.
+  kc exec -n "$NS" "$POD" -c redis-container -- redis-server --version
+  kc exec -n "$NS" "$POD" -c redis-container -- redis-sentinel --version
+
+  # E. CLI TLS options and current server ports. These do not prove a TLS handshake.
+  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli --help 2>&1 | grep -i tls || echo 'TLS options not confirmed. Check CLI support.'
+  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli CONFIG GET port tls-port
+
+  # F. Key counts and memory only. No session values.
+  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli INFO keyspace
+  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli INFO memory | grep used_memory_human
+
+  # G. Service accounts and persistent volume claims.
+  kc get sa -n "$NS"
+  kc get pvc -n "$NS"
+)
+# ===== End of UAT Redis checks =====
