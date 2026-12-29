@@ -134,3 +134,53 @@ NAME                       PROVISIONER              RECLAIMPOLICY   VOLUMEBINDIN
 h06-vks-sp-5 (default)     csi.vsphere.vmware.com   Delete          Immediate              true                   384d
 h06-vks-sp-5-latebinding   csi.vsphere.vmware.com   Delete          WaitForFirstConsumer   true                   384d
 [root@fcuatgateway ENV-Microservice]#
+
+
+
+
+
+
+
+
+
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-deployment
+  namespace: uat-cbops1 # Use the same namespace as your app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-server
+  template:
+    metadata:
+      labels:
+        app: redis-server
+    spec:
+      containers:
+      - name: redis-container
+        # Use a standard Redis image
+        image: h06vksharbor.corp.ad.sbi/cbops/redis-server:latest        
+        env:
+          - name: ALLOW_EMPTY_PASSWORD
+            value: "yes"          
+        ports:
+        - containerPort: 6379
+        imagePullPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service # This name becomes the internal DNS hostname
+  namespace: uat-cbops1
+spec:
+  selector:
+    app: redis-server
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379
+  type: ClusterIP
+
