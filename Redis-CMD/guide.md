@@ -11,14 +11,15 @@
 - [x] F. Server-side dry run passed.
 - [x] Step 3. Both password files created, Kubernetes resources installed, three new pods Running on three separate workers, zero restarts, all three 5Gi PVCs Bound, and all three staging verification checks passed.
 - [x] Step 4a. Source RDB location and both tar checks completed (operator confirmed).
-- [ ] Step 4b. Prepare shared application connection settings. Login and Common Master YAML reviewed; Login's actual Redis connection factory must still be confirmed.
+- [x] Step 4b-3 and 4b-4. Sixteen deployment patches prepared and all sixteen server-side dry runs passed.
+- [ ] Step 4b-1/2 verification and 4b-5. Confirm shared ConfigMap and application Secret exist with the expected keys, check all Redis consumers and confirm Login's connection factory.
 - [x] Step 4c. Startup script updated, script ConfigMap applied, all three staged pods recreated, and existing Redis endpoint unchanged.
-- [ ] Step 4c final verification. Two staged pods passed; the third was Pending at the last check.
+- [x] Step 4c final verification. All three staged pods Running on separate workers with zero restarts, all PVCs Bound and all three verification messages passed.
 - [ ] Steps 5–7. Snapshot, restore, start Redis/Sentinel and migrate applications during maintenance.
 
-**Resume at the Step 4c final verification below.** Do not repeat the script update or pod deletion. Once all three staged pods pass, finish Step 4b if it is still pending. Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
+**Resume at Step 4b-5 (final application checks).** Do not repeat the script update, pod deletion, or patch generation. Retain the existing private patch directory. Sixteen deployment patch dry runs passed; a dry run alone does not verify referenced ConfigMap/Secret keys or Redis connectivity. Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
 
-If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4b.
+If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4b-5.
 
 ## 1. Confirm UAT and find the existing Redis
 
@@ -177,7 +178,7 @@ Expect `/data`, `dump.rdb` and both tar OK messages. Stop on any error.
 
 ### 4b. Prepare application connection changes (copy-paste commands)
 
-Finish the Step 4c final verification first. Then execute the blocks below in the same PuTTY shell. These commands create only a separate ConfigMap and prepare local patches. They do not restart any applications. Keep the existing config-redis unchanged.
+The Step 4c final verification and patch preparation are complete in UAT. The earlier commands below are retained for reference. Resume at 4b-5. These commands create only a separate ConfigMap and prepare local patches. They do not restart any applications. Keep the existing config-redis unchanged.
 
 **4b-1. Create the shared ConfigMap once**
 
@@ -275,7 +276,25 @@ The patch uses explicit environment references to the shared ConfigMap and Secre
 
 All patches should pass the server-side dry run. No live deployment change occurs. Preserve the directory path for the maintenance window. If an error occurs, stop and inspect it. Do not run the patch without --dry-run=server yet.
 
-**4b-5. Confirm Java compatibility before cutover**
+**4b-5. START HERE — final application checks before cutover**
+
+First confirm the five shared ConfigMap settings and the expected application Secret key. Do not display the Secret contents.
+
+~~~bash
+redis_uat_ctl get configmap config-redis-ha -o yaml
+redis_uat_ctl get secret fc-ha-app -o go-template='{{range $key, $value := .data}}{{printf "%s\n" $key}}{{end}}'
+~~~
+
+Expect the three Sentinel addresses on port 26379, master and usernames fincore, SSL false, and the Secret key password. Check the existing patch directory (do not regenerate it):
+
+~~~bash
+printf '%s\n' "$PATCHDIR"
+ls "$PATCHDIR"/*.patch.json | wc -l
+~~~
+
+Expect 16. If the shell was reopened, set PATCHDIR to the original private directory path from patch generation first. Confirm there are no Redis consumers missing from the list (Gateway, external clients, StatefulSets, scheduled jobs, etc.). The process-status workload had a pre-existing CrashLoopBackOff; investigate or agree its treatment before migration.
+
+
 
 The Login application.yml has an additional custom root redis section. Search the Login source for RedisStandaloneConfiguration, LettuceConnectionFactory, JedisConnectionFactory and custom redis property bindings. If it constructs its own standalone factory, update that factory to support Sentinel first. The common-utilities RedisConfig injects Spring-managed RedisConnectionFactory in the reviewed code and may stay unchanged. Confirm the deployed versions. Check all Redis consumers, custom Redis URL/cluster settings, ConfigMap overrides, Pub/Sub channels and any non-Spring clients. A successful Kubernetes dry run does not test application connectivity.
 
@@ -283,9 +302,9 @@ Do not apply any application patches until Step 7. Preserve existing database, T
 
 ### 4c. Update the notification channel permissions before restore
 
-**CURRENT CHECKPOINT — final verification only.** The startup script and ConfigMap corrections are already applied. The pods were recreated; two were Running and the third was Pending in the latest output. The original Service endpoint and all three PVCs remained unchanged. The apply annotation warning is expected for the first apply of a previously imperatively created ConfigMap.
+**Completed in UAT.** The startup script and ConfigMap corrections are already applied. All three recreated pods are Running with zero restarts and passed staging verification. The commands below are kept as troubleshooting reference. The original Service endpoint and all three PVCs remained unchanged. The apply annotation warning is expected for the first apply of a previously imperatively created ConfigMap.
 
-Run once now:
+To recheck if needed:
 
 ~~~bash
 bash ha.sh UAT pods
