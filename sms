@@ -1,71 +1,605 @@
 
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# (
+  set -euo pipefail
+  patch=$(mktemp)
+  trap 'rm -f "$patch"' EXIT
+  redis_uat_ctl get configmap fc-ha -o json | python3 -c '
+import json, sys
+cm = json.load(sys.stdin)
+script = cm["data"]["start.sh"]
+old = "&notifications:progress -@all"
+new = "&notifications:progress &fincore_cache_evict_topic -@all"
+if script.count(new) == 1:
+    pass
+elif script.count(old) == 1 and new not in script:
+    script = script.replace(old, new)
+else:
+    sys.exit("Unexpected ACL rule: stop and inspect")
+print(json.dumps({"metadata":{"resourceVersion":cm["metadata"]["resourceVersion"]},"data":{"start.sh":script}}))
+' > "$patch"
+  redis_uat_ctl patch configmap fc-ha --type=merge --patch-file "$patch" --dry-run=server -o name
+  redis_uat_ctl patch configmap fc-ha --type=merge --patch-file "$patch"
+)
+configmap/fc-ha
+configmap/fc-ha patched
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# sed -i 's/&notifications:progress -@all/\&notifications:progress \&fincore_cache_evict_topic -@all/' scripts/start.sh
+sh -n scripts/start.sh
+grep -Fq '&fincore_cache_evict_topic' scripts/start.sh && echo 'Local script updated'
+Local script updated
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# (
+  set -euo pipefail
+  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+    echo "$pod"
+    redis_uat_ctl exec "$pod" -c redis -- sh -ec '
+      export REDISCLI_AUTH="$PASS"
+      test "$(redis-cli --raw ACL SETUSER fincore "&fincore_cache_evict_topic")" = OK
+      test "$(redis-cli --raw ACL SAVE)" = OK
+      test "$(redis-cli --raw ACL DRYRUN fincore SUBSCRIBE fincore_cache_evict_topic)" = OK
+      test "$(redis-cli --raw ACL DRYRUN fincore PUBLISH fincore_cache_evict_topic test)" = OK
+      echo "Subscription and publish permission OK"
+    '
+  done
+)
+fc-ha-0
+Subscription and publish permission OK
+fc-ha-1
+Subscription and publish permission OK
+fc-ha-2
+Subscription and publish permission OK
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]# for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
   echo "$pod"
-  redis_uat_ctl exec "$pod" -c redis -- sh -c 'REDISCLI_AUTH="$PASS" redis-cli --raw ACL LOG 30'
+  redis_uat_ctl exec "$pod" -c redis -- sh -c 'grep -Fq "&fincore_cache_evict_topic" /scripts/start.sh && echo "Startup rule OK"'
 done
 fc-ha-0
-count
-1
-reason
-channel
-context
-toplevel
-object
-fincore_cache_evict_topic
-username
-fincore
-age-seconds
-93.205
-client-info
-id=216 addr=192.168.3.43:43146 laddr=192.168.2.42:6379 fd=34 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=51 qbuf-free=20423 argv-mem=34 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37810 events=r cmd=subscribe user=fincore redir=-1 resp=3 lib-name=Lettuce lib-ver=7.8.0.RELEASE/4d12c0c
-entry-id
-2
-timestamp-created
-1798545996455
-timestamp-last-updated
-1798545996455
-count
-5
-reason
-channel
-context
-toplevel
-object
-fincore_cache_evict_topic
-username
-fincore
-age-seconds
-197.472
-client-info
-id=194 addr=192.168.3.43:42286 laddr=192.168.2.42:6379 fd=34 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=51 qbuf-free=20423 argv-mem=34 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37810 events=r cmd=subscribe user=fincore redir=-1 resp=3 lib-name=Lettuce lib-ver=7.8.0.RELEASE/4d12c0c
-entry-id
-0
-timestamp-created
-1798545739252
-timestamp-last-updated
-1798545892188
-count
-5
-reason
-command
-context
-toplevel
-object
-keys
-username
-fincore
-age-seconds
-335.35
-client-info
-id=150 addr=192.168.3.50:50080 laddr=192.168.2.42:6379 fd=28 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=37 qbuf-free=20437 argv-mem=20 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37796 events=r cmd=keys user=fincore redir=-1 resp=3 lib-name=Lettuce lib-ver=7.5.2.RELEASE/5728917
-entry-id
-1
-timestamp-created
-1798545754240
-timestamp-last-updated
-1798545754310
+Startup rule OK
 fc-ha-1
-
+Startup rule OK
 fc-ha-2
-
+Startup rule OK
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m27s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               28m
+fc-ha-1                                               2/2     Running            0               28m
+fc-ha-2                                               2/2     Running            0               28m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               9m59s
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               9m59s
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m40s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m29s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               28m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               28m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m42s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m30s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m43s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m31s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m44s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m32s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m45s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m36s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m49s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m37s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m50s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m37s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m50s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m38s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m51s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m39s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m52s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m42s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m55s
+[root@fcuatgateway Redis-CMD]# kgp
+NAME                                                  READY   STATUS             RESTARTS        AGE
+airflow-api-server-6d4795479d-5k8rp                   1/1     Running            0               4d22h
+airflow-dag-processor-85667979c9-dpcbc                2/2     Running            0               4d22h
+airflow-redis-0                                       1/1     Running            0               4d22h
+airflow-scheduler-6df568c856-ndlkk                    2/2     Running            0               4d22h
+airflow-statsd-5d9c68755c-tc246                       1/1     Running            0               4d22h
+airflow-triggerer-0                                   2/2     Running            0               4d22h
+airflow-worker-0                                      2/2     Running            0               4d22h
+airflow-worker-1                                      2/2     Running            0               4d22h
+airflow-worker-2                                      2/2     Running            0               4d22h
+akhq-b4457f875-cgmfj                                  1/1     Running            0               4d22h
+analytics-deployment-7d9454857d-9th5t                 1/1     Running            0               10m
+common-master-deployment-6c5bf9c8fd-x46dr             1/1     Running            0               10m
+common-request-deployment-8878c74c7-m8c7c             1/1     Running            0               10m
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m43s ago)   10m
+dashboard-deployment-77559948fd-nm8kc                 1/1     Running            0               10m
+debezium-server-86c8fbbbcb-6vthl                      1/1     Running            0               4d22h
+enquiry-service-deployment-78fdf6f4d6-vdcjd           1/1     Running            0               10m
+fc-ha-0                                               2/2     Running            0               29m
+fc-ha-1                                               2/2     Running            0               29m
+fc-ha-2                                               2/2     Running            0               29m
+finny-deployment-787c9b8d98-fqj2j                     1/1     Running            0               4d22h
+help-service-deployment-55858888c9-w6hd7              1/1     Running            2 (4d22h ago)   4d22h
+kafka-0                                               1/1     Running            0               4d22h
+login-deployment-7d994978d4-pqsdb                     1/1     Running            0               10m
+notification-deployment-6fb85d45d9-7h8lz              1/1     Running            0               10m
+postgres-db-667b7688cb-pjlmt                          1/1     Running            0               4d22h
+process-status-deployment-84d9d89f59-42l7t            1/1     Running            0               10m
+react-app-deployment-6c4f65b56d-nlj5n                 1/1     Running            0               73m
+redis-deployment-76dd498cc-t8hxz                      1/1     Running            0               4d22h
+redis-vector-deployment-f655c7b74-d8pmn               1/1     Running            0               4d22h
+report-builder-deployment-c8f6566cc-hk9mb             1/1     Running            0               10m
+report-deployment-7d9955d5cf-msk8j                    1/1     Running            0               10m
+spark-operator-controller-b874cd5bc-d56w7             1/1     Running            0               4d22h
+spark-operator-webhook-59bf5df4c8-qhsqm               1/1     Running            0               4d22h
+spark-thrift-5d74b48447-dcbnz                         1/1     Running            0               4d22h
+template-config-deployment-5bb9bd5789-kmctd           1/1     Running            0               10m
+transactions-deployment-ff5f4f995-58nsc               1/1     Running            0               10m
+user-deployment-5c9974b8c7-jxgd4                      1/1     Running            0               10m
+voucher-enquiry-service-deployment-7f7745d949-q6wjv   1/1     Running            0               10m
+voucher-service-deployment-865cb79c6-d4t6k            1/1     Running            0               9m56s
+[root@fcuatgateway Redis-CMD]# redis_uat_ctl get pods -o wide | grep communication-deployment
+communication-deployment-754f5c6f57-hj48h             0/1     CrashLoopBackOff   6 (2m51s ago)   10m     192.168.3.43   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# redis_uat_ctl logs deployment/communication-deployment --since=2m --tail=100
 [root@fcuatgateway Redis-CMD]#
