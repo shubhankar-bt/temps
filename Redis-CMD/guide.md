@@ -1,12 +1,12 @@
 # UAT Redis HA — final steps
 
-**Current checkpoint: Seed ready.** The module-compatible restore succeeded. All six modules loaded, the RDB checksum passed, 58 keys loaded from 77 saved keys (19 had already expired), and AOF rewrite completed successfully. The new Redis processes have not yet been started permanently. No need to repeat the installation, module correction, pod recreation, backup copy or restore.
+**Current checkpoint: Redis HA startup completed.** The module-compatible restore succeeded. All six modules loaded, the RDB checksum passed, 58 keys loaded from 77 saved keys (19 had already expired), and AOF rewrite completed successfully. All three HA pods satisfied the Kubernetes Ready condition after startup. The Sentinel quorum, connected replicas, module versions and persistence still require final status verification. No need to repeat installation, module correction, pod recreation, backup copy, restore or startup.
 
-**Before starting:** the source must have remained authoritative with all writers continuously paused since the copied snapshot. If any source writes resumed, stop here and arrange a fresh staged seed while preserving the backup and original Redis. Do not overwrite seeded data or delete PVCs. A successful restore does not prove the snapshot is current.
+**Before application cutover:** the source must have remained authoritative with all writers continuously paused since the copied snapshot. If any source writes resumed, stop before applying application patches and arrange a safe data refresh while preserving the backup and original Redis. Do not overwrite the running HA data or delete PVCs. A successful restore does not prove the snapshot is current.
 
 A warning about RedisAI API was logged but RedisGears loaded successfully; the source module inventory did not include RedisAI. RedisJSON's defragmentation warning was non-fatal. Verify the six module versions after permanent startup.
 
-Run the following in PuTTY one block at a time. If all application and maintenance prerequisites in Steps 1–2 have already been confirmed, go directly to Step 3.
+Run the following in PuTTY one block at a time. First go directly to Step 3 for read-only HA health verification, then complete any outstanding application and maintenance prerequisites in Steps 1–2 before Step 4.
 
 ## 1. Confirm remaining maintenance prerequisites
 
@@ -23,10 +23,9 @@ SRC=redis-container
 SOURCEPOD=$(redis_uat_ctl get pods -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
 printf '%s\n' "$CTX" "$NS" "$SOURCEPOD"
 bash ha.sh UAT pods
-bash ha.sh UAT verify
 ~~~
 
-Confirm the verified UAT identity, one original Redis pod, the original Service endpoint unchanged, three new Running pods on separate workers, three Bound PVCs and three verified messages. The new pods should be 0/2 Ready until startup.
+Confirm the verified UAT identity, one original Redis pod, the original Service endpoint unchanged, three new Running pods on separate workers and three Bound PVCs. The new pods should be 2/2 Ready now. The pre-start verify command is no longer applicable.
 
 Check the shared application configuration:
 
@@ -104,17 +103,11 @@ redis_uat_ctl get pods -o wide
 redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CLIENT LIST
 ~~~
 
-Wait for the old application pods to terminate and confirm no remaining clients can write to the source. Check external clients separately. Do not upload raw CLIENT LIST output to a public repository. If a writer remained active after the original snapshot, stop before startup. The restored data may be stale. A fresh staged seed is required.
+Wait for the old application pods to terminate and confirm no remaining clients can write to the source. Check external clients separately. Do not upload raw CLIENT LIST output to a public repository. If a writer remained active after the original snapshot, stop before application cutover. The restored data may be stale. A fresh staged seed is required.
 
-## 3. START HERE — start and verify the new Redis HA
+## 3. START HERE — verify the running Redis HA
 
-Seed ready is confirmed. Run only after confirming the snapshot is current and all writers remain paused.
-
-~~~bash
-printf '%s\n' 'UAT-start' | bash ha.sh UAT start
-~~~
-
-This command supplies the UAT-start confirmation explicitly.
+Startup succeeded and all three Ready conditions were met. Do not rerun start or restore. Run:
 
 ~~~bash
 bash ha.sh UAT pods
