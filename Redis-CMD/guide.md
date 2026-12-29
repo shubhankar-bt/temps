@@ -1,40 +1,12 @@
-# UAT Redis HA — remaining steps
+# UAT Redis HA — final steps
 
-**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The corrected module scripts, ConfigMap and staged pod recreation are complete. The latest restore was again cancelled because the confirmation was blank. The RDB has not yet been restored. No new Redis primary is active yet.
+**Current checkpoint: Seed ready.** The module-compatible restore succeeded. All six modules loaded, the RDB checksum passed, 58 keys loaded from 77 saved keys (19 had already expired), and AOF rewrite completed successfully. The new Redis processes have not yet been started permanently. No need to repeat the installation, module correction, pod recreation, backup copy or restore.
 
-## START HERE — restore with Redis Stack modules
+**Before starting:** the source must have remained authoritative with all writers continuously paused since the copied snapshot. If any source writes resumed, stop here and arrange a fresh staged seed while preserving the backup and original Redis. Do not overwrite seeded data or delete PVCs. A successful restore does not prove the snapshot is current.
 
-The module correction and staged pod recreation are complete. All three replacement pods are Running on separate workers, zero restarts, all three PVCs Bound, and all three verification messages passed. The original Service endpoint is unchanged. The RDB is present on fc-ha-0 and no seed or release marker was found.
+A warning about RedisAI API was logged but RedisGears loaded successfully; the source module inventory did not include RedisAI. RedisJSON's defragmentation warning was non-fatal. Verify the six module versions after permanent startup.
 
-Before restoring, confirm the maintenance and client checks below. The copied RDB is usable only if all Redis writers have remained paused since the snapshot. If any writes resumed, follow Steps 2–4 to pause, take a fresh snapshot and copy it again. No need to reinstall, reapply the ConfigMap or delete pods again.
-
-If the backup is current and all writers remain paused, go directly to Step 4 restore:
-
-~~~bash
-printf '%s\n' 'UAT-restore' | bash ha.sh UAT restore
-~~~
-
-This command supplies the explicit UAT-restore confirmation itself. Wait for **Seed ready**. Only then continue to Step 5. If restore fails, share the error and do not retry blindly.
-
-### After successful restore and startup — verify module versions
-
-Confirm maintenance and all writers paused. If the original Redis received writes since the copied snapshot, follow the fresh snapshot and copy procedure below before restore. If UAT traffic was paused for too long, continue serving from the original Redis until ready for a new maintenance window.
-
-Once the RDB is current, complete the final checks and run the restore/start sequence in Steps 4–5 below. After startup, check the six loaded module versions on every data pod:
-
-~~~bash
-(
-  set -euo pipefail
-  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
-    echo "$pod"
-    redis_uat_ctl exec "$pod" -c redis -- sh -c 'REDISCLI_AUTH="$PASS" redis-cli --raw INFO modules | grep "^module:"'
-  done
-)
-~~~
-
-Do not run the module INFO command before successful restore and startup. Connection refused at this stage only means Redis is not listening yet. The loaded versions must match the source before applying any application patch. If restore fails, stop and share the error. Do not remove or unload the source modules and do not manually delete partial restore files.
-
-Run the following blocks in PuTTY, one at a time. Stop on any unexpected error. Keep the original Redis and Service intact.
+Run the following in PuTTY one block at a time. If all application and maintenance prerequisites in Steps 1–2 have already been confirmed, go directly to Step 3.
 
 ## 1. Confirm remaining maintenance prerequisites
 
@@ -85,16 +57,11 @@ Before continuing, confirm:
 - No conflicting Redis URL or cluster configuration, and notification/progress channels match the allowed ACL. Preserve database, serializers, TTLs and key formats.
 - UAT network isolation is effective (Redis TCP is unencrypted), and the pre-existing process-status CrashLoopBackOff is understood.
 
-The backup copy has succeeded. Keep that existing RDB private; do not upload any backup directory to GitHub. The latest log shows it was placed inside the project folder; ensure it is excluded from all uploads and keep an approved restricted copy. Only select a new approved backup directory if a fresh copy is needed.
+The backup and restore succeeded. Keep the existing RDB private, outside any GitHub upload scope, and retain an approved restricted copy.
 
-~~~bash
-read -r -p 'Enter existing approved backup directory: ' BACKUP_BASE
-if [[ $BACKUP_BASE == /* && -d $BACKUP_BASE && -w $BACKUP_BASE ]]; then echo 'Backup directory OK'; else echo 'STOP: select an existing writable absolute directory'; fi
-~~~
+## 2. Confirm paused traffic and Redis writers (if not already verified)
 
-## 2. Confirm paused traffic and Redis writers
-
-If maintenance is already active, confirm all the following prerequisites remain satisfied. If not, schedule maintenance with the UAT team before restoring. Block new requests, drain active work, pause scheduled jobs, external writers and autoscaling that could restart workloads. Keep the original Redis running. Do not scale Airflow or Redis Vector.
+If maintenance is already active, confirm all the following prerequisites remain satisfied. If not, stop and arrange maintenance and a fresh staged seed before cutover. Block new requests, drain active work, pause scheduled jobs, external writers and autoscaling that could restart workloads. Keep the original Redis running. Do not scale Airflow or Redis Vector.
 
 Review autoscalers/jobs and confirm any applicable ones are paused and their original settings recorded.
 
@@ -137,70 +104,17 @@ redis_uat_ctl get pods -o wide
 redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CLIENT LIST
 ~~~
 
-Wait for the old application pods to terminate and confirm no remaining clients can write to the source. Check external clients separately. Do not upload raw CLIENT LIST output to a public repository. If a writer remains or traffic is not drained, stop and resolve it before taking the snapshot.
+Wait for the old application pods to terminate and confirm no remaining clients can write to the source. Check external clients separately. Do not upload raw CLIENT LIST output to a public repository. If a writer remained active after the original snapshot, stop before startup. The restored data may be stale. A fresh staged seed is required.
 
-## 3. Reuse the copied snapshot if it is still current
+## 3. START HERE — start and verify the new Redis HA
 
-The latest BGSAVE completed successfully and the copy to fc-ha-0 succeeded. If all Redis writers have remained paused continuously since the snapshot and no newer writes occurred, skip the snapshot and copy commands below and go directly to the restore command in Step 4. Otherwise take a fresh snapshot after pausing every writer, then repeat the copy before restore.
-
-~~~bash
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO replication
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO keyspace
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli BGSAVE
-~~~
-
-Wait a few seconds and check:
-
-~~~bash
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli LASTSAVE
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli INFO persistence
-~~~
-
-Continue only if the source is the intended master, LASTSAVE increased, rdb_bgsave_in_progress is 0 and rdb_last_bgsave_status is ok. Keep all writers paused until cutover completes.
-
-## 4. Restore into the new Redis (current checkpoint)
-
-Only repeat the copy block if a fresh snapshot was needed in Step 3. The previous copy succeeded.
-
-~~~bash
-(
-  set -eu
-  umask 077
-  [[ $BACKUP_BASE == /* && -d $BACKUP_BASE && -w $BACKUP_BASE ]] || { echo 'STOP: invalid backup directory'; exit 1; }
-  [[ $SOURCEPOD == redis-deployment-* && $SOURCEPOD != *$'\n'* ]]
-  BACKUP=$(mktemp -d -- "$BACKUP_BASE/redis.XXXXXXXX")
-  echo "Backup directory: $BACKUP"
-  redis_uat_ctl cp "$SOURCEPOD:/data/dump.rdb" "$BACKUP/frozen.rdb" -c "$SRC"
-  test -s "$BACKUP/frozen.rdb"
-  redis_uat_ctl cp "$BACKUP/frozen.rdb" fc-ha-0:/data/dump.rdb -c redis --no-preserve
-  echo 'Backup copied successfully'
-)
-~~~
-
-Save the printed backup path privately. Once the copied snapshot is confirmed current, check the target without modifying it:
-
-~~~bash
-redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'test -s /data/dump.rdb && test ! -e /data/seeded && test ! -e /data/release && test ! -e /data/appendonlydir && echo "Ready for restore"'
-~~~
-
-If the output is Ready for restore, execute the following command by itself:
-
-~~~bash
-printf '%s\n' 'UAT-restore' | bash ha.sh UAT restore
-~~~
-
-The command supplies the explicit UAT-restore confirmation itself, avoiding the blank confirmation that cancelled the earlier attempt. Expect **Seed ready**. Compare the restored key counts with the snapshot (some TTL keys may expire naturally). This command validates the RDB and creates persistent AOF data. If restore fails, do not delete any files or rerun blindly.
-
-## 5. Start and verify the new Redis HA
-
-Run this only after Step 4 prints Seed ready. The previous start failed because restore had not created the seeded marker.
+Seed ready is confirmed. Run only after confirming the snapshot is current and all writers remain paused.
 
 ~~~bash
 printf '%s\n' 'UAT-start' | bash ha.sh UAT start
 ~~~
 
-This command supplies the UAT-start confirmation explicitly. Run it only after Seed ready.
+This command supplies the UAT-start confirmation explicitly.
 
 ~~~bash
 bash ha.sh UAT pods
@@ -209,7 +123,21 @@ bash ha.sh UAT status
 
 Expected outcome is all three pods 2/2 Ready, three Sentinels in agreement, one primary, two online replicas, replication and AOF healthy. If discovery has not settled, wait and rerun status. Do not repeat start blindly or run demo/switch in UAT. Keep traffic paused if health checks fail.
 
-## 6. Switch the applications
+Verify the loaded modules on each Redis data pod:
+
+~~~bash
+(
+  set -euo pipefail
+  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
+    echo "$pod"
+    redis_uat_ctl exec "$pod" -c redis -- sh -c 'REDISCLI_AUTH="$PASS" redis-cli --raw INFO modules | grep "^module:"'
+  done
+)
+~~~
+
+Each pod must report RedisCompat, search, timeseries, ReJSON, bf and redisgears_2 at the same versions as the source before applying the application patches.
+
+## 4. Switch the applications
 
 Apply the reviewed patches while the application deployments are still scaled to zero. If any deployment changed since preparation, inspect it and repeat the dry run before applying. Do not change the old config-redis or redis-service.
 
@@ -260,7 +188,7 @@ Check rollouts:
 
 Investigate any failed rollout before reopening traffic. Do not ignore an unexpected failure. Keep the old Redis available but do not allow applications to write to it.
 
-## 7. Final testing and reopen UAT
+## 5. Final testing and reopen UAT
 
 ~~~bash
 bash ha.sh UAT status
