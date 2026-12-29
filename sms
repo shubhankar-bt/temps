@@ -1,9 +1,55 @@
 
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# printf '%s\n' 'UAT-start' | bash ha.sh UAT start
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
 Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-pod/fc-ha-0 condition met
-pod/fc-ha-1 condition met
-pod/fc-ha-2 condition met
-Allow discovery to settle, then run bash ha.sh UAT status
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   2/2     Running   0          10m   192.168.2.42   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   2/2     Running   0          10m   192.168.3.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   2/2     Running   0          10m   192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h40m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h40m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h40m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT status
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+role:master
+connected_slaves:2
+slave0:ip=fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local,port=6379,state=online,offset=34641,lag=0
+slave1:ip=fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local,port=6379,state=online,offset=34840,lag=0
+master_repl_offset:34840
+role:slave
+master_host:fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local
+master_link_status:up
+slave_repl_offset:34840
+connected_slaves:0
+master_repl_offset:34840
+role:slave
+master_host:fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local
+master_link_status:up
+slave_repl_offset:34840
+connected_slaves:0
+master_repl_offset:34840
+Primary fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local
+# Keyspace
+db0:keys=58,expires=20,avg_ttl=33999728,subexpiry=0
 [root@fcuatgateway Redis-CMD]#
