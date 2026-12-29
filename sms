@@ -1,11 +1,170 @@
 
-[root@fcuatgateway Redis-CMD]# (
-  set -euo pipefail
-  bash ha.sh UAT verify
-  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
-    redis_uat_ctl exec "$pod" -c redis -- sh -c 'for f in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do test -r "/opt/redis-stack/lib/$f" || { echo "Missing $f"; exit 1; }; done; test ! -e /data/seeded && test ! -e /data/release && test ! -e /data/appendonlydir && echo "Libraries OK, still staged"'
-  done
-)
+[root@fcuatgateway Redis-CMD]# redis_uat_ctl delete pod fc-ha-0 fc-ha-1 fc-ha-2
+pod "fc-ha-0" deleted from uat-cbops1 namespace
+pod "fc-ha-1" deleted from uat-cbops1 namespace
+pod "fc-ha-2" deleted from uat-cbops1 namespace
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS              RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     ContainerCreating   0          8s    <none>         h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   0/2     ContainerCreating   0          9s    <none>         h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running             0          8s    192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     Running   0          12s   192.168.2.42   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   0/2     Running   0          13s   192.168.3.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running   0          12s   192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     Running   0          14s   192.168.2.42   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   0/2     Running   0          15s   192.168.3.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running   0          14s   192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     Running   0          15s   192.168.2.42   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   0/2     Running   0          16s   192.168.3.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running   0          15s   192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     Running   0          17s   192.168.2.42   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   0/2     Running   0          18s   192.168.3.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running   0          17s   192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT pods
+Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+NAME      READY   STATUS    RESTARTS   AGE   IP             NODE                                               NOMINATED NODE   READINESS GATES
+fc-ha-0   0/2     Running   0          19s   192.168.2.42   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   <none>           <none>
+fc-ha-1   0/2     Running   0          20s   192.168.3.39   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   <none>           <none>
+fc-ha-2   0/2     Running   0          19s   192.168.1.20   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 6d4h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 6d4h
+data-fc-ha-0               Bound    pvc-b7cf4df4-0cbb-4577-99f9-78ff70b9eaed   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-1               Bound    pvc-fecb30ef-732b-4348-bf71-a4b2f7ae9085   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+data-fc-ha-2               Bound    pvc-717712dc-56a1-4e35-9a1b-866706d14269   5Gi        RWO            h06-vks-sp-5               <unset>                 4h30m
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 81d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 360d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 218d
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   360d
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# bash ha.sh UAT verify
 Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
 /usr/bin/redis-server
 /usr/bin/redis-cli
@@ -46,141 +205,12 @@ fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
 /usr/bin/cat
 /usr/bin/rm
 fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local verified
-Libraries OK, still staged
-Libraries OK, still staged
-Libraries OK, still staged
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
 [root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# python3 - <<'PY'
-from pathlib import Path
-base = Path("scripts")
-changes = {}
-common = base / "common.sh"
-content = common.read_text()
-helper = r'''# Redis Stack images use these same module arguments in their original launcher.
-# Plain Redis images have no Stack library directory and require no modules.
-redis_module_config() {
-  lib=/opt/redis-stack/lib
-  [ -d "$lib" ] || return 0
-  for file in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do
-    [ -r "$lib/$file" ] || { echo "Missing Redis Stack library: $lib/$file" >&2; return 1; }
-  done
-  printf '%s\n' \
-    "loadmodule $lib/rediscompat.so" \
-    "loadmodule $lib/redisearch.so MAXSEARCHRESULTS 10000 MAXAGGREGATERESULTS 10000" \
-    "loadmodule $lib/redistimeseries.so" \
-    "loadmodule $lib/rejson.so" \
-    "loadmodule $lib/redisbloom.so" \
-    "loadmodule $lib/redisgears.so v8-plugin-path $lib/libredisgears_v8_plugin.so"
-}
-'''
-if "redis_module_config() {" not in content:
-    content = content.rstrip() + "\n\n" + helper
-elif helper.strip() not in content:
-    raise SystemExit("STOP: unexpected module helper; inspect common.sh")
-changes[common] = content
-replacements = [
-    ("seed.sh", "redis-server /tmp/seed.conf --port", "redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }\nredis-server /tmp/seed.conf --port"),
-    ("start.sh", 'END\nif [ "$primary"', 'END\nredis_module_config >> redis.conf\nif [ "$primary"'),
-    ("manage.sh", "    test -w /data && test -w /tmp || exit 1", "    redis_module_config >/dev/null\n    test -w /data && test -w /tmp || exit 1"),
-]
-for name, old, new in replacements:
-    f = base / name
-    content = f.read_text()
-    if new not in content:
-        if content.count(old) != 1:
-            raise SystemExit("STOP: unexpected script contents: " + name)
-        content = content.replace(old, new, 1)
-    changes[f] = content
-if "resetchannels &fincore:* &notifications:push &notifications:progress" not in changes[base / "start.sh"]:
-    raise SystemExit("STOP: notification ACL correction is missing")
-for f, content in changes.items():
-    f.write_text(content)
-    print("Updated", f)
-PY
-Updated scripts/common.sh
-Updated scripts/seed.sh
-Updated scripts/start.sh
-Updated scripts/manage.sh
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# (
-  set -e
-  for f in common seed start manage; do sh -n "scripts/$f.sh"; done
-  grep -F 'redis_module_config >> /tmp/seed.conf' scripts/seed.sh
-  grep -F 'redis_module_config >> redis.conf' scripts/start.sh
-)
-redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }
-redis_module_config >> redis.conf
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]#
-[root@fcuatgateway Redis-CMD]# (
-  set -euo pipefail
-  bash ha.sh UAT verify
-  redis_uat_ctl create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=client -o yaml | redis_uat_ctl apply -f -
-  redis_uat_ctl get configmap fc-ha -o jsonpath='{.data.common\.sh}' | grep -F 'loadmodule $lib/redisearch.so'
-)
-Verified UAT kubernetes-admin@h06vksuat1cbopscls https://10.177.106.176:6443 uat-cbops1 0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-0.fc-ha.uat-cbops1.svc.cluster.local verified
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-1.fc-ha.uat-cbops1.svc.cluster.local verified
-/usr/bin/redis-server
-/usr/bin/redis-cli
-/usr/bin/redis-check-rdb
-/usr/bin/timeout
-/usr/bin/head
-/usr/bin/grep
-/usr/bin/seq
-/usr/bin/sleep
-/usr/bin/mv
-/usr/bin/touch
-/usr/bin/cat
-/usr/bin/rm
-fc-ha-2.fc-ha.uat-cbops1.svc.cluster.local verified
-configmap/fc-ha configured
-    "loadmodule $lib/redisearch.so MAXSEARCHRESULTS 10000 MAXAGGREGATERESULTS 10000" \
+[root@fcuatgateway Redis-CMD]# redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'test -s /data/dump.rdb && test ! -e /data/seeded && test ! -e /data/release && echo "RDB present, ready for restore"'
+RDB present, ready for restore
 [root@fcuatgateway Redis-CMD]#
