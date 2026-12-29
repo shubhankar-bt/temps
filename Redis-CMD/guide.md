@@ -1,116 +1,32 @@
 # UAT Redis HA — remaining steps
 
-**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The correction is ready to apply. No new Redis primary is active yet.
+**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The corrected module scripts and ConfigMap are now applied. Recreating the staged pods is the remaining correction step. No new Redis primary is active yet.
 
-## START HERE — apply the Redis Stack compatibility correction
+## START HERE — recreate the staged HA pods
 
-Source Redis 7.4.7 is running Redis Stack with six modules (RedisCompat, Search 2.10.20, TimeSeries 1.12.6, JSON 2.8.9, Bloom 2.8.16 and Gears 2.0.20). The initial loader omitted those modules. The existing RDB checksum passed, and the staged primary contains dump.rdb with no seed/release markers shown. We will load the same modules and arguments in the temporary restore process and all actual Redis data containers. Sentinel remains unchanged.
+The module correction has been applied successfully to the local scripts and Kubernetes ConfigMap. All seven libraries are readable in all three pods, and all staging checks passed before the ConfigMap update. Do not repeat the script patch or ConfigMap update.
 
-The correction is committed in common.sh, seed.sh, start.sh and manage.sh. Script syntax and configuration generation were tested locally. Actual Redis Stack libraries and module-compatible restore must be validated on UAT.
-
-### A. Confirm all seven libraries are present
-
-~~~bash
-(
-  set -euo pipefail
-  bash ha.sh UAT verify
-  for pod in fc-ha-0 fc-ha-1 fc-ha-2; do
-    redis_uat_ctl exec "$pod" -c redis -- sh -c 'for f in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do test -r "/opt/redis-stack/lib/$f" || { echo "Missing $f"; exit 1; }; done; test ! -e /data/seeded && test ! -e /data/release && test ! -e /data/appendonlydir && echo "Libraries OK, still staged"'
-  done
-)
-~~~
-
-Expect three Libraries OK messages. Stop if any file is missing or a pod was already initialized.
-
-### B. Update the four scripts in the existing local Redis-CMD folder
-
-Copy the entire block into PuTTY (not Vim). This updates only the known lines and is safe to repeat if those lines were already updated. No new image or external download is needed.
-
-~~~bash
-python3 - <<'PY'
-from pathlib import Path
-base = Path("scripts")
-changes = {}
-common = base / "common.sh"
-content = common.read_text()
-helper = r'''# Redis Stack images use these same module arguments in their original launcher.
-# Plain Redis images have no Stack library directory and require no modules.
-redis_module_config() {
-  lib=/opt/redis-stack/lib
-  [ -d "$lib" ] || return 0
-  for file in rediscompat.so redisearch.so redistimeseries.so rejson.so redisbloom.so redisgears.so libredisgears_v8_plugin.so; do
-    [ -r "$lib/$file" ] || { echo "Missing Redis Stack library: $lib/$file" >&2; return 1; }
-  done
-  printf '%s\n' \
-    "loadmodule $lib/rediscompat.so" \
-    "loadmodule $lib/redisearch.so MAXSEARCHRESULTS 10000 MAXAGGREGATERESULTS 10000" \
-    "loadmodule $lib/redistimeseries.so" \
-    "loadmodule $lib/rejson.so" \
-    "loadmodule $lib/redisbloom.so" \
-    "loadmodule $lib/redisgears.so v8-plugin-path $lib/libredisgears_v8_plugin.so"
-}
-'''
-if "redis_module_config() {" not in content:
-    content = content.rstrip() + "\n\n" + helper
-elif helper.strip() not in content:
-    raise SystemExit("STOP: unexpected module helper; inspect common.sh")
-changes[common] = content
-replacements = [
-    ("seed.sh", "redis-server /tmp/seed.conf --port", "redis_module_config >> /tmp/seed.conf || { rm -f /tmp/seed.conf; exit 1; }\nredis-server /tmp/seed.conf --port"),
-    ("start.sh", 'END\nif [ "$primary"', 'END\nredis_module_config >> redis.conf\nif [ "$primary"'),
-    ("manage.sh", "    test -w /data && test -w /tmp || exit 1", "    redis_module_config >/dev/null\n    test -w /data && test -w /tmp || exit 1"),
-]
-for name, old, new in replacements:
-    f = base / name
-    content = f.read_text()
-    if new not in content:
-        if content.count(old) != 1:
-            raise SystemExit("STOP: unexpected script contents: " + name)
-        content = content.replace(old, new, 1)
-    changes[f] = content
-if "resetchannels &fincore:* &notifications:push &notifications:progress" not in changes[base / "start.sh"]:
-    raise SystemExit("STOP: notification ACL correction is missing")
-for f, content in changes.items():
-    f.write_text(content)
-    print("Updated", f)
-PY
-~~~
-
-~~~bash
-(
-  set -e
-  for f in common seed start manage; do sh -n "scripts/$f.sh"; done
-  grep -F 'redis_module_config >> /tmp/seed.conf' scripts/seed.sh
-  grep -F 'redis_module_config >> redis.conf' scripts/start.sh
-)
-~~~
-
-### C. Apply the corrected ConfigMap and recreate the staged HA pods
-
-~~~bash
-(
-  set -euo pipefail
-  bash ha.sh UAT verify
-  redis_uat_ctl create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=client -o yaml | redis_uat_ctl apply -f -
-  redis_uat_ctl get configmap fc-ha -o jsonpath='{.data.common\.sh}' | grep -F 'loadmodule $lib/redisearch.so'
-)
-~~~
-
-Only after the block succeeds, recreate the three staged pods so startup processes read the corrected scripts.
+Recreate only the three staged HA pods so their startup processes read the corrected scripts. The PVCs, including the copied RDB, remain attached to the StatefulSet. The original standalone Redis is unaffected.
 
 ~~~bash
 redis_uat_ctl delete pod fc-ha-0 fc-ha-1 fc-ha-2
 ~~~
 
-Wait for all to become Running (0/2 Ready expected). Then run:
+Wait for the replacement pods to become Running (0/2 Ready is expected). Run these one at a time:
 
 ~~~bash
 bash ha.sh UAT pods
+~~~
+
+~~~bash
 bash ha.sh UAT verify
+~~~
+
+~~~bash
 redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'test -s /data/dump.rdb && test ! -e /data/seeded && test ! -e /data/release && echo "RDB present, ready for restore"'
 ~~~
 
-Expect three verified messages, three Bound PVCs, original Service endpoint unchanged, and RDB present. Do not delete the original Redis or any PVC. If a pod is Pending, wait or describe it.
+Expect three verified messages, three Bound PVCs, unchanged original Service endpoint, and RDB present. Do not delete the source Redis or any PVC. If a pod is Pending, wait or inspect it with describe. If the module correction is not visible in the new pods or a verification fails, stop before restore.
 
 ### D. Resume restoration
 
