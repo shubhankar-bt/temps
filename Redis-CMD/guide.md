@@ -6,19 +6,16 @@
 
 **Checkpoint reviewed on 29 December 2026**
 
-- [x] A. UAT settings entered.
-- [x] B. Direct kubectl access working and UAT context confirmed.
-- [x] C. Source pod and pinned image digest found.
-- [x] D. Original Redis is Running (1/1) with zero restarts in the captured output. The existing Service still points to that pod.
-- [ ] E. Private settings file still needs to be created correctly.
-- [ ] F. Dry run still needs to pass.
-- [ ] Steps 3–7. Installation, migration and application cutover pending.
+- [x] A–D. UAT identity, source pod, image and original Service checked.
+- [x] E. Private settings file created with permissions 600.
+- [x] F. Server-side dry run passed.
+- [x] Step 3. Both password files created, Kubernetes resources installed, three new pods Running on three separate workers, zero restarts, all three 5Gi PVCs Bound, and all three staging verification checks passed.
+- [ ] Step 4. Prepare application changes and check backup prerequisites.
+- [ ] Steps 5–7. Snapshot, restore, start Redis/Sentinel and migrate applications during maintenance.
 
-**START AGAIN FROM BLOCK E** if the same PuTTY session is still open. Blocks A–D have already been verified from the terminal output. If you disconnected or opened another shell, repeat A–D first to restore the variables.
+**START AGAIN FROM STEP 4.** Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
 
-The file created using `vim UAT.env` inside Redis-CMD contains Bash commands. It is in the wrong location and is not the configuration file used by `ha.sh`. Leave it unused. Do not execute or source that file. There is no need to open Vim again.
-
-No deployment or migration has been confirmed yet.
+If using a new PuTTY session, repeat only A–D to restore the shell variables. Then go directly to step 4.
 
 ## 1. Confirm UAT and find the existing Redis
 
@@ -76,7 +73,7 @@ All values must be present. Compare the context, API, namespace, UID and storage
 
 ## 2. Save the private settings and run the dry run
 
-### E. START HERE — create the private UAT.env
+### E. Create the private UAT.env (completed in UAT)
 
 If you are inside Vim, press Esc, type `:q!` and press Enter to return to the shell. If you already see the Linux prompt, skip this.
 
@@ -124,7 +121,7 @@ bash ha.sh UAT check
 
 **Pause here.** Continue to step 3 only after seeing **Dry run passed** and confirming worker capacity, storage and quotas. If HA is already installed, skip this dry run and use `bash ha.sh UAT pods` instead.
 
-## 3. Prepare passwords and install
+## 3. Prepare passwords and install (completed in UAT)
 
 No certificates are needed. Traffic is unencrypted. Confirm network isolation before using session data. Use two approved secrets or, if local generation is allowed, run once:
 
@@ -161,18 +158,22 @@ bash ha.sh UAT verify
 
 Expect **three verified messages**. If installation stops, inspect [troubleshooting](OPERATIONS.md). Do not delete volumes or rerun install blindly.
 
-## 4. Prepare the application changes. Do not deploy them yet.
+## 4. START HERE — prepare the application changes
+
+**Do not deploy application changes yet.** First run these read-only commands in the same PuTTY session. If variables or the function are missing, repeat A–D.
+
+~~~bash
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CONFIG GET dir dbfilename
+redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null && echo 'Source tar OK'
+redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null && echo 'Target tar OK'
+~~~
+
+Expect `/data`, `dump.rdb` and both tar OK messages. Stop on any error. Next prepare the following application changes without rolling out any deployments.
 
 - Add [application-redis-ha.yml](app/application-redis-ha.yml) to Spring configuration. Append `redis-ha` to active profiles. Rebuild if the config is packaged.
 - Merge [client-fragment.yaml](app/client-fragment.yaml) into each full application Deployment. Keep existing labels and environment variables. Replace the container name. Do not apply the fragment on its own.
 - Include Login, Gateway, RBAC, jobs and listeners. Check custom Redis connection factories, Pub/Sub permissions and standalone URL overrides. Keep the same database, key prefixes, serializers and TTLs.
-- Save the old deployment settings and replica counts. Confirm the source uses `/data/dump.rdb` and both containers have tar.
-
-~~~bash
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CONFIG GET dir dbfilename
-redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- tar --help >/dev/null
-redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null
-~~~
+- Save the old deployment settings and replica counts.
 
 **STOP HERE until maintenance.** If you reconnect to PuTTY, repeat only blocks A–D in step 1. Recheck the original pod and Service. Do not repeat installation.
 
