@@ -2,6 +2,24 @@
 
 **Start here.** Paste one block at a time in the same Bash window. Stop on any error. Blocks A–F leave the existing Redis running and make no persistent cluster changes. Keep the output private.
 
+## Current UAT progress — resume here
+
+**Checkpoint reviewed on 29 December 2026**
+
+- [x] A. UAT settings entered.
+- [x] B. Direct kubectl access working and UAT context confirmed.
+- [x] C. Source pod and pinned image digest found.
+- [x] D. Original Redis is Running (1/1) with zero restarts in the captured output. The existing Service still points to that pod.
+- [ ] E. Private settings file still needs to be created correctly.
+- [ ] F. Dry run still needs to pass.
+- [ ] Steps 3–7. Installation, migration and application cutover pending.
+
+**START AGAIN FROM BLOCK E** if the same PuTTY session is still open. Blocks A–D have already been verified from the terminal output. If you disconnected or opened another shell, repeat A–D first to restore the variables.
+
+The file created using `vim UAT.env` inside Redis-CMD contains Bash commands. It is in the wrong location and is not the configuration file used by `ha.sh`. Leave it unused. Do not execute or source that file. There is no need to open Vim again.
+
+No deployment or migration has been confirmed yet.
+
 ## 1. Confirm UAT and find the existing Redis
 
 **A. Open the folder and reuse your UAT settings.** This works even if you are already inside Redis-CMD. Use a trusted copy that other users cannot modify. Leave the YAML unchanged.
@@ -58,7 +76,19 @@ All values must be present. Compare the context, API, namespace, UID and storage
 
 ## 2. Save the private settings and run the dry run
 
-**E. Create UAT.env once.** If it already exists, compare it privately with block D and [the template](config/linux.env.example). Continue only if it matches. Never upload this file.
+### E. START HERE — create the private UAT.env
+
+If you are inside Vim, press Esc, type `:q!` and press Enter to return to the shell. If you already see the Linux prompt, skip this.
+
+First check the variables from A–D.
+
+~~~bash
+printf '%s\n' "CTX=${CTX:-}" "NS=${NS:-}" "STORAGE=${STORAGE:-}" "SOURCEPOD=${SOURCEPOD:-}"
+~~~
+
+If any value is blank or no longer matches UAT, repeat A–D before continuing.
+
+**Copy the full block below directly into the PuTTY terminal, including the opening and closing parentheses.** Do not paste it into Vim. It automatically creates the real private file at `$HOME/.config/fc-ha/UAT.env`. Do not upload that file to GitHub.
 
 ~~~bash
 (
@@ -67,24 +97,28 @@ All values must be present. Compare the context, API, namespace, UID and storage
   [[ $CFG == /* && -f $CFG && -r $CFG && -n $CTX && $API == https://* && -n $NS && -n $NSUID && -n $STORAGE ]] || { echo 'STOP: check UAT settings'; exit 1; }
   [[ $SOURCEPOD == redis-deployment-* && $SOURCEPOD != *$'\n'* ]] || { echo 'STOP: expected one standalone pod'; exit 1; }
   [[ $IMAGE =~ ^[[:alnum:]_.:/-]+@sha256:[a-f0-9]{64}$ ]] || { echo 'STOP: missing full image digest'; exit 1; }
-  mkdir -p "$KEYDIR"
-  cat > "$HOME/.config/fc-ha/UAT.env" <<EOF
-CFG=$CFG
-CTX=$CTX
-API=$API
-NS=$NS
-NSUID=$NSUID
-IMAGE=$IMAGE
-STORAGE=$STORAGE
-KEYDIR=$KEYDIR
-TLS=off
-EOF
+  mkdir -p "$KEYDIR" || exit 1
+  printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" "IMAGE=$IMAGE" "STORAGE=$STORAGE" "KEYDIR=$KEYDIR" "TLS=off" > "$HOME/.config/fc-ha/UAT.env" || exit 1
+  echo "Private UAT.env created successfully"
 )
 ~~~
 
-**F. Check before installing.**
+Expected output: `Private UAT.env created successfully`. If the private file already exists, the block refuses to overwrite it. Compare it privately with block D and [the template](config/linux.env.example) before proceeding.
+
+Confirm the correct file exists. This prints its permissions and path, without displaying its contents.
 
 ~~~bash
+ls -l "$HOME/.config/fc-ha/UAT.env"
+~~~
+
+Expect a regular file with permissions `-rw-------`.
+
+### F. Run the dry run
+
+Use the same kubectl installation confirmed in block B.
+
+~~~bash
+export PATH="/usr/local/bin:$PATH"
 bash ha.sh UAT check
 ~~~
 
