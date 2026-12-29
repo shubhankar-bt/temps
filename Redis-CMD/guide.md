@@ -1,12 +1,12 @@
 # UAT Redis HA — final steps
 
-**Current checkpoint: Redis HA startup completed.** The module-compatible restore succeeded. All six modules loaded, the RDB checksum passed, 58 keys loaded from 77 saved keys (19 had already expired), and AOF rewrite completed successfully. All three HA pods satisfied the Kubernetes Ready condition after startup. The Sentinel quorum, connected replicas, module versions and persistence still require final status verification. No need to repeat installation, module correction, pod recreation, backup copy, restore or startup.
+**Current checkpoint: Redis HA health verification passed.** The module-compatible restore succeeded. All six modules loaded, the RDB checksum passed, 58 keys loaded from 77 saved keys (19 had already expired), and AOF rewrite completed successfully. All three HA pods satisfied the Kubernetes Ready condition after startup. The status check passed: fc-ha-0 is primary, fc-ha-1 and fc-ha-2 are online replicas with links up and reported lag zero; Sentinel quorum, agreement, app authentication and AOF health passed. The primary has 58 keys, 20 with TTL. The remaining module version cross-check and application cutover prerequisites are pending. No need to repeat installation, module correction, pod recreation, backup copy, restore or startup.
 
 **Before application cutover:** the source must have remained authoritative with all writers continuously paused since the copied snapshot. If any source writes resumed, stop before applying application patches and arrange a safe data refresh while preserving the backup and original Redis. Do not overwrite the running HA data or delete PVCs. A successful restore does not prove the snapshot is current.
 
 A warning about RedisAI API was logged but RedisGears loaded successfully; the source module inventory did not include RedisAI. RedisJSON's defragmentation warning was non-fatal. Verify the six module versions after permanent startup.
 
-Run the following in PuTTY one block at a time. First go directly to Step 3 for read-only HA health verification, then complete any outstanding application and maintenance prerequisites in Steps 1–2 before Step 4.
+Run the following in PuTTY one block at a time. Go directly to Step 3 for the remaining read-only module version verification, then complete any outstanding application and maintenance prerequisites in Steps 1–2 before Step 4.
 
 ## 1. Confirm remaining maintenance prerequisites
 
@@ -105,16 +105,9 @@ redis_uat_ctl exec "$SOURCEPOD" -c "$SRC" -- redis-cli CLIENT LIST
 
 Wait for the old application pods to terminate and confirm no remaining clients can write to the source. Check external clients separately. Do not upload raw CLIENT LIST output to a public repository. If a writer remained active after the original snapshot, stop before application cutover. The restored data may be stale. A fresh staged seed is required.
 
-## 3. START HERE — verify the running Redis HA
+## 3. START HERE — final module check
 
-Startup succeeded and all three Ready conditions were met. Do not rerun start or restore. Run:
-
-~~~bash
-bash ha.sh UAT pods
-bash ha.sh UAT status
-~~~
-
-Expected outcome is all three pods 2/2 Ready, three Sentinels in agreement, one primary, two online replicas, replication and AOF healthy. If discovery has not settled, wait and rerun status. Do not repeat start blindly or run demo/switch in UAT. Keep traffic paused if health checks fail.
+All three pods are 2/2 Ready with zero restarts and the full HA status check passed. Do not repeat restore, start or pre-start verify. No need to repeat pods/status immediately unless checking current health.
 
 Verify the loaded modules on each Redis data pod:
 
