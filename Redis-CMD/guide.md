@@ -1,6 +1,6 @@
 # UAT Redis HA — remaining steps
 
-**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The corrected module scripts, ConfigMap and staged pod recreation are complete. The RDB has not yet been restored. No new Redis primary is active yet.
+**Start here.** The three HA pods, their PVCs, the ACL update and all 16 application patch dry runs are complete. The source BGSAVE and backup copy into fc-ha-0 succeeded. Restore failed while loading the RDB because Redis Stack modules were not configured. The corrected module scripts, ConfigMap and staged pod recreation are complete. The latest restore was again cancelled because the confirmation was blank. The RDB has not yet been restored. No new Redis primary is active yet.
 
 ## START HERE — restore with Redis Stack modules
 
@@ -11,10 +11,10 @@ Before restoring, confirm the maintenance and client checks below. The copied RD
 If the backup is current and all writers remain paused, go directly to Step 4 restore:
 
 ~~~bash
-bash ha.sh UAT restore
+printf '%s\n' 'UAT-restore' | bash ha.sh UAT restore
 ~~~
 
-When the prompt appears, type `UAT-restore` and press Enter. Wait for **Seed ready**. Only then continue to Step 5. If restore fails, share the error and do not retry blindly.
+This command supplies the explicit UAT-restore confirmation itself. Wait for **Seed ready**. Only then continue to Step 5. If restore fails, share the error and do not retry blindly.
 
 ### After successful restore and startup — verify module versions
 
@@ -32,7 +32,7 @@ Once the RDB is current, complete the final checks and run the restore/start seq
 )
 ~~~
 
-The loaded versions must match the source before applying any application patch. If restore fails, stop and share the error. Do not remove or unload the source modules and do not manually delete partial restore files.
+Do not run the module INFO command before successful restore and startup. Connection refused at this stage only means Redis is not listening yet. The loaded versions must match the source before applying any application patch. If restore fails, stop and share the error. Do not remove or unload the source modules and do not manually delete partial restore files.
 
 Run the following blocks in PuTTY, one at a time. Stop on any unexpected error. Keep the original Redis and Service intact.
 
@@ -187,20 +187,20 @@ redis_uat_ctl exec fc-ha-0 -c redis -- sh -c 'test -s /data/dump.rdb && test ! -
 If the output is Ready for restore, execute the following command by itself:
 
 ~~~bash
-bash ha.sh UAT restore
+printf '%s\n' 'UAT-restore' | bash ha.sh UAT restore
 ~~~
 
-When the script displays `Type UAT-restore to confirm:`, type `UAT-restore` and press Enter. Do not press Enter on an empty prompt. The previous restore was cancelled because the confirmation was not supplied. Expect **Seed ready**. Compare the restored key counts with the snapshot (some TTL keys may expire naturally). This command validates the RDB and creates persistent AOF data. If restore fails, do not delete any files or rerun blindly.
+The command supplies the explicit UAT-restore confirmation itself, avoiding the blank confirmation that cancelled the earlier attempt. Expect **Seed ready**. Compare the restored key counts with the snapshot (some TTL keys may expire naturally). This command validates the RDB and creates persistent AOF data. If restore fails, do not delete any files or rerun blindly.
 
 ## 5. Start and verify the new Redis HA
 
 Run this only after Step 4 prints Seed ready. The previous start failed because restore had not created the seeded marker.
 
 ~~~bash
-bash ha.sh UAT start
+printf '%s\n' 'UAT-start' | bash ha.sh UAT start
 ~~~
 
-Enter `UAT-start` at the prompt.
+This command supplies the UAT-start confirmation explicitly. Run it only after Seed ready.
 
 ~~~bash
 bash ha.sh UAT pods
