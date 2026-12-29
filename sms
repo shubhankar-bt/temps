@@ -1,192 +1,5 @@
 
-afs  bin  boot  dev  etc  home  lib  lib64  media  mnt  opt  pkg  proc  root  run  sbin  srv  sys  tmp  usr  var
-[root@fcuatgateway /]# cd media
-[root@fcuatgateway media]# ls
-add            clear-test          finny_deployment.yaml    ingress_chain.pem  ingress.key  server.cer            SSL-Fincoreuat     tanzu_certificate  UAT-airflow-dags  vars_22_12_26.json
-airflow-setup  cons_22_12_26.json  h06vksuat1cbopscls.conf  ingress.csr        root.cer     spark-operator-setup  tanzu_access_file  temp.txt           UAT-Deployments
-[root@fcuatgateway media]# cd UAT-
--bash: cd: UAT-: No such file or directory
-[root@fcuatgateway media]# cd UAT-Deployments
-[root@fcuatgateway UAT-Deployments]# ls
-ENV-Microservice  h06vksuat1cbopscls-cred.conf  Ingress  Kafka  Microservice_old  Network  pysparkdeployment  Replicate-UAT-Production-ready  UAT-DB  UAT-Grafana  UAT-Secret-CM
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]#
-[root@fcuatgateway UAT-Deployments]# cd ENV-Microservice/
-[root@fcuatgateway ENV-Microservice]# ls
-'\'                                  uat-common-request-deployment.yaml    uat-login-deployment.yaml            uat-redis-server-deployment.yaml      uat-transactions-deployment.yaml
- config-thrift.yaml                  uat-communication-deployment.yaml     uat-notification-deployment.yaml     uat-report-builder-deployment.yaml    uat-user-deployment.yaml
- uat-analytics-service.yaml          uat-dashboard-deployment.yaml         uat-process-status-deployment.yaml   uat-report-deployment.yaml            uat-voucher-enquiry-deployment.yaml
- uat-common-master-deployment.yaml   uat-enquiry-service-deployment.yaml   uat-react-deployment.yaml            uat-template-config-deployment.yaml   uat-voucher-service-deployment.yaml
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# which kubectl
-/usr/local/bin/kubectl
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# echo $SHELL
-/bin/bash
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# ls -la
-total 88
-drwxrwxrwx  2 root root 4096 Dec 28 12:43  .
-drwxrwxrwx 12 root root 4096 Dec 17 10:50  ..
--rwxrwxrwx  1 root root 1063 Sep  2 13:49 '\'
--rwxrwxrwx  1 root root  658 Nov  6 12:23  config-thrift.yaml
--rwxrwxrwx  1 root root 1310 Nov  6 11:50  uat-analytics-service.yaml
--rwxrwxrwx  1 root root 1322 Oct 13 16:38  uat-common-master-deployment.yaml
--rwxrwxrwx  1 root root 1454 Dec  3 12:41  uat-common-request-deployment.yaml
--rwxrwxrwx  1 root root 1743 Dec 16 16:11  uat-communication-deployment.yaml
--rwxrwxrwx  1 root root 1135 Nov 17 18:59  uat-dashboard-deployment.yaml
--rwxrwxrwx  1 root root 1234 Oct 16 11:21  uat-enquiry-service-deployment.yaml
--rwxrwxrwx  1 root root 2046 Aug 21 18:32  uat-login-deployment.yaml
--rwxrwxrwx  1 root root 1587 Dec 16 16:17  uat-notification-deployment.yaml
--rwxrwxrwx  1 root root 1557 Dec 17 10:51  uat-process-status-deployment.yaml
--rwxrwxrwx  1 root root  670 Dec  3 12:47  uat-react-deployment.yaml
--rwxrwxrwx  1 root root  906 Jan  3  2026  uat-redis-server-deployment.yaml
--rwxrwxrwx  1 root root 1414 Dec  3 12:42  uat-report-builder-deployment.yaml
--rwxrwxrwx  1 root root 1450 Dec 16 15:51  uat-report-deployment.yaml
--rwxrwxrwx  1 root root 1311 Dec  3 12:41  uat-template-config-deployment.yaml
--rwxrwxrwx  1 root root 1492 Nov 23 16:24  uat-transactions-deployment.yaml
--rwxrwxrwx  1 root root 2184 Nov 13 12:25  uat-user-deployment.yaml
--rwxrwxrwx  1 root root 1116 Aug 13 17:55  uat-voucher-enquiry-deployment.yaml
--rwxrwxrwx  1 root root 1169 Nov  6 12:23  uat-voucher-service-deployment.yaml
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# pwd
-/media/UAT-Deployments/ENV-Microservice
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# kc config current-config
-error: unknown command "current-config"
-See 'kubectl config -h' for help and examples
-[root@fcuatgateway ENV-Microservice]# kc config current-context
-kubernetes-admin@h06vksuat1cbopscls
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# kgp -n backend | grep redis
-No resources found in backend namespace.
-[root@fcuatgateway ENV-Microservice]#
-[root@fcuatgateway ENV-Microservice]# kc get nodes
-NAME                                               STATUS   ROLES           AGE     VERSION
-h06vksuat1cbopscls-9mgb5-dn6n8                     Ready    control-plane   4d16h   v1.36.6+vmware.2
-h06vksuat1cbopscls-9mgb5-fckks                     Ready    control-plane   4d16h   v1.36.6+vmware.2
-h06vksuat1cbopscls-9mgb5-zp95c                     Ready    control-plane   4d16h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   Ready    <none>          4d16h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-7qtph   Ready    <none>          4d16h   v1.36.6+vmware.2
-h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-s9z7m   Ready    <none>          4d16h   v1.36.6+vmware.2
-[root@fcuatgateway ENV-Microservice]# k get ns
-NAME                                 STATUS   AGE
-avi-system                           Active   384d
-cert-manager                         Active   237d
-contour                              Active   237d
-default                              Active   384d
-flow-aggregator                      Active   4d23h
-fluentbit-ns                         Active   319d
-kube-node-lease                      Active   384d
-kube-public                          Active   384d
-kube-system                          Active   384d
-logging                              Active   292d
-packages                             Active   237d
-pinniped-concierge                   Active   384d
-secretgen-controller                 Active   384d
-tanzu-system-ingress                 Active   237d
-tanzu-system-logging                 Active   319d
-tanzu-system-monitoring              Active   237d
-tkg-system                           Active   384d
-trendmicro-system                    Active   11d
-uat-cbops1                           Active   384d
-velero-vsphere-plugin-backupdriver   Active   384d
-vmware-system-antrea                 Active   384d
-vmware-system-auth                   Active   384d
-vmware-system-cloud-provider         Active   384d
-vmware-system-csi                    Active   384d
-vmware-system-tkg                    Active   384d
-[root@fcuatgateway ENV-Microservice]# kgp -n uat-cbops1 | grep redis
-airflow-redis-0                                       1/1     Running   0                 4d16h
-redis-deployment-76dd498cc-t8hxz                      1/1     Running   0                 4d16h
-redis-vector-deployment-f655c7b74-d8pmn               1/1     Running   0                 4d16h
-[root@fcuatgateway ENV-Microservice]# kc get storageclass
-NAME                       PROVISIONER              RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-h06-vks-sp-5 (default)     csi.vsphere.vmware.com   Delete          Immediate              true                   384d
-h06-vks-sp-5-latebinding   csi.vsphere.vmware.com   Delete          WaitForFirstConsumer   true                   384d
-[root@fcuatgateway ENV-Microservice]#
-
-
-
-
-
-
-
-
-
-
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: redis-deployment
-  namespace: uat-cbops1 # Use the same namespace as your app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: redis-server
-  template:
-    metadata:
-      labels:
-        app: redis-server
-    spec:
-      containers:
-      - name: redis-container
-        # Use a standard Redis image
-        image: h06vksharbor.corp.ad.sbi/cbops/redis-server:latest        
-        env:
-          - name: ALLOW_EMPTY_PASSWORD
-            value: "yes"          
-        ports:
-        - containerPort: 6379
-        imagePullPolicy: Always
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: redis-service # This name becomes the internal DNS hostname
-  namespace: uat-cbops1
-spec:
-  selector:
-    app: redis-server
-  ports:
-    - protocol: TCP
-      port: 6379
-      targetPort: 6379
-  type: ClusterIP
-
-
-
-# ===== UAT Redis checks | Linux jump server (PuTTY / Bash) =====
+[root@fcuatgateway ENV-Microservice]# # ===== UAT Redis checks | Linux jump server (PuTTY / Bash) =====
 # Copy only this block into interactive Bash. Do not execute the whole sms file.
 # Read-only. Keep the output private. Never paste credentials or kubeconfig contents.
 (
@@ -228,3 +41,60 @@ spec:
   kc get pvc -n "$NS"
 )
 # ===== End of UAT Redis checks =====
+KUBECONFIG=/media/UAT-Deployments/h06vksuat1cbopscls-cred.conf
+total 12
+drwxr-x---   3 root root   33 Mar 10  2026 .
+dr-xr-x---. 18 root root 4096 Dec 29 08:48 ..
+drwxr-x---   4 root root   35 Dec 22  2025 cache
+-rw-r-----   1 root root 5651 Mar 11  2026 config
+kubernetes-admin@h06vksuat1cbopscls
+https://10.177.106.176:6443
+Enter the verified UAT namespace (blank cancels): uat-cbops1
+0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+Selected uat-cbops1/redis-deployment-76dd498cc-t8hxz
+h06vksharbor.corp.ad.sbi/cbops/redis-server@sha256:39adcbb083b240642cd5738a75c4959c0393ef2a40fa545f2e1c7b55798eeda4
+Redis server v=7.4.7 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=7ff529a4e8a149e0
+Redis server v=7.4.7 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=7ff529a4e8a149e0
+                     without a username, use username 'default'. For TLS, use
+  --tls              Establish a secure TLS connection.
+  --sni <host>       Server name indication for TLS.
+  --insecure         Allow insecure TLS connection by skipping cert validation.
+  --tls-ciphers <list> Sets the list of preferred ciphers (TLSv1.2 and below)
+  --tls-ciphersuites <list> Sets the list of preferred ciphersuites (TLSv1.3)
+                     and specifically for TLSv1.3 ciphersuites.
+tls-port
+0
+port
+6379
+# Keyspace
+db0:keys=57,expires=19,avg_ttl=6909188,subexpiry=0
+used_memory_human:1.73M
+NAME                           AGE
+airflow-api-server             5d19h
+airflow-create-user-job        5d19h
+airflow-dag-processor          5d19h
+airflow-migrate-database-job   5d19h
+airflow-redis                  5d19h
+airflow-scheduler              5d19h
+airflow-statsd                 5d19h
+airflow-triggerer              5d19h
+airflow-worker                 5d19h
+default                        384d
+spark-operator-controller      290d
+spark-operator-spark           287d
+spark-operator-webhook         290d
+spark-sa                       287d
+NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
+airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 5d22h
+airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 5d22h
+debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 80d
+grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
+kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
+postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
+redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
+redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
+[root@fcuatgateway ENV-Microservice]#
