@@ -1,100 +1,85 @@
 
-[root@fcuatgateway ENV-Microservice]# # ===== UAT Redis checks | Linux jump server (PuTTY / Bash) =====
-# Copy only this block into interactive Bash. Do not execute the whole sms file.
-# Read-only. Keep the output private. Never paste credentials or kubeconfig contents.
+[root@fcuatgateway Redis-CMD]# CFG="${KUBECONFIG:-}"
+[root@fcuatgateway Redis-CMD]# SRC=redis-container
+[root@fcuatgateway Redis-CMD]# KEYDIR="$HOME/.config/fc-ha/uat-keys"
+[root@fcuatgateway Redis-CMD]# printf 'Kubeconfig: %s\nNamespace: %s\nStorage class: %s\n' "$CFG" "${NS:-}" "${STORAGE:-}"
+Kubeconfig: /media/UAT-Deployments/h06vksuat1cbopscls-cred.conf
+Namespace:
+Storage class:
+[root@fcuatgateway Redis-CMD]# read -r -p 'UAT namespace: ' NS
+UAT namespace: uat-cbops1
+[root@fcuatgateway Redis-CMD]# read -r -p 'UAT storage class: ' STORAGE
+UAT storage class: h06-vks-sp-5
+[root@fcuatgateway Redis-CMD]# printf 'Kubeconfig: %s\nNamespace: %s\nStorage class: %s\n' "$CFG" "${NS:-}" "${STORAGE:-}"
+Kubeconfig: /media/UAT-Deployments/h06vksuat1cbopscls-cred.conf
+Namespace: uat-cbops1
+Storage class: h06-vks-sp-5
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]#
+[root@fcuatgateway Redis-CMD]# CTX=$(/usr/local/bin/kubectl --kubeconfig "${CFG:?Missing UAT kubeconfig}" config current-context)
+redis_uat_ctl() {
+  /usr/local/bin/kubectl --kubeconfig "${CFG:?}" --context "${CTX:?}" -n "${NS:?}" "$@"
+}
+printf 'Context: %s\n' "$CTX"
+Context: kubernetes-admin@h06vksuat1cbopscls
+[root@fcuatgateway Redis-CMD]# API=$(redis_uat_ctl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+NSUID=$(redis_uat_ctl get namespace "$NS" -o jsonpath='{.metadata.uid}')
+SOURCEPOD=$(redis_uat_ctl get pods -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+IMAGE=$(redis_uat_ctl get pod "${SOURCEPOD:?Missing source pod}" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}')
+[root@fcuatgateway Redis-CMD]# printf '%s\n' "CFG=$CFG" "CTX=$CTX" "API=$API" "NS=$NS" "NSUID=$NSUID" "STORAGE=$STORAGE" "SOURCEPOD=$SOURCEPOD" "IMAGE=$IMAGE"
+redis_uat_ctl get pods -l app=redis-server -o wide
+redis_uat_ctl get endpointslices -l kubernetes.io/service-name=redis-service -o wide
+CFG=/media/UAT-Deployments/h06vksuat1cbopscls-cred.conf
+CTX=kubernetes-admin@h06vksuat1cbopscls
+API=https://10.177.106.176:6443
+NS=uat-cbops1
+NSUID=0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
+STORAGE=h06-vks-sp-5
+SOURCEPOD=redis-deployment-76dd498cc-t8hxz
+IMAGE=h06vksharbor.corp.ad.sbi/cbops/redis-server@sha256:39adcbb083b240642cd5738a75c4959c0393ef2a40fa545f2e1c7b55798eeda4
+NAME                               READY   STATUS    RESTARTS   AGE     IP             NODE                                               NOMINATED NODE   READINESS GATES
+redis-deployment-76dd498cc-t8hxz   1/1     Running   0          4d17h   192.168.1.10   h06vksuat1cbopscls-node-pool-1-8qvhf-xttdr-645c9   <none>           <none>
+NAME                  ADDRESSTYPE   PORTS   ENDPOINTS      AGE
+redis-service-rvc2l   IPv4          6379    192.168.1.10   359d
+[root@fcuatgateway Redis-CMD]# vim UAT.env
+[root@fcuatgateway Redis-CMD]# ll
+total 52
+drwxr-x--- 2 addmitam addmitam   66 Dec 29 12:06 app
+drwxr-x--- 2 addmitam addmitam   77 Dec 29 12:06 config
+-rw-r----- 1 addmitam addmitam 9008 Dec 29 12:01 guide.md
+-rw-r----- 1 addmitam addmitam 2651 Dec 29 12:01 guide-windows.md
+-rw-r----- 1 addmitam addmitam 4132 Dec 29 12:01 ha.cmd
+-rw-r----- 1 addmitam addmitam 5386 Dec 29 12:01 ha.sh
+-rw-r----- 1 addmitam addmitam 6178 Dec 29 12:01 OPERATIONS.md
+-rw-r----- 1 addmitam addmitam 4787 Dec 29 12:01 redis-ha.yaml
+drwxr-x--- 2 addmitam addmitam   87 Dec 29 12:06 scripts
+-rw-r----- 1 addmitam addmitam  889 Dec 29 12:01 START-HERE.md
+drwxr-x--- 2 addmitam addmitam   78 Dec 29 12:06 tests
+[root@fcuatgateway Redis-CMD]# vim UAT.env
+[root@fcuatgateway Redis-CMD]# cat UAT.env
 (
-  set -eo pipefail
-  # A. Kubeconfig location and selected context. kc must be your usual kubectl shortcut.
-  printf 'KUBECONFIG=%s\n' "${KUBECONFIG:-$HOME/.kube/config}"
-  ls -la "$HOME/.kube/" || echo 'Check your custom kubeconfig path.'
-  kc config current-context
-
-  # B. Check the API server and verify the intended UAT namespace.
-  kc config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
-  read -r -p 'Enter the verified UAT namespace (blank cancels): ' NS
-  [[ -n "$NS" ]] || exit 1
-  kc get namespace "$NS" -o jsonpath='{.metadata.uid}{"\n"}'
-
-  # C. Select the standalone Redis pod only. Stop during rolling updates.
-  POD=$(kc get pods -n "$NS" -l app=redis-server --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
-  if [[ "$POD" != redis-deployment-* || "$POD" == *$'\n'* ]]; then
-    echo 'Expected exactly one running redis-deployment pod. Check the deployment and labels.'
-    exit 1
-  fi
-  echo "Selected $NS/$POD"
-  kc get pod "$POD" -n "$NS" -o jsonpath='{.status.containerStatuses[?(@.name=="redis-container")].imageID}{"\n"}'
-
-  # D. Redis and Sentinel binaries.
-  kc exec -n "$NS" "$POD" -c redis-container -- redis-server --version
-  kc exec -n "$NS" "$POD" -c redis-container -- redis-sentinel --version
-
-  # E. CLI TLS options and current server ports. These do not prove a TLS handshake.
-  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli --help 2>&1 | grep -i tls || echo 'TLS options not confirmed. Check CLI support.'
-  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli CONFIG GET port tls-port
-
-  # F. Key counts and memory only. No session values.
-  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli INFO keyspace
-  kc exec -n "$NS" "$POD" -c redis-container -- redis-cli INFO memory | grep used_memory_human
-
-  # G. Service accounts and persistent volume claims.
-  kc get sa -n "$NS"
-  kc get pvc -n "$NS"
+  set -euC
+  umask 077
+  [[ $CFG == /* && -f $CFG && -r $CFG && -n $CTX && $API == https://* && -n $NS && -n $NSUID && -n $STORAGE ]] || { echo 'STOP: check UAT settings'; exit 1; }
+  [[ $SOURCEPOD == redis-deployment-* && $SOURCEPOD != *$'\n'* ]] || { echo 'STOP: expected one standalone pod'; exit 1; }
+  [[ $IMAGE =~ ^[[:alnum:]_.:/-]+@sha256:[a-f0-9]{64}$ ]] || { echo 'STOP: missing full image digest'; exit 1; }
+  mkdir -p "$KEYDIR"
+  cat > "$HOME/.config/fc-ha/UAT.env" <<EOF
+CFG=$CFG
+CTX=$CTX
+API=$API
+NS=$NS
+NSUID=$NSUID
+IMAGE=$IMAGE
+STORAGE=$STORAGE
+KEYDIR=$KEYDIR
+TLS=off
+EOF
 )
-# ===== End of UAT Redis checks =====
-KUBECONFIG=/media/UAT-Deployments/h06vksuat1cbopscls-cred.conf
-total 12
-drwxr-x---   3 root root   33 Mar 10  2026 .
-dr-xr-x---. 18 root root 4096 Dec 29 08:48 ..
-drwxr-x---   4 root root   35 Dec 22  2025 cache
--rw-r-----   1 root root 5651 Mar 11  2026 config
-kubernetes-admin@h06vksuat1cbopscls
-https://10.177.106.176:6443
-Enter the verified UAT namespace (blank cancels): uat-cbops1
-0ebfad19-e87b-4ffc-9829-fde4c4e24ebe
-Selected uat-cbops1/redis-deployment-76dd498cc-t8hxz
-h06vksharbor.corp.ad.sbi/cbops/redis-server@sha256:39adcbb083b240642cd5738a75c4959c0393ef2a40fa545f2e1c7b55798eeda4
-Redis server v=7.4.7 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=7ff529a4e8a149e0
-Redis server v=7.4.7 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=7ff529a4e8a149e0
-                     without a username, use username 'default'. For TLS, use
-  --tls              Establish a secure TLS connection.
-  --sni <host>       Server name indication for TLS.
-  --insecure         Allow insecure TLS connection by skipping cert validation.
-  --tls-ciphers <list> Sets the list of preferred ciphers (TLSv1.2 and below)
-  --tls-ciphersuites <list> Sets the list of preferred ciphersuites (TLSv1.3)
-                     and specifically for TLSv1.3 ciphersuites.
-tls-port
-0
-port
-6379
-# Keyspace
-db0:keys=57,expires=19,avg_ttl=6909188,subexpiry=0
-used_memory_human:1.73M
-NAME                           AGE
-airflow-api-server             5d19h
-airflow-create-user-job        5d19h
-airflow-dag-processor          5d19h
-airflow-migrate-database-job   5d19h
-airflow-redis                  5d19h
-airflow-scheduler              5d19h
-airflow-statsd                 5d19h
-airflow-triggerer              5d19h
-airflow-worker                 5d19h
-default                        384d
-spark-operator-controller      290d
-spark-operator-spark           287d
-spark-operator-webhook         290d
-spark-sa                       287d
-NAME                       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS               VOLUMEATTRIBUTESCLASS   AGE
-airflow-uat-dags           Bound    airflow-uat-pv                             10Gi       RWX            h06-vks-sp-6               <unset>                 5d22h
-airflow-uat-logs-pvc       Bound    airflow-uat-logs-pv                        10Gi       RWX            h06-vks-sp-3               <unset>                 5d22h
-debezium-pvc               Bound    pvc-b2b16a05-a190-4a60-a922-15221fb3a4dd   5Gi        RWO            h06-vks-sp-5               <unset>                 80d
-grafana-pvc                Bound    pvc-87294402-befc-4dda-8f2e-ad972bdc14a7   5Gi        RWO            h06-vks-sp-5               <unset>                 292d
-kafka-data-kafka-0         Bound    pvc-27f0d756-ffe2-44fd-a2c9-9b004b8630b4   5Gi        RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-logs-airflow-triggerer-0   Bound    pvc-20c6cb3e-a749-4bf8-b04d-956f94536c4d   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-0      Bound    pvc-9723a2c6-95ab-4cc3-bc0f-f74bc9213233   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-1      Bound    pvc-3190dc5f-d616-448c-8bbc-f184d4b2a9fc   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-logs-airflow-worker-2      Bound    pvc-b42a8ea5-6b67-4fae-9a31-407edd0e43d9   100Gi      RWO            h06-vks-sp-5               <unset>                 245d
-postgres-data              Bound    pvc-f15bbf79-8582-4d17-bbd9-ec88113eb987   20Gi       RWO            h06-vks-sp-5-latebinding   <unset>                 359d
-redis-airflow-uat-pvc      Bound    redis-airflow-uat-pv                       10Gi       RWX            h06-vks-sp-6               <unset>                 56d
-redis-vector-pvc           Bound    pvc-baafef22-0d74-4386-85dc-65739ffe2cbb   10Gi       RWO            h06-vks-sp-5               <unset>                 217d
-[root@fcuatgateway ENV-Microservice]#
+[root@fcuatgateway Redis-CMD]#
