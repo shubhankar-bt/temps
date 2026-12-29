@@ -175,11 +175,11 @@ redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null && echo 'Target tar
 
 Expect `/data`, `dump.rdb` and both tar OK messages. Stop on any error.
 
-### 4b. START HERE — prepare a shared ConfigMap for all Spring Boot applications
+### 4b. Prepare application connection changes (copy-paste commands)
 
-Login and Common Master already use the `config-redis` ConfigMap and the uat Spring profile. Keep the old ConfigMap and the REDIS_HOST/REDIS_PORT entries intact for existing applications and rollback. No changes to the supplied application.yml or application-uat.properties are necessary if the actual RedisConnectionFactory is auto-configured by Spring Boot 3.3. A custom standalone connection factory must be checked first.
+Finish the Step 4c final verification first. Then execute the blocks below in the same PuTTY shell. These commands create only a separate ConfigMap and prepare local patches. They do not restart any applications. Keep the existing config-redis unchanged.
 
-Run this once in the same PuTTY session after confirming A–D. It creates a separate ConfigMap; it does not restart or redirect any applications. If it already exists, inspect the existing values rather than overwriting it.
+**4b-1. Create the shared ConfigMap once**
 
 ~~~bash
 redis_uat_ctl create configmap config-redis-ha \
@@ -188,46 +188,98 @@ redis_uat_ctl create configmap config-redis-ha \
   --from-literal=SPRING_DATA_REDIS_USERNAME=fincore \
   --from-literal=SPRING_DATA_REDIS_SENTINEL_USERNAME=fincore \
   --from-literal=SPRING_DATA_REDIS_SSL_ENABLED=false
+~~~
+
+If it already exists, inspect rather than overwrite. Verify the five entries, the pre-existing application Secret and the old ConfigMap key names without showing password contents. Check for SPRING_DATA_REDIS_URL or SPRING_DATA_REDIS_CLUSTER_NODES; resolve any conflicting values before deploying.
+
+~~~bash
 redis_uat_ctl get configmap config-redis-ha -o yaml
+redis_uat_ctl get secret fc-ha-app -o name
+redis_uat_ctl get configmap config-redis -o go-template='{{range $key, $value := .data}}{{printf "%s\n" $key}}{{end}}'
 ~~~
 
-Prepare a copy of each existing application Deployment YAML. Do not apply the modified Deployments yet.
+**4b-2. Discover deployments using the existing ConfigMap**
 
-1. Add this label under `spec.template.metadata.labels` next to the existing app label. Keep all existing labels and selectors.
-
-~~~yaml
-fc-ha-client: "true"
+~~~bash
+redis_uat_ctl get deployments -o go-template='{{range .items}}{{$d := .metadata.name}}{{range .spec.template.spec.containers}}{{$c := .name}}{{range .envFrom}}{{if .configMapRef}}{{if eq .configMapRef.name "config-redis"}}{{printf "%s %s\n" $d $c}}{{end}}{{end}}{{end}}{{end}}{{end}}'
 ~~~
 
-2. Add this entry to the existing container `envFrom:` list, after the other ConfigMap and Secret references. Keep `config-redis` as well.
+The two columns are deployment name and container name. Expect Login, Common Master and other consuming applications. Review the complete list; any Redis consumers that connect using other configuration (including jobs, StatefulSets or gateway outside this namespace) must also be identified. Do not change Airflow Redis or Redis Vector.
 
-~~~yaml
-- configMapRef:
-    name: config-redis-ha
+**4b-3. Prepare the patches without deployment changes**
+
+This block uses Python 3 (standard library only) to prepare one patch per deployment discovered directly from config-redis. It saves the original deployment locally and creates the patch for the matching containers only. The local directory is private; never upload the originals. It does not read secret contents. If Python 3 is unavailable, use the manual deployment changes in [client-fragment.yaml](app/client-fragment.yaml) and the Sentinel profile alternative or ask for the manual patch.
+
+~~~bash
+command -v python3
 ~~~
 
-3. Add these entries to the existing container `env:` list next to SPRING_PROFILES_ACTIVE. Keep the uat profile.
-
-~~~yaml
-- name: SPRING_DATA_REDIS_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: fc-ha-app
-      key: password
-- name: SPRING_DATA_REDIS_SENTINEL_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: fc-ha-app
-      key: password
+~~~bash
+PATCHDIR=$(mktemp -d "$HOME/.config/fc-ha/client-patches.XXXXXX")
+export PATCHDIR
+echo "$PATCHDIR"
 ~~~
 
-Do not duplicate existing environment variables. Ensure no conflicting Redis URL, cluster configuration or explicit standalone connection factory overrides Sentinel. Preserve the database index, TTLs, serializers, key prefixes and client library settings.
+~~~bash
+(
+  set -euo pipefail
+  umask 077
+  redis_uat_ctl get deployments -o json | python3 -c '
+import json, os, sys
+from pathlib import Path
+directory = Path(os.environ["PATCHDIR"])
+keys = ["SPRING_DATA_REDIS_SENTINEL_MASTER", "SPRING_DATA_REDIS_SENTINEL_NODES", "SPRING_DATA_REDIS_USERNAME", "SPRING_DATA_REDIS_SENTINEL_USERNAME", "SPRING_DATA_REDIS_SSL_ENABLED"]
+passwords = ["SPRING_DATA_REDIS_PASSWORD", "SPRING_DATA_REDIS_SENTINEL_PASSWORD"]
+count = 0
+for dep in json.load(sys.stdin)["items"]:
+    name = dep["metadata"]["name"]
+    containers = []
+    for c in dep["spec"]["template"]["spec"]["containers"]:
+        if not any(x.get("configMapRef", {}).get("name") == "config-redis" for x in c.get("envFrom", [])):
+            continue
+        if name.startswith(("airflow", "redis-")):
+            continue
+        existing = {e["name"] for e in c.get("env", [])}
+        conflicts = existing.intersection(keys + passwords + ["SPRING_DATA_REDIS_URL", "SPRING_DATA_REDIS_CLUSTER_NODES"])
+        if conflicts:
+            sys.exit("STOP: {}/{} has conflicting Redis settings: {}".format(name, c["name"], sorted(conflicts)))
+        env = [{"name": k, "valueFrom": {"configMapKeyRef": {"name": "config-redis-ha", "key": k}}} for k in keys]
+        env += [{"name": k, "valueFrom": {"secretKeyRef": {"name": "fc-ha-app", "key": "password"}}} for k in passwords]
+        containers.append({"name": c["name"], "env": env})
+    if containers:
+        patch = {"spec": {"template": {"metadata": {"labels": {"fc-ha-client": "true"}}, "spec": {"containers": containers}}}}
+        (directory / (name + ".original.json")).write_text(json.dumps(dep, indent=2))
+        (directory / (name + ".patch.json")).write_text(json.dumps(patch, indent=2))
+        print(name, " ".join(c["name"] for c in containers))
+        count += 1
+if not count:
+    sys.exit("STOP: no eligible deployments found")
+print(f"Prepared {count} deployment patches")
+'
+)
+~~~
 
-The shared ConfigMap replaces the need to repeat Sentinel addresses in each Deployment. If using the previously supplied direct environment-variable or profile approach, do not mix it with this one.
+The patch uses explicit environment references to the shared ConfigMap and Secret. It leaves the existing envFrom list, active profile, labels, images and other settings unchanged. This achieves the same configuration as adding config-redis-ha to envFrom, so do not do both.
 
-**Check Java code before deciding whether a rebuild is needed.** The supplied Login application.yml also has a custom root `redis:` section. Confirm whether any Java configuration reads it or manually builds a standalone connection factory. The reviewed common-utilities RedisConfig injects the Spring-managed factory and does not require a change itself. Confirm the deployed version. Review Gateway and other Redis consumers too.
+**4b-4. Validate the prepared patches**
 
-Save original deployment settings and replica counts. Keep existing applications connected to the old Redis until cutover.
+~~~bash
+(
+  set -euo pipefail
+  for patch in "$PATCHDIR"/*.patch.json; do
+    name=$(basename "$patch" .patch.json)
+    redis_uat_ctl patch deployment "$name" --type=strategic --patch-file "$patch" --dry-run=server -o name
+  done
+)
+~~~
+
+All patches should pass the server-side dry run. No live deployment change occurs. Preserve the directory path for the maintenance window. If an error occurs, stop and inspect it. Do not run the patch without --dry-run=server yet.
+
+**4b-5. Confirm Java compatibility before cutover**
+
+The Login application.yml has an additional custom root redis section. Search the Login source for RedisStandaloneConfiguration, LettuceConnectionFactory, JedisConnectionFactory and custom redis property bindings. If it constructs its own standalone factory, update that factory to support Sentinel first. The common-utilities RedisConfig injects Spring-managed RedisConnectionFactory in the reviewed code and may stay unchanged. Confirm the deployed versions. Check all Redis consumers, custom Redis URL/cluster settings, ConfigMap overrides, Pub/Sub channels and any non-Spring clients. A successful Kubernetes dry run does not test application connectivity.
+
+Do not apply any application patches until Step 7. Preserve existing database, TTLs, key formats and serialization. Retain the old config-redis and the original deployment settings for rollback.
 
 ### 4c. Update the notification channel permissions before restore
 
@@ -353,7 +405,7 @@ Expect three **2/2 Ready** pods, one primary and two online replicas. Allow a mi
 
 ## 7. Move the applications and reopen UAT
 
-Keep traffic paused. Deploy all the prepared application changes from step 4 together. Confirm no clients still write to the old Redis. Test an existing session, new login, OTP, logout, old-token rejection, permissions and notifications. Resume jobs and traffic only after checks pass.
+Keep traffic paused. Recheck the patch directory, the approved consumer list, saved replica counts and all application prerequisites from step 4. Only after step 6 passes, apply the reviewed deployment patches during cutover. For each approved deployment, use the same patch command from 4b-4 without --dry-run=server. Restore the intended replica counts and confirm successful rollouts. Include separately prepared consumers that were not discovered by config-redis. Confirm no clients still write to the old Redis. Test an existing session, new login, OTP, logout, old-token rejection, permissions and notifications. Resume jobs and traffic only after checks pass.
 
 **Rollback:** before any writes to the new Redis, you can restore the old client settings. After any new writes, keep traffic paused and reconcile the latest data first. Switching straight back can restore revoked sessions. Keep the original deployment and backup until recovery is verified.
 
