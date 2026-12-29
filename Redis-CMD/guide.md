@@ -11,7 +11,8 @@
 - [x] F. Server-side dry run passed.
 - [x] Step 3. Both password files created, Kubernetes resources installed, three new pods Running on three separate workers, zero restarts, all three 5Gi PVCs Bound, and all three staging verification checks passed.
 - [x] Step 4a. Source RDB location and both tar checks completed (operator confirmed).
-- [ ] Step 4b. Prepare application connection changes.
+- [ ] Step 4b. Prepare shared application connection settings. Login and Common Master YAML reviewed; Login's actual Redis connection factory must still be confirmed.
+- [ ] Step 4c. Update the staged Redis ACL to allow existing notification channels.
 - [ ] Steps 5–7. Snapshot, restore, start Redis/Sentinel and migrate applications during maintenance.
 
 **START AGAIN FROM STEP 4b.** Do not repeat password generation, the dry run or installation. The existing Redis pod remains 1/1 Ready in the supplied output, and its Service endpoint is unchanged. The new pods show 0/2 Ready by design while waiting for restore and start. The staging verification confirms required binaries and writable directories; replication, Sentinel quorum and application connectivity have still to be tested after startup.
@@ -173,57 +174,103 @@ redis_uat_ctl exec fc-ha-0 -c redis -- tar --help >/dev/null && echo 'Target tar
 
 Expect `/data`, `dump.rdb` and both tar OK messages. Stop on any error.
 
-### 4b. START HERE — switch the application connection settings
+### 4b. START HERE — prepare a shared ConfigMap for all Spring Boot applications
 
-For a Spring Boot 3.3 application that uses the auto-configured RedisConnectionFactory, you can change its Kubernetes Deployment YAML without rebuilding the application. Work on a copy of the existing YAML in your approved deployment directory. Do not apply it yet.
+Login and Common Master already use the `config-redis` ConfigMap and the uat Spring profile. Keep the old ConfigMap and the REDIS_HOST/REDIS_PORT entries intact for existing applications and rollback. No changes to the supplied application.yml or application-uat.properties are necessary if the actual RedisConnectionFactory is auto-configured by Spring Boot 3.3. A custom standalone connection factory must be checked first.
 
-**Change 1:** Add the label to the existing pod template labels under `spec.template.metadata.labels`. Preserve all other labels, especially selectors.
+Run this once in the same PuTTY session after confirming A–D. It creates a separate ConfigMap; it does not restart or redirect any applications. If it already exists, inspect the existing values rather than overwriting it.
+
+~~~bash
+redis_uat_ctl create configmap config-redis-ha \
+  --from-literal=SPRING_DATA_REDIS_SENTINEL_MASTER=fincore \
+  --from-literal=SPRING_DATA_REDIS_SENTINEL_NODES="fc-ha-0.fc-ha.${NS}.svc.cluster.local:26379,fc-ha-1.fc-ha.${NS}.svc.cluster.local:26379,fc-ha-2.fc-ha.${NS}.svc.cluster.local:26379" \
+  --from-literal=SPRING_DATA_REDIS_USERNAME=fincore \
+  --from-literal=SPRING_DATA_REDIS_SENTINEL_USERNAME=fincore \
+  --from-literal=SPRING_DATA_REDIS_SSL_ENABLED=false
+redis_uat_ctl get configmap config-redis-ha -o yaml
+~~~
+
+Prepare a copy of each existing application Deployment YAML. Do not apply the modified Deployments yet.
+
+1. Add this label under `spec.template.metadata.labels` next to the existing app label. Keep all existing labels and selectors.
 
 ~~~yaml
 fc-ha-client: "true"
 ~~~
 
-**Change 2:** Add the following entries to the application container's existing `env:` list. Keep the namespace entry before the Sentinel nodes entry. Merge into the existing list and avoid duplicate names.
+2. Add this entry to the existing container `envFrom:` list, after the other ConfigMap and Secret references. Keep `config-redis` as well.
 
 ~~~yaml
-- name: FC_HA_NAMESPACE
-  valueFrom:
-    fieldRef:
-      fieldPath: metadata.namespace
-- name: SPRING_DATA_REDIS_SENTINEL_MASTER
-  value: "fincore"
-- name: SPRING_DATA_REDIS_SENTINEL_NODES
-  value: "fc-ha-0.fc-ha.$(FC_HA_NAMESPACE).svc.cluster.local:26379,fc-ha-1.fc-ha.$(FC_HA_NAMESPACE).svc.cluster.local:26379,fc-ha-2.fc-ha.$(FC_HA_NAMESPACE).svc.cluster.local:26379"
-- name: SPRING_DATA_REDIS_USERNAME
-  value: "fincore"
+- configMapRef:
+    name: config-redis-ha
+~~~
+
+3. Add these entries to the existing container `env:` list next to SPRING_PROFILES_ACTIVE. Keep the uat profile.
+
+~~~yaml
 - name: SPRING_DATA_REDIS_PASSWORD
   valueFrom:
     secretKeyRef:
       name: fc-ha-app
       key: password
-- name: SPRING_DATA_REDIS_SENTINEL_USERNAME
-  value: "fincore"
 - name: SPRING_DATA_REDIS_SENTINEL_PASSWORD
   valueFrom:
     secretKeyRef:
       name: fc-ha-app
       key: password
-- name: SPRING_DATA_REDIS_SSL_ENABLED
-  value: "false"
 ~~~
 
-The existing Kubernetes Secret supplies both passwords. No password needs to be copied manually. Remove obsolete standalone connection overrides from the prepared configuration, especially `SPRING_DATA_REDIS_URL` or `spring.data.redis.url`. Preserve the database index, TTLs, key prefixes, serializers, client library and pool settings.
+Do not duplicate existing environment variables. Ensure no conflicting Redis URL, cluster configuration or explicit standalone connection factory overrides Sentinel. Preserve the database index, TTLs, serializers, key prefixes and client library settings.
 
-This environment-variable approach is an alternative to adding [application-redis-ha.yml](app/application-redis-ha.yml) and activating the redis-ha profile with [client-fragment.yaml](app/client-fragment.yaml). Use one approach. If you already prepared the profile method, keep it.
+The shared ConfigMap replaces the need to repeat Sentinel addresses in each Deployment. If using the previously supplied direct environment-variable or profile approach, do not mix it with this one.
 
-**Check Java code before deciding whether a rebuild is needed.**
+**Check Java code before deciding whether a rebuild is needed.** The supplied Login application.yml also has a custom root `redis:` section. Confirm whether any Java configuration reads it or manually builds a standalone connection factory. The reviewed common-utilities RedisConfig injects the Spring-managed factory and does not require a change itself. Confirm the deployed version. Review Gateway and other Redis consumers too.
 
-- A RedisTemplate, ReactiveStringRedisTemplate or cache manager that receives a Spring-managed connection factory can usually stay unchanged.
-- If the application explicitly creates a LettuceConnectionFactory or JedisConnectionFactory using RedisStandaloneConfiguration, it must support Sentinel configuration as well. The environment variables alone cannot change that custom connection factory.
-- Check the Login Service's actual Redis configuration, Gateway and every FinCore Redis consumer. The reviewed common-utilities RedisConfig injects the existing RedisConnectionFactory, so that class itself does not need changing. Confirm the version deployed in UAT.
-- Validate Pub/Sub channel permissions, the client's Sentinel authentication and network-policy access. For clients outside the Redis namespace, additional approved network-policy access is required.
+Save original deployment settings and replica counts. Keep existing applications connected to the old Redis until cutover.
 
-Save the original deployment settings and replica counts for rollback. Test the prepared client settings in an isolated environment where possible. Keep the existing production and UAT application connections unchanged until the maintenance cutover.
+### 4c. Update the notification channel permissions before restore
+
+The reviewed notification and report/journal code uses `notifications:push` and `notifications:progress`. The initial Redis ACL permits only `fincore:*` channels. The updated startup script also permits these two exact channels. Confirm any UAT overrides to the progress topic or other Pub/Sub channels before migration.
+
+The three HA pods are still staged and have no restored data. Run the following only before restore/start. Check that all three verification messages succeed first.
+
+~~~bash
+bash ha.sh UAT verify
+~~~
+
+In the trusted local Redis-CMD directory, replace only the old ACL channel pattern in scripts/start.sh (if you already downloaded the updated file, this is a no-op).
+
+~~~bash
+sed -i 's/resetchannels \&fincore:\* -@all/resetchannels \&fincore:* \&notifications:push \&notifications:progress -@all/' scripts/start.sh
+sh -n scripts/start.sh
+grep -F 'resetchannels &fincore:* &notifications:push &notifications:progress -@all' scripts/start.sh
+~~~
+
+Only if the grep finds the corrected ACL, update the staged script ConfigMap. This touches only the new HA resources.
+
+~~~bash
+(
+  set -euo pipefail
+  bash ha.sh UAT verify
+  redis_uat_ctl create configmap fc-ha --from-file=scripts/{common,start,probe,seed,manage}.sh --dry-run=client -o yaml | redis_uat_ctl apply -f -
+  redis_uat_ctl get configmap fc-ha -o jsonpath='{.data.start\.sh}' | grep -F 'resetchannels &fincore:* &notifications:push &notifications:progress -@all'
+)
+~~~
+
+Recreate only the three staged HA pods so all startup processes read the updated script. Do not restart or delete the original Redis pod or any PVC.
+
+~~~bash
+redis_uat_ctl delete pod fc-ha-0 fc-ha-1 fc-ha-2
+~~~
+
+Wait until the three pods are Running again, then run:
+
+~~~bash
+bash ha.sh UAT pods
+bash ha.sh UAT verify
+~~~
+
+Expect three Running pods at 0/2 Ready, three Bound PVCs, three verified messages and the original Redis Service endpoint unchanged. Stop on any error. After startup, test real notification/progress delivery and all other Redis operations with the app account before reopening traffic.
 
 **STOP HERE until maintenance.** If you reconnect to PuTTY, repeat only blocks A–D in step 1. Recheck the original pod and Service. Do not repeat installation.
 
