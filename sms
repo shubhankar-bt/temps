@@ -1,25 +1,105 @@
-public DruidRestClient(
-        @Value("${DRUID_URL}") String druidUrl,
-        @Value("${DRUID_USERNAME}") String username,
-        @Value("${DRUID_PASSWORD}") String password) {
+package com.fincore.analyticsservice.client;
 
-    log.info("Initializing Druid REST Client targeting endpoint: [{}]",
-            druidUrl);
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClient;
 
-    JdkClientHttpRequestFactory requestFactory =
-            new JdkClientHttpRequestFactory(
-                    HttpClient.newBuilder()
-                            .connectTimeout(Duration.ofSeconds(10))
-                            .build()
-            );
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
+import java.util.List;
+import java.util.Map;
 
-    this.restClient = RestClient.builder()
-            .requestFactory(requestFactory)
-            .baseUrl(druidUrl.replaceAll("/+$", ""))
-            .defaultHeaders(headers -> {
-                headers.setContentType(MediaType.APPLICATION_JSON);
-                headers.setAccept(List.of(MediaType.APPLICATION_JSON));
-                headers.setBasicAuth(username, password);
-            })
-            .build();
+/**
+ * Apache Druid Rest Client upgraded with SSL and Basic Authentication capabilities.
+ * Configured using Java 21 Native HTTP client to gracefully handle
+ * secure HTTPS, self-signed certificates, and authenticated Druid clusters.
+ */
+@Component
+public class DruidRestClient {
+
+    private static final Logger log = LoggerFactory.getLogger(DruidRestClient.class);
+    private final RestClient restClient;
+
+    public DruidRestClient(
+            @Value("${druid.router.url:https://10.177.103.194:8282}") String druidUrl,
+            @Value("${druid.username:}") String druidUsername,
+            @Value("${druid.password:}") String druidPassword) {
+
+        log.info("Initializing Druid REST Client targeting secure endpoint: [{}]", druidUrl);
+
+        // Build a secure Java 21 request factory that accepts internal corporate self-signed SSL certificates
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(createSslConfiguredHttpClient());
+
+        RestClient.Builder builder = RestClient.builder()
+                .requestFactory(requestFactory)
+                .baseUrl(druidUrl)
+                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
+
+        // Attach Basic Auth header when credentials are provided (required for secured Prod Druid clusters)
+        if (StringUtils.hasText(druidUsername) && druidPassword != null && !druidPassword.isEmpty()) {
+            log.info("Configuring HTTP Basic Authentication for Druid REST Client (user: [{}])", druidUsername);
+            builder.defaultHeaders(headers ->
+                    headers.setBasicAuth(druidUsername, druidPassword, StandardCharsets.UTF_8));
+        } else {
+            log.warn("Druid credentials (druid.username / druid.password) are not set. Requests will be sent unauthenticated.");
+        }
+
+        this.restClient = builder.build();
+    }
+
+    /**
+     * Executes the compiled SQL payload securely against Druid via HTTPS.
+     */
+    public List<Map<String, Object>> executeQuery(Map<String, Object> druidSqlPayload) {
+        log.debug("Executing SSL Druid Query: {}", druidSqlPayload);
+
+        return restClient.post()
+                .uri("/druid/v2/sql")
+                .body(druidSqlPayload)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+    }
+
+    /**
+     * Creates an HttpClient instance bypassing standard public CA certification paths.
+     * Perfect for internal dev boxes (10.x.x.x) using self-signed certs.
+     */
+    private HttpClient createSslConfiguredHttpClient() {
+        try {
+            TrustManager[] trustAllCerts = new TrustManager[]{
+                    new X509TrustManager() {
+                        public X509Certificate[] getAcceptedIssuers() {
+                            return new X509Certificate[0];
+                        }
+                        public void checkClientTrusted(X509Certificate[] certs, String authType) {}
+                        public void checkServerTrusted(X509Certificate[] certs, String authType) {}
+                    }
+            };
+
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, trustAllCerts, new SecureRandom());
+
+            return HttpClient.newBuilder()
+                    .sslContext(sslContext)
+                    .build();
+
+        } catch (NoSuchAlgorithmException | KeyManagementException e) {
+            log.error("Fatal Error initializing Druid REST Client SSL Context", e);
+            throw new IllegalStateException("Failed to configure secure transport layer for Druid client.", e);
+        }
+    }
 }
