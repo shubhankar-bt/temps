@@ -1,4 +1,40 @@
-curl -i -u druid_system \
-  -H "Content-Type: application/json" \
-  -d '{"query":"SELECT 1"}' \
-  https://<DRUID-HOST>:<PORT>/druid/v2/sql
+jshell - <<'EOF'
+import java.net.*;
+import java.net.http.*;
+import java.util.*;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+
+{
+    String url = System.getenv("DRUID_URL");
+    String username = System.getenv("DRUID_USERNAME");
+    String password = System.getenv("DRUID_PASSWORD");
+
+    String auth = Base64.getEncoder().encodeToString(
+        (username + ":" + password)
+        .getBytes(StandardCharsets.UTF_8)
+    );
+
+    HttpClient client = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(10))
+        .build();
+
+    HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(url.replaceAll("/+$", "") + "/druid/v2/sql"))
+        .header("Authorization", "Basic " + auth)
+        .header("Content-Type", "application/json")
+        .timeout(Duration.ofSeconds(15))
+        .POST(HttpRequest.BodyPublishers.ofString(
+            "{\"query\":\"SELECT 1\"}"
+        ))
+        .build();
+
+    var response = client.send(
+        request,
+        HttpResponse.BodyHandlers.ofString()
+    );
+
+    System.out.println("HTTP Status: " + response.statusCode());
+    System.out.println("Response: " + response.body());
+}
+EOF
