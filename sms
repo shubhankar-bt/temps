@@ -1,8 +1,4 @@
-find /etc /opt /usr/local -type f \
-\( -iname "*.crt" -o -iname "*.pem" \) \
-2>/dev/null | grep -iE 'sbi|fincore|ca-certificates|ca-bundle'
-
-
-
-
-ls -l /etc/ssl/certs/ | grep -iE 'sbi|fincore'
+curl -ki \
+-H "Content-Type: application/json" \
+-d '{"query":"SELECT 1"}' \
+https://10.190.224.89:8898/druid/v2/sql
