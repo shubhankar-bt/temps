@@ -1,40 +1,8 @@
+find /etc /opt /usr/local -type f \
+\( -iname "*.crt" -o -iname "*.pem" \) \
+2>/dev/null | grep -iE 'sbi|fincore|ca-certificates|ca-bundle'
 
 
-This is not the full help, this menu is stripped into categories.
-Use "--help category" to get an overview of all categories.
-For all options use the manual or "--help all".
-(airflow)curl -i -u druid_system \
-  -H "Content-Type: application/json" \
-  -d '{"query":"SELECT 1"}' \
-  https://10.190.224.89:8898/druid/v2/sql> > >
-Enter host password for user 'druid_system':
-curl: (60) SSL certificate problem: self-signed certificate in certificate chain
-More details here: https://curl.se/docs/sslcerts.html
-
-curl failed to verify the legitimacy of the server and therefore could not
-establish a secure connection to it. To learn more about this situation and
-how to fix it, please visit the web page mentioned above.
-(airflow)openssl s_client -connect 10.190.224.89:8898 \
--showcerts </dev/null 2>/dev/null | \
-openssl x509 -noout -subject -issuer -dates -ext subjectAltName> >
-subject=ST = Maharashtra, OU = CBOPS, O = SBI, C = IN, CN = fincore.sbi
-issuer=ST = Maharashtra, postalCode = 400614, OU = PE-III, O = SBI, C = IN, CN = SBI-CA
-notBefore=Sep 25 13:18:59 2026 GMT
-notAfter=Sep 24 18:29:59 2028 GMT
-X509v3 Subject Alternative Name:
-    IP Address:10.190.224.81, IP Address:10.190.224.82, IP Address:10.190.224.83, IP Address:10.190.224.84, IP Address:10.190.224.85, IP Address:10.190.224.86, IP Address:10.190.224.87, IP Address:10.190.224.88, IP Address:10.190.224.89, IP Address:10.190.224.90, IP Address:10.190.224.91, IP Address:10.190.224.92, IP Address:10.190.224.93, IP Address:10.190.224.94, IP Address:10.190.224.95, IP Address:10.190.224.96, IP Address:10.190.224.97, IP Address:10.190.224.98, IP Address:10.190.224.99, IP Address:10.190.224.100, IP Address:10.190.224.101
-(airflow)
-(airflow)
-(airflow)
-(airflow)
-
-(airflow)(airflow)
 
 
-(airflow)(airflow)(airflow)curl -i --cacert /path/to/internal-ca.crt \
--u druid_system \
--H "Content-Type: application/json" \
--d '{"query":"SELECT 1"}' \
-https://10.190.224.89:8898/druid/v2/sql> > > >
-Enter host password for user 'druid_system':
-curl: (77) error setting certificate file: /path/to/internal-ca.crt
+ls -l /etc/ssl/certs/ | grep -iE 'sbi|fincore'
