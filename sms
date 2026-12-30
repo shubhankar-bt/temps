@@ -1,204 +1,25 @@
-package com.fincore.analyticsservice.client;
+public DruidRestClient(
+        @Value("${DRUID_URL}") String druidUrl,
+        @Value("${DRUID_USERNAME}") String username,
+        @Value("${DRUID_PASSWORD}") String password) {
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+    log.info("Initializing Druid REST Client targeting endpoint: [{}]",
+            druidUrl);
 
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
-import java.net.http.HttpClient;
-import java.security.KeyManagementException;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
-import java.util.List;
-import java.util.Map;
+    JdkClientHttpRequestFactory requestFactory =
+            new JdkClientHttpRequestFactory(
+                    HttpClient.newBuilder()
+                            .connectTimeout(Duration.ofSeconds(10))
+                            .build()
+            );
 
-/**
- * Apache Druid Rest Client upgraded with SSL capabilities.
- * Configured using Java 21 Native HTTP client to gracefully handle
- * secure HTTPS and self-signed certificates on internal developer subnets.
- */
-@Component
-public class DruidRestClient {
-
-    private static final Logger log = LoggerFactory.getLogger(DruidRestClient.class);
-    private final RestClient restClient;
-
-    public DruidRestClient(@Value("${druid.router.url:https://10.177.103.194:8282}") String druidUrl) {
-
-        log.info("Initializing Druid REST Client targeting secure endpoint: [{}]", druidUrl);
-
-        // Build a secure Java 21 request factory that accepts internal corporate self-signed SSL certificates
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(createSslConfiguredHttpClient());
-
-        this.restClient = RestClient.builder()
-                .requestFactory(requestFactory)
-                .baseUrl(druidUrl)
-                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
-                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
-                .build();
-    }
-
-    /**
-     * Executes the compiled SQL payload securely against Druid via HTTPS.
-     */
-    public List<Map<String, Object>> executeQuery(Map<String, Object> druidSqlPayload) {
-        log.debug("Executing SSL Druid Query: {}", druidSqlPayload);
-
-        return restClient.post()
-                .uri("/druid/v2/sql")
-                .body(druidSqlPayload)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
-    }
-
-    /**
-     * Creates an HttpClient instance bypassing standard public CA certification paths.
-     * Perfect for internal dev boxes (10.x.x.x) using self-signed certs.
-     */
-    private HttpClient createSslConfiguredHttpClient() {
-        try {
-            // Create a trust manager that does not validate certificate chains
-            TrustManager[] trustAllCerts = new TrustManager[]{
-                    new X509TrustManager() {
-                        public X509Certificate[] getAcceptedIssuers() {
-                            return new X509Certificate[0];
-                        }
-                        public void checkClientTrusted(X509Certificate[] certs, String authType) {}
-                        public void checkServerTrusted(X509Certificate[] certs, String authType) {}
-                    }
-            };
-
-            // Install the all-trusting trust manager
-            SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustAllCerts, new SecureRandom());
-
-            return HttpClient.newBuilder()
-                    .sslContext(sslContext)
-                    .build();
-
-        } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            log.error("Fatal Error initializing Druid REST Client SSL Context", e);
-            throw new IllegalStateException("Failed to configure secure transport layer for Druid client.", e);
-        }
-    }
+    this.restClient = RestClient.builder()
+            .requestFactory(requestFactory)
+            .baseUrl(druidUrl.replaceAll("/+$", ""))
+            .defaultHeaders(headers -> {
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+                headers.setBasicAuth(username, password);
+            })
+            .build();
 }
-
-
-
-
-
-
-
-
-
-
-
-package com.fincore.analyticsservice.config;
-
-import com.fincore.commonutilities.config.CommonSecurityConfig;
-import com.fincore.commonutilities.config.RedisConfig;
-import com.fincore.commonutilities.config.ResilienceConfig;
-import com.fincore.commonutilities.jwt.JwtUtil;
-import com.fincore.commonutilities.security.ContextRbacFilter;
-import com.fincore.commonutilities.security.DecryptRequestBodyAdvice;
-import com.fincore.commonutilities.util.AesEncryptionUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-
-/**
- * Common Security Configuration.
- * * Aligned with the "Distributed Gateway" architecture.
- * It uses the ContextRbacFilter from Common Utilities to enforce:
- * 1. Token Validity
- * 2. Single Session (Redis check)
- * 3. RBAC Permissions
- */
-@Configuration
-@EnableWebSecurity
-@Import({
-        RedisConfig.class,
-        JwtUtil.class,
-        CommonSecurityConfig.class,
-        ResilienceConfig.class,
-        AesEncryptionUtil.class,
-        AesEncryptionUtil.class,
-        DecryptRequestBodyAdvice.class
-})
-public class SecurityConfig {
-
-    @Autowired
-    private StringRedisTemplate redisTemplate;
-
-    @Autowired
-    private JwtUtil jwtUtil;
-
-    @Autowired
-    private CommonSecurityConfig commonSecurityConfig;
-
-    @Bean
-    public ContextRbacFilter contextRbacFilter() {
-        return new ContextRbacFilter(redisTemplate, jwtUtil);
-    }
-
-    @Bean
-    public FilterRegistrationBean<ContextRbacFilter> rbacFilterRegistration(ContextRbacFilter filter) {
-        FilterRegistrationBean<ContextRbacFilter> registration = new FilterRegistrationBean<>(filter);
-        registration.setEnabled(false); // Disable global chain
-        return registration;
-    }
-
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                // 1. Disable CSRF (Stateless API)
-                .csrf(AbstractHttpConfigurer::disable)
-
-                // 2. Apply Centralized CORS Policy
-                .cors(cors -> cors.configurationSource(commonSecurityConfig.corsConfigurationSource()))
-
-                // 3. Stateless Session (No JSESSIONID)
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-
-                // 4. Authorization Rules
-                .authorizeHttpRequests(authz -> authz
-                        // Public Endpoints
-                        .requestMatchers("/actuator/**", "/api/auth/**", "/error").permitAll()
-                        // All other endpoints require Authentication (and RBAC filter check)
-                        .anyRequest().authenticated())
-
-                // 5. Add the "Distributed Gateway" Filter
-                .addFilterBefore(new ContextRbacFilter(redisTemplate, jwtUtil), UsernamePasswordAuthenticationFilter.class);
-
-        return http.build();
-    }
-
-}
-
-
-
-
-
-ABOVE ARE MY CONFIGS FROM ANALYTICS SERVICE 
-
-
-
-
-
