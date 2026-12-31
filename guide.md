@@ -1,48 +1,37 @@
-# Next check | Where does the TLS connection stall?
+# Next check | Broker 1 only
 
-Open two SSH windows and the Druid Console. Use the same two SSH windows throughout. No restarts, configuration edits or packet captures. This check records socket statistics only.
+Use **fcproddruidbroker1 (10.190.224.86)**. Keep the Druid Console open. No Historical login, restart or configuration changes.
 
-## 1. Historical window — 10.190.224.101
+## 1. Recover the causes for the two failures already seen
 
-Check the hostname before continuing. Expect Historical 10, **not** fcproddruidbroker1.
-
-```bash
-hostname -s && date -u && systemctl show druid-historical.service -p ActiveState -p MainPID
-```
-
-If the correct host is inactive, stop and report that result. Otherwise start this 60-second check. It prints only connections to Broker 1 with a nonempty queue or retransmission activity. Switch immediately to the Broker window.
+Paste this box into Bash. It prints only the matching query warnings and their nested errors. The targets were .98 at 16:32:07 IST and .97 at 16:32:33 IST.
 
 ```bash
-date -u; for i in {1..60}; do ss -ntOi 'sport = :8284 and dst 10.190.224.86' | awk -v t="$(date -u +%T)" 'NR>1 && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+awk '/^[0-9][0-9][0-9][0-9]-/ {show=($0 ~ /QueryLifecycle/ && $0 ~ /cac89425-6357-4c43-b877-73856f533d03|231e9eb3-f45a-43bc-b4ac-db87c376a172/)} show && /QueryLifecycle|Caused by:/ {print substr($0,1,420)}' /media/production-setup/apache-druid-34.0.0/log/broker.log
 ```
 
-## 2. Broker window — 10.190.224.86
+If empty, the log may have rotated. Report that and continue.
 
-Start this check on **fcproddruidbroker1**. It includes both recent failure targets, .100 and .101. Leave it running.
+## 2. Watch all five peers for one minute
+
+Start this on Broker 1. The first column is UTC. Each TCP state and queue is visible even when both queues are zero. Keep the window open.
 
 ```bash
-date -u; for i in {1..60}; do ss -ntOi 'dport = :8284' | awk -v t="$(date -u +%T)" 'NR>1 && $5 ~ /10[.]190[.]224[.]10[01]:8284$/ && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+for i in {1..60}; do date -u +%T; ss -ntOi 'dport = :8284' | awk '/10[.]190[.]224[.](97|98|99|100|101):8284/ {printf "%s recv=%s send=%s %s -> %s",$1,$2,$3,$4,$5; for(j=6;j<=NF;j++) if($j ~ /^(retrans:|bytes_retrans:|rto:|lastsnd:|lastrcv:)/) printf " %s",$j; print ""}'; sleep 1; done
 ```
 
-## 3. Console — while both checks run
-
-Run once. If successful, retry once after 10 seconds. Record the UTC time and error host or success. Do not share financial rows.
+**Within the first 5 seconds**, run this once in Druid Console. If it succeeds, retry just once after 10 seconds. Note the host and time if it fails. Do not copy business data.
 
 ```sql
 SELECT * FROM "PRODUCT_WISE" LIMIT 10
 ```
 
-## 4. Broker window — after the timer finishes
-
-Get the latest timestamped errors. Match only those inside this check. The Broker timestamps previously used IST, which is UTC plus 5 hours 30 minutes.
+## 3. After the minute ends, run on Broker 1
 
 ```bash
-grep -E 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 5 | cut -c 1-400
+grep -E 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 3 | cut -c 1-400
 ```
 
-**Stop here.** Put the console outcome, last five errors and the two timestamped socket outputs in sms. If verbose, keep the lines around the failure, including both ports. If only dates print, say so. If ss rejects an option, include its error.
+**Stop here.** In sms include step 1, the console outcome, the first and last UTC timestamps, and step 3. For a failure within the window, include socket lines for the reported peer from the preceding 15 seconds. Broker logs use IST, 5 hours 30 minutes ahead of UTC. If only times appear, say so.
 
-- A rising retransmission count on the same connection during a failure warrants network investigation. A single old count is inconclusive.
-- A persistent receive queue on .101 means data is waiting for that process to read. Check the Historical JVM and worker threads next.
-- If only .100 fails, the .101 window cannot explain it. Report the host so the next check follows that peer.
-- Empty output cannot exclude a short-lived connection or an application stall. Do not change TLS settings based on silence.
+Compare the same local port across seconds. Increasing retransmissions or a persistent send queue warrants checking delivery to that peer. Empty queues alone cannot establish TLS success.
