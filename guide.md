@@ -1,33 +1,52 @@
-# Broker is listening | Validate data before reopening traffic
+# Console only | Is PRODUCT_WISE visible and readable?
 
-**No restart or edits.** The temporary startup override is active. The Broker still reported a metadata refresh failure at 17:33:06 IST. Keep affected reports paused until verified.
+Keep affected reports paused. No restarts, config changes or re-ingestion. Use the same authorized Console session that returned “Object not found”. Run each box separately.
 
-## 1. Druid Console — run one box at a time
-
-```sql
-SELECT 1
-```
-
-If this fails, stop and report the error. Otherwise check schema discovery.
+## 1. SQL — check the Broker’s current segment inventory
 
 ```sql
-SELECT "TABLE_NAME" FROM INFORMATION_SCHEMA.TABLES WHERE "TABLE_SCHEMA" = 'druid' AND "TABLE_NAME" = 'PRODUCT_WISE'
+SELECT COUNT(*) AS active_count,
+       COALESCE(SUM("is_available"), 0) AS available_count,
+       COALESCE(SUM(CASE WHEN "is_available" = 1
+         AND "start" < '2026-04-01T00:00:00.000Z'
+         AND "end" > '2026-03-31T00:00:00.000Z'
+         THEN 1 ELSE 0 END), 0) AS march31_available
+FROM sys.segments
+WHERE "datasource" = 'PRODUCT_WISE' AND "is_active" = 1
 ```
 
-If no row appears, skip the next SQL and go to step 3. Otherwise run this limited data check.
+Previously 264 segments were active and available. If zero or fewer are available, record both counts and check Coordinator load queues and datasource permissions before assuming data loss.
+
+## 2. SQL — check the SQL catalog
 
 ```sql
-SELECT * FROM "PRODUCT_WISE" LIMIT 10
+SELECT "TABLE_SCHEMA", "TABLE_NAME"
+FROM INFORMATION_SCHEMA.TABLES
+WHERE UPPER("TABLE_NAME") = 'PRODUCT_WISE'
 ```
 
-## 2. Check business results only if step 1 passes
+Record the exact schema and case or “zero rows”. If either SQL check fails, include its error.
 
-Use a known populated date and compare a Dashboard total and an Analytics drill-down with a trusted report. Repeat after one minute. Record elapsed time, missing codes and any errors. HTTP 200 alone is insufficient. Keep other unverified datasets, particularly GLIF, separate.
+## 3. Native JSON — only if march31_available is positive
 
-## 3. Broker 1 — check for newer failures
+In a new Console Workbench tab use Auto / native JSON. Paste the entire object. This asks for one timestamp from a previously populated day without using the SQL planner.
 
-```bash
-date -Is; tail -n 10000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,23)} t>"2026-12-31T17:33:06,048" && /Metadata refresh failed|Failed to handshake|Handshake did not complete|QueryLifecycle.*Faulty channel/ {print t,substr($0,1,350)}' | tail -n 12
+```json
+{
+  "queryType": "scan",
+  "dataSource": "PRODUCT_WISE",
+  "intervals": ["2026-03-31T00:00:00Z/2026-04-01T00:00:00Z"],
+  "columns": ["__time"],
+  "resultFormat": "list",
+  "limit": 1,
+  "context": {"timeout": 15000, "useCache": false, "populateCache": false}
+}
 ```
 
-Return only pass/fail, row counts, timings and sanitized errors in sms. No financial rows. If failures continue, keep affected routes paused and notify the incident owner. If repeated checks pass and no new errors appear, coordinate monitored resumption with the incident owner. Leave the temporary override in place during investigation. Recovery and rollback instructions remain in Git history at commit 117b63d.
+**Stop here.** Put the three counts, catalog result and native outcome (row, empty, or exact error with host and time) in sms. Omit business rows and credentials.
+
+- Native row plus missing catalog entry points toward incomplete SQL schema discovery. One row does not establish report completeness.
+- Native handshake failure shows the data path also fails. Send the timestamp and target host to the incident owner.
+- Empty native output is inconclusive. A segment interval can cover a day with no rows.
+
+Keep affected routes paused until representative SQL and known financial totals pass. The previous recovery commands are retained in Git history at 117b63d.
