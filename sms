@@ -1,300 +1,38 @@
-B recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:27574 lastrcv:27566
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:22116 lastrcv:22109
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:26681 lastrcv:26674
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:266486 lastrcv:99090
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:87999 lastrcv:87998
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:21380 lastrcv:21372
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:292901 lastrcv:292895
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:338777 lastrcv:98776
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:99044 lastrcv:99044
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:267112 lastrcv:267104
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:40386 lastrcv:40377
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:27557 lastrcv:27551
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:216037 lastrcv:216037
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:218604 lastrcv:218603
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:3800 lastrcv:3793
-11:06:51
-ESTAB recv=0 send=0 10.190.224.86:50514 -> 10.190.224.99:8284 rto:206 lastsnd:478457 lastrcv:238455
-ESTAB recv=0 send=0 10.190.224.86:34920 -> 10.190.224.101:8284 rto:201 lastsnd:22388 lastrcv:22380
-ESTAB recv=0 send=0 10.190.224.86:59302 -> 10.190.224.99:8284 rto:201 lastsnd:258060 lastrcv:258048
-ESTAB recv=0 send=0 10.190.224.86:37020 -> 10.190.224.100:8284 rto:206 lastsnd:508624 lastrcv:268623
-ESTAB recv=0 send=0 10.190.224.86:51084 -> 10.190.224.98:8284 rto:206 lastsnd:4805 lastrcv:4805
-ESTAB recv=0 send=0 10.190.224.86:36400 -> 10.190.224.100:8284 rto:201 lastsnd:41402 lastrcv:41391
-ESTAB recv=0 send=0 10.190.224.86:43290 -> 10.190.224.98:8284 rto:201 lastsnd:23125 lastrcv:23120
-ESTAB recv=0 send=0 10.190.224.86:43300 -> 10.190.224.98:8284 rto:202 lastsnd:22380 lastrcv:22376
-ESTAB recv=0 send=0 10.190.224.86:58712 -> 10.190.224.101:8284 rto:205 lastsnd:100056 lastrcv:100055
-ESTAB recv=0 send=0 10.190.224.86:34908 -> 10.190.224.101:8284 rto:201 lastsnd:23133 lastrcv:23125
-ESTAB recv=0 send=0 10.190.224.86:40370 -> 10.190.224.99:8284 rto:202 lastsnd:23120 lastrcv:23114
-ESTAB recv=0 send=0 10.190.224.86:59440 -> 10.190.224.100:8284 rto:201 lastsnd:23137 lastrcv:23129
-ESTAB recv=0 send=0 10.190.224.86:34992 -> 10.190.224.101:8284 rto:205 lastsnd:339789 lastrcv:100100
-ESTAB recv=0 send=0 10.190.224.86:59088 -> 10.190.224.98:8284 rto:202 lastsnd:258064 lastrcv:258059
-ESTAB recv=0 send=0 10.190.224.86:35020 -> 10.190.224.97:8284 rto:201 lastsnd:4808 lastrcv:4801
-ESTAB recv=0 send=0 10.190.224.86:51530 -> 10.190.224.98:8284 rto:201 lastsnd:31365 lastrcv:31359
-ESTAB recv=0 send=0 10.190.224.86:50342 -> 10.190.224.97:8284 rto:201 lastsnd:293909 lastrcv:293903
-ESTAB recv=0 send=0 10.190.224.86:57756 -> 10.190.224.97:8284 rto:201 lastsnd:27685 lastrcv:27677
-ESTAB recv=0 send=0 10.190.224.86:51544 -> 10.190.224.98:8284 rto:201 lastsnd:28577 lastrcv:28571
-ESTAB recv=0 send=0 10.190.224.86:40364 -> 10.190.224.99:8284 rto:201 lastsnd:27677 lastrcv:27669
-ESTAB recv=0 send=0 10.190.224.86:59368 -> 10.190.224.101:8284 rto:203 lastsnd:268119 lastrcv:268102
-ESTAB recv=0 send=0 10.190.224.86:52966 -> 10.190.224.100:8284 rto:201 lastsnd:293916 lastrcv:293909
-ESTAB recv=0 send=0 10.190.224.86:57776 -> 10.190.224.97:8284 rto:201 lastsnd:22384 lastrcv:22376
-ESTAB recv=0 send=0 10.190.224.86:44700 -> 10.190.224.100:8284 rto:201 lastsnd:28590 lastrcv:28584
-ESTAB recv=0 send=0 10.190.224.86:46986 -> 10.190.224.99:8284 rto:201 lastsnd:283865 lastrcv:283856
-ESTAB recv=0 send=0 10.190.224.86:41962 -> 10.190.224.97:8284 rto:201 lastsnd:28582 lastrcv:28573
-ESTAB recv=0 send=0 10.190.224.86:54972 -> 10.190.224.100:8284 rto:201 lastsnd:4816 lastrcv:4810
-ESTAB recv=0 send=0 10.190.224.86:35714 -> 10.190.224.98:8284 rto:205 lastsnd:459661 lastrcv:219660
-ESTAB recv=0 send=0 10.190.224.86:43278 -> 10.190.224.98:8284 rto:201 lastsnd:27681 lastrcv:27674
-ESTAB recv=0 send=0 10.190.224.86:34898 -> 10.190.224.101:8284 rto:201 lastsnd:27689 lastrcv:27681
-ESTAB recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:28586 lastrcv:28578
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:23128 lastrcv:23121
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:27693 lastrcv:27686
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:267498 lastrcv:100102
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:89011 lastrcv:89010
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:22392 lastrcv:22384
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:293913 lastrcv:293907
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:339789 lastrcv:99788
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:100056 lastrcv:100056
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:268125 lastrcv:268117
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:41399 lastrcv:41390
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:28570 lastrcv:28564
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:217050 lastrcv:217050
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:219617 lastrcv:219616
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:4813 lastrcv:4806
-11:06:52
-ESTAB recv=0 send=0 10.190.224.86:50514 -> 10.190.224.99:8284 rto:206 lastsnd:479470 lastrcv:239468
-ESTAB recv=0 send=0 10.190.224.86:34920 -> 10.190.224.101:8284 rto:201 lastsnd:23401 lastrcv:23393
-ESTAB recv=0 send=0 10.190.224.86:59302 -> 10.190.224.99:8284 rto:201 lastsnd:259073 lastrcv:259061
-ESTAB recv=0 send=0 10.190.224.86:37020 -> 10.190.224.100:8284 rto:206 lastsnd:509637 lastrcv:269636
-ESTAB recv=0 send=0 10.190.224.86:51084 -> 10.190.224.98:8284 rto:206 lastsnd:5818 lastrcv:5818
-ESTAB recv=0 send=0 10.190.224.86:36400 -> 10.190.224.100:8284 rto:201 lastsnd:42415 lastrcv:42404
-ESTAB recv=0 send=0 10.190.224.86:43290 -> 10.190.224.98:8284 rto:201 lastsnd:24138 lastrcv:24133
-ESTAB recv=0 send=0 10.190.224.86:43300 -> 10.190.224.98:8284 rto:202 lastsnd:23393 lastrcv:23389
-ESTAB recv=0 send=0 10.190.224.86:58712 -> 10.190.224.101:8284 rto:205 lastsnd:101069 lastrcv:101068
-ESTAB recv=0 send=0 10.190.224.86:34908 -> 10.190.224.101:8284 rto:201 lastsnd:24146 lastrcv:24138
-ESTAB recv=0 send=0 10.190.224.86:40370 -> 10.190.224.99:8284 rto:202 lastsnd:24133 lastrcv:24127
-ESTAB recv=0 send=0 10.190.224.86:59440 -> 10.190.224.100:8284 rto:201 lastsnd:24150 lastrcv:24142
-ESTAB recv=0 send=0 10.190.224.86:34992 -> 10.190.224.101:8284 rto:205 lastsnd:340802 lastrcv:101113
-ESTAB recv=0 send=0 10.190.224.86:59088 -> 10.190.224.98:8284 rto:202 lastsnd:259077 lastrcv:259072
-ESTAB recv=0 send=0 10.190.224.86:35020 -> 10.190.224.97:8284 rto:201 lastsnd:5821 lastrcv:5814
-ESTAB recv=0 send=0 10.190.224.86:51530 -> 10.190.224.98:8284 rto:201 lastsnd:32378 lastrcv:32372
-ESTAB recv=0 send=0 10.190.224.86:50342 -> 10.190.224.97:8284 rto:201 lastsnd:294922 lastrcv:294916
-ESTAB recv=0 send=0 10.190.224.86:57756 -> 10.190.224.97:8284 rto:201 lastsnd:28698 lastrcv:28690
-ESTAB recv=0 send=0 10.190.224.86:51544 -> 10.190.224.98:8284 rto:201 lastsnd:29590 lastrcv:29584
-ESTAB recv=0 send=0 10.190.224.86:40364 -> 10.190.224.99:8284 rto:201 lastsnd:28690 lastrcv:28682
-ESTAB recv=0 send=0 10.190.224.86:59368 -> 10.190.224.101:8284 rto:203 lastsnd:269132 lastrcv:269115
-ESTAB recv=0 send=0 10.190.224.86:52966 -> 10.190.224.100:8284 rto:201 lastsnd:294929 lastrcv:294922
-ESTAB recv=0 send=0 10.190.224.86:57776 -> 10.190.224.97:8284 rto:201 lastsnd:23397 lastrcv:23389
-ESTAB recv=0 send=0 10.190.224.86:44700 -> 10.190.224.100:8284 rto:201 lastsnd:29603 lastrcv:29597
-ESTAB recv=0 send=0 10.190.224.86:46986 -> 10.190.224.99:8284 rto:201 lastsnd:284878 lastrcv:284869
-ESTAB recv=0 send=0 10.190.224.86:41962 -> 10.190.224.97:8284 rto:201 lastsnd:29595 lastrcv:29586
-ESTAB recv=0 send=0 10.190.224.86:54972 -> 10.190.224.100:8284 rto:201 lastsnd:5829 lastrcv:5823
-ESTAB recv=0 send=0 10.190.224.86:35714 -> 10.190.224.98:8284 rto:205 lastsnd:460674 lastrcv:220673
-ESTAB recv=0 send=0 10.190.224.86:43278 -> 10.190.224.98:8284 rto:201 lastsnd:28694 lastrcv:28687
-ESTAB recv=0 send=0 10.190.224.86:34898 -> 10.190.224.101:8284 rto:201 lastsnd:28702 lastrcv:28694
-ESTAB recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:29599 lastrcv:29591
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:24141 lastrcv:24134
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:28706 lastrcv:28699
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:268511 lastrcv:101115
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:90024 lastrcv:90023
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:23405 lastrcv:23397
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:294926 lastrcv:294920
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:340802 lastrcv:100801
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:101069 lastrcv:101069
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:269137 lastrcv:269129
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:42412 lastrcv:42403
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:29583 lastrcv:29577
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:218063 lastrcv:218063
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:220630 lastrcv:220629
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:5826 lastrcv:5819
-11:06:53
-ESTAB recv=0 send=0 10.190.224.86:50514 -> 10.190.224.99:8284 rto:206 lastsnd:480483 lastrcv:240481
-ESTAB recv=0 send=0 10.190.224.86:34920 -> 10.190.224.101:8284 rto:201 lastsnd:24414 lastrcv:24406
-ESTAB recv=0 send=0 10.190.224.86:59302 -> 10.190.224.99:8284 rto:201 lastsnd:260086 lastrcv:260074
-ESTAB recv=0 send=0 10.190.224.86:37020 -> 10.190.224.100:8284 rto:206 lastsnd:510650 lastrcv:270649
-ESTAB recv=0 send=0 10.190.224.86:51084 -> 10.190.224.98:8284 rto:206 lastsnd:6831 lastrcv:6831
-ESTAB recv=0 send=0 10.190.224.86:36400 -> 10.190.224.100:8284 rto:201 lastsnd:43428 lastrcv:43417
-ESTAB recv=0 send=0 10.190.224.86:43290 -> 10.190.224.98:8284 rto:201 lastsnd:25151 lastrcv:25146
-ESTAB recv=0 send=0 10.190.224.86:43300 -> 10.190.224.98:8284 rto:202 lastsnd:24406 lastrcv:24402
-ESTAB recv=0 send=0 10.190.224.86:58712 -> 10.190.224.101:8284 rto:205 lastsnd:102082 lastrcv:102081
-ESTAB recv=0 send=0 10.190.224.86:34908 -> 10.190.224.101:8284 rto:201 lastsnd:25159 lastrcv:25151
-ESTAB recv=0 send=0 10.190.224.86:40370 -> 10.190.224.99:8284 rto:202 lastsnd:25146 lastrcv:25140
-ESTAB recv=0 send=0 10.190.224.86:59440 -> 10.190.224.100:8284 rto:201 lastsnd:25163 lastrcv:25155
-ESTAB recv=0 send=0 10.190.224.86:34992 -> 10.190.224.101:8284 rto:205 lastsnd:341815 lastrcv:102126
-ESTAB recv=0 send=0 10.190.224.86:59088 -> 10.190.224.98:8284 rto:202 lastsnd:260090 lastrcv:260085
-ESTAB recv=0 send=0 10.190.224.86:35020 -> 10.190.224.97:8284 rto:201 lastsnd:6834 lastrcv:6827
-ESTAB recv=0 send=0 10.190.224.86:51530 -> 10.190.224.98:8284 rto:201 lastsnd:33391 lastrcv:33385
-ESTAB recv=0 send=0 10.190.224.86:50342 -> 10.190.224.97:8284 rto:201 lastsnd:295935 lastrcv:295929
-ESTAB recv=0 send=0 10.190.224.86:57756 -> 10.190.224.97:8284 rto:201 lastsnd:29711 lastrcv:29703
-ESTAB recv=0 send=0 10.190.224.86:51544 -> 10.190.224.98:8284 rto:201 lastsnd:30603 lastrcv:30597
-ESTAB recv=0 send=0 10.190.224.86:40364 -> 10.190.224.99:8284 rto:201 lastsnd:29703 lastrcv:29695
-ESTAB recv=0 send=0 10.190.224.86:59368 -> 10.190.224.101:8284 rto:203 lastsnd:270145 lastrcv:270128
-ESTAB recv=0 send=0 10.190.224.86:52966 -> 10.190.224.100:8284 rto:201 lastsnd:295942 lastrcv:295935
-ESTAB recv=0 send=0 10.190.224.86:57776 -> 10.190.224.97:8284 rto:201 lastsnd:24410 lastrcv:24402
-ESTAB recv=0 send=0 10.190.224.86:44700 -> 10.190.224.100:8284 rto:201 lastsnd:30616 lastrcv:30610
-ESTAB recv=0 send=0 10.190.224.86:46986 -> 10.190.224.99:8284 rto:201 lastsnd:285891 lastrcv:285882
-ESTAB recv=0 send=0 10.190.224.86:41962 -> 10.190.224.97:8284 rto:201 lastsnd:30608 lastrcv:30599
-ESTAB recv=0 send=0 10.190.224.86:54972 -> 10.190.224.100:8284 rto:201 lastsnd:6842 lastrcv:6836
-ESTAB recv=0 send=0 10.190.224.86:35714 -> 10.190.224.98:8284 rto:205 lastsnd:461687 lastrcv:221686
-ESTAB recv=0 send=0 10.190.224.86:43278 -> 10.190.224.98:8284 rto:201 lastsnd:29707 lastrcv:29700
-ESTAB recv=0 send=0 10.190.224.86:34898 -> 10.190.224.101:8284 rto:201 lastsnd:29715 lastrcv:29707
-ESTAB recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:30612 lastrcv:30604
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:25154 lastrcv:25147
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:29719 lastrcv:29712
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:269524 lastrcv:102128
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:91037 lastrcv:91036
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:24418 lastrcv:24410
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:295939 lastrcv:295933
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:341815 lastrcv:101814
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:102082 lastrcv:102082
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:270150 lastrcv:270142
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:43424 lastrcv:43415
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:30595 lastrcv:30589
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:219075 lastrcv:219075
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:221642 lastrcv:221641
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:6838 lastrcv:6831
-11:06:54
-ESTAB recv=0 send=0 10.190.224.86:50514 -> 10.190.224.99:8284 rto:206 lastsnd:481496 lastrcv:241494
-ESTAB recv=0 send=0 10.190.224.86:34920 -> 10.190.224.101:8284 rto:201 lastsnd:25427 lastrcv:25419
-ESTAB recv=0 send=0 10.190.224.86:59302 -> 10.190.224.99:8284 rto:201 lastsnd:261099 lastrcv:261087
-ESTAB recv=0 send=0 10.190.224.86:37020 -> 10.190.224.100:8284 rto:206 lastsnd:511663 lastrcv:271662
-ESTAB recv=0 send=0 10.190.224.86:51084 -> 10.190.224.98:8284 rto:206 lastsnd:7844 lastrcv:7844
-ESTAB recv=0 send=0 10.190.224.86:36400 -> 10.190.224.100:8284 rto:201 lastsnd:44441 lastrcv:44430
-ESTAB recv=0 send=0 10.190.224.86:43290 -> 10.190.224.98:8284 rto:201 lastsnd:26164 lastrcv:26159
-ESTAB recv=0 send=0 10.190.224.86:43300 -> 10.190.224.98:8284 rto:202 lastsnd:25419 lastrcv:25415
-ESTAB recv=0 send=0 10.190.224.86:58712 -> 10.190.224.101:8284 rto:205 lastsnd:103095 lastrcv:103094
-ESTAB recv=0 send=0 10.190.224.86:34908 -> 10.190.224.101:8284 rto:201 lastsnd:26172 lastrcv:26164
-ESTAB recv=0 send=0 10.190.224.86:40370 -> 10.190.224.99:8284 rto:202 lastsnd:26159 lastrcv:26153
-ESTAB recv=0 send=0 10.190.224.86:59440 -> 10.190.224.100:8284 rto:201 lastsnd:26176 lastrcv:26168
-ESTAB recv=0 send=0 10.190.224.86:34992 -> 10.190.224.101:8284 rto:205 lastsnd:342828 lastrcv:103139
-ESTAB recv=0 send=0 10.190.224.86:59088 -> 10.190.224.98:8284 rto:202 lastsnd:261103 lastrcv:261098
-ESTAB recv=0 send=0 10.190.224.86:35020 -> 10.190.224.97:8284 rto:201 lastsnd:7847 lastrcv:7840
-ESTAB recv=0 send=0 10.190.224.86:51530 -> 10.190.224.98:8284 rto:201 lastsnd:34404 lastrcv:34398
-ESTAB recv=0 send=0 10.190.224.86:50342 -> 10.190.224.97:8284 rto:201 lastsnd:296948 lastrcv:296942
-ESTAB recv=0 send=0 10.190.224.86:57756 -> 10.190.224.97:8284 rto:201 lastsnd:30724 lastrcv:30716
-ESTAB recv=0 send=0 10.190.224.86:51544 -> 10.190.224.98:8284 rto:201 lastsnd:31616 lastrcv:31610
-ESTAB recv=0 send=0 10.190.224.86:40364 -> 10.190.224.99:8284 rto:201 lastsnd:30716 lastrcv:30708
-ESTAB recv=0 send=0 10.190.224.86:59368 -> 10.190.224.101:8284 rto:203 lastsnd:271158 lastrcv:271141
-ESTAB recv=0 send=0 10.190.224.86:52966 -> 10.190.224.100:8284 rto:201 lastsnd:296955 lastrcv:296948
-ESTAB recv=0 send=0 10.190.224.86:57776 -> 10.190.224.97:8284 rto:201 lastsnd:25423 lastrcv:25415
-ESTAB recv=0 send=0 10.190.224.86:44700 -> 10.190.224.100:8284 rto:201 lastsnd:31629 lastrcv:31623
-ESTAB recv=0 send=0 10.190.224.86:46986 -> 10.190.224.99:8284 rto:201 lastsnd:286904 lastrcv:286895
-ESTAB recv=0 send=0 10.190.224.86:41962 -> 10.190.224.97:8284 rto:201 lastsnd:31621 lastrcv:31612
-ESTAB recv=0 send=0 10.190.224.86:54972 -> 10.190.224.100:8284 rto:201 lastsnd:7855 lastrcv:7849
-ESTAB recv=0 send=0 10.190.224.86:35714 -> 10.190.224.98:8284 rto:205 lastsnd:462700 lastrcv:222699
-ESTAB recv=0 send=0 10.190.224.86:43278 -> 10.190.224.98:8284 rto:201 lastsnd:30720 lastrcv:30713
-ESTAB recv=0 send=0 10.190.224.86:34898 -> 10.190.224.101:8284 rto:201 lastsnd:30728 lastrcv:30720
-ESTAB recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:31625 lastrcv:31617
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:26167 lastrcv:26160
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:30732 lastrcv:30725
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:270537 lastrcv:103141
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:92051 lastrcv:92050
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:25432 lastrcv:25424
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:296953 lastrcv:296947
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:342829 lastrcv:102828
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:103096 lastrcv:103096
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:271164 lastrcv:271156
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:44438 lastrcv:44429
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:31609 lastrcv:31603
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:220089 lastrcv:220089
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:222656 lastrcv:222655
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:7852 lastrcv:7845
-11:06:55
-ESTAB recv=0 send=0 10.190.224.86:50514 -> 10.190.224.99:8284 rto:206 lastsnd:482511 lastrcv:242509
-ESTAB recv=0 send=0 10.190.224.86:34920 -> 10.190.224.101:8284 rto:201 lastsnd:26442 lastrcv:26434
-ESTAB recv=0 send=0 10.190.224.86:59302 -> 10.190.224.99:8284 rto:201 lastsnd:262114 lastrcv:262102
-ESTAB recv=0 send=0 10.190.224.86:37020 -> 10.190.224.100:8284 rto:206 lastsnd:512678 lastrcv:272677
-ESTAB recv=0 send=0 10.190.224.86:51084 -> 10.190.224.98:8284 rto:206 lastsnd:8859 lastrcv:8859
-ESTAB recv=0 send=0 10.190.224.86:36400 -> 10.190.224.100:8284 rto:201 lastsnd:45456 lastrcv:45445
-ESTAB recv=0 send=0 10.190.224.86:43290 -> 10.190.224.98:8284 rto:201 lastsnd:27179 lastrcv:27174
-ESTAB recv=0 send=0 10.190.224.86:43300 -> 10.190.224.98:8284 rto:202 lastsnd:26434 lastrcv:26430
-ESTAB recv=0 send=0 10.190.224.86:58712 -> 10.190.224.101:8284 rto:205 lastsnd:104110 lastrcv:104109
-ESTAB recv=0 send=0 10.190.224.86:34908 -> 10.190.224.101:8284 rto:201 lastsnd:27187 lastrcv:27179
-ESTAB recv=0 send=0 10.190.224.86:40370 -> 10.190.224.99:8284 rto:202 lastsnd:27174 lastrcv:27168
-ESTAB recv=0 send=0 10.190.224.86:59440 -> 10.190.224.100:8284 rto:201 lastsnd:27191 lastrcv:27183
-ESTAB recv=0 send=0 10.190.224.86:34992 -> 10.190.224.101:8284 rto:205 lastsnd:343843 lastrcv:104154
-ESTAB recv=0 send=0 10.190.224.86:59088 -> 10.190.224.98:8284 rto:202 lastsnd:262118 lastrcv:262113
-ESTAB recv=0 send=0 10.190.224.86:35020 -> 10.190.224.97:8284 rto:201 lastsnd:8862 lastrcv:8855
-ESTAB recv=0 send=0 10.190.224.86:51530 -> 10.190.224.98:8284 rto:201 lastsnd:35419 lastrcv:35413
-ESTAB recv=0 send=0 10.190.224.86:50342 -> 10.190.224.97:8284 rto:201 lastsnd:297963 lastrcv:297957
-ESTAB recv=0 send=0 10.190.224.86:57756 -> 10.190.224.97:8284 rto:201 lastsnd:31739 lastrcv:31731
-ESTAB recv=0 send=0 10.190.224.86:51544 -> 10.190.224.98:8284 rto:201 lastsnd:32631 lastrcv:32625
-ESTAB recv=0 send=0 10.190.224.86:40364 -> 10.190.224.99:8284 rto:201 lastsnd:31731 lastrcv:31723
-ESTAB recv=0 send=0 10.190.224.86:59368 -> 10.190.224.101:8284 rto:203 lastsnd:272173 lastrcv:272156
-ESTAB recv=0 send=0 10.190.224.86:52966 -> 10.190.224.100:8284 rto:201 lastsnd:297970 lastrcv:297963
-ESTAB recv=0 send=0 10.190.224.86:57776 -> 10.190.224.97:8284 rto:201 lastsnd:26438 lastrcv:26430
-ESTAB recv=0 send=0 10.190.224.86:44700 -> 10.190.224.100:8284 rto:201 lastsnd:32644 lastrcv:32638
-ESTAB recv=0 send=0 10.190.224.86:46986 -> 10.190.224.99:8284 rto:201 lastsnd:287919 lastrcv:287910
-ESTAB recv=0 send=0 10.190.224.86:41962 -> 10.190.224.97:8284 rto:201 lastsnd:32636 lastrcv:32627
-ESTAB recv=0 send=0 10.190.224.86:54972 -> 10.190.224.100:8284 rto:201 lastsnd:8870 lastrcv:8864
-ESTAB recv=0 send=0 10.190.224.86:35714 -> 10.190.224.98:8284 rto:205 lastsnd:463715 lastrcv:223714
-ESTAB recv=0 send=0 10.190.224.86:43278 -> 10.190.224.98:8284 rto:201 lastsnd:31735 lastrcv:31728
-ESTAB recv=0 send=0 10.190.224.86:34898 -> 10.190.224.101:8284 rto:201 lastsnd:31744 lastrcv:31736
-ESTAB recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:32641 lastrcv:32633
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:27183 lastrcv:27176
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:31748 lastrcv:31741
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:271553 lastrcv:104157
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:93066 lastrcv:93065
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:26447 lastrcv:26439
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:297968 lastrcv:297962
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:343844 lastrcv:103843
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:104111 lastrcv:104111
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:272179 lastrcv:272171
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:45453 lastrcv:45444
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:32624 lastrcv:32618
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:221104 lastrcv:221104
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:223671 lastrcv:223670
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:8867 lastrcv:8860
-11:06:56
-ESTAB recv=0 send=0 10.190.224.86:50514 -> 10.190.224.99:8284 rto:206 lastsnd:483525 lastrcv:243523
-ESTAB recv=0 send=0 10.190.224.86:34920 -> 10.190.224.101:8284 rto:201 lastsnd:27456 lastrcv:27448
-ESTAB recv=0 send=0 10.190.224.86:59302 -> 10.190.224.99:8284 rto:201 lastsnd:263128 lastrcv:263116
-ESTAB recv=0 send=0 10.190.224.86:37020 -> 10.190.224.100:8284 rto:206 lastsnd:513692 lastrcv:273691
-ESTAB recv=0 send=0 10.190.224.86:51084 -> 10.190.224.98:8284 rto:206 lastsnd:9873 lastrcv:9873
-ESTAB recv=0 send=0 10.190.224.86:36400 -> 10.190.224.100:8284 rto:201 lastsnd:46470 lastrcv:46459
-ESTAB recv=0 send=0 10.190.224.86:43290 -> 10.190.224.98:8284 rto:201 lastsnd:28193 lastrcv:28188
-ESTAB recv=0 send=0 10.190.224.86:43300 -> 10.190.224.98:8284 rto:202 lastsnd:27448 lastrcv:27444
-ESTAB recv=0 send=0 10.190.224.86:58712 -> 10.190.224.101:8284 rto:205 lastsnd:105124 lastrcv:105123
-ESTAB recv=0 send=0 10.190.224.86:34908 -> 10.190.224.101:8284 rto:201 lastsnd:28201 lastrcv:28193
-ESTAB recv=0 send=0 10.190.224.86:40370 -> 10.190.224.99:8284 rto:202 lastsnd:28188 lastrcv:28182
-ESTAB recv=0 send=0 10.190.224.86:59440 -> 10.190.224.100:8284 rto:201 lastsnd:28205 lastrcv:28197
-ESTAB recv=0 send=0 10.190.224.86:34992 -> 10.190.224.101:8284 rto:205 lastsnd:344857 lastrcv:105168
-ESTAB recv=0 send=0 10.190.224.86:59088 -> 10.190.224.98:8284 rto:202 lastsnd:263132 lastrcv:263127
-ESTAB recv=0 send=0 10.190.224.86:35020 -> 10.190.224.97:8284 rto:201 lastsnd:9876 lastrcv:9869
-ESTAB recv=0 send=0 10.190.224.86:51530 -> 10.190.224.98:8284 rto:201 lastsnd:36433 lastrcv:36427
-ESTAB recv=0 send=0 10.190.224.86:50342 -> 10.190.224.97:8284 rto:201 lastsnd:298977 lastrcv:298971
-ESTAB recv=0 send=0 10.190.224.86:57756 -> 10.190.224.97:8284 rto:201 lastsnd:32753 lastrcv:32745
-ESTAB recv=0 send=0 10.190.224.86:51544 -> 10.190.224.98:8284 rto:201 lastsnd:33645 lastrcv:33639
-ESTAB recv=0 send=0 10.190.224.86:40364 -> 10.190.224.99:8284 rto:201 lastsnd:32745 lastrcv:32737
-ESTAB recv=0 send=0 10.190.224.86:59368 -> 10.190.224.101:8284 rto:203 lastsnd:273187 lastrcv:273170
-ESTAB recv=0 send=0 10.190.224.86:52966 -> 10.190.224.100:8284 rto:201 lastsnd:298984 lastrcv:298977
-ESTAB recv=0 send=0 10.190.224.86:57776 -> 10.190.224.97:8284 rto:201 lastsnd:27452 lastrcv:27444
-ESTAB recv=0 send=0 10.190.224.86:44700 -> 10.190.224.100:8284 rto:201 lastsnd:33658 lastrcv:33652
-ESTAB recv=0 send=0 10.190.224.86:46986 -> 10.190.224.99:8284 rto:201 lastsnd:288933 lastrcv:288924
-ESTAB recv=0 send=0 10.190.224.86:41962 -> 10.190.224.97:8284 rto:201 lastsnd:33650 lastrcv:33641
-ESTAB recv=0 send=0 10.190.224.86:54972 -> 10.190.224.100:8284 rto:201 lastsnd:9884 lastrcv:9878
-ESTAB recv=0 send=0 10.190.224.86:35714 -> 10.190.224.98:8284 rto:205 lastsnd:464729 lastrcv:224728
-ESTAB recv=0 send=0 10.190.224.86:43278 -> 10.190.224.98:8284 rto:201 lastsnd:32749 lastrcv:32742
-ESTAB recv=0 send=0 10.190.224.86:34898 -> 10.190.224.101:8284 rto:201 lastsnd:32757 lastrcv:32749
-ESTAB recv=0 send=0 10.190.224.86:58418 -> 10.190.224.101:8284 rto:201 lastsnd:33654 lastrcv:33646
-ESTAB recv=0 send=0 10.190.224.86:57762 -> 10.190.224.97:8284 rto:201 lastsnd:28196 lastrcv:28189
-ESTAB recv=0 send=0 10.190.224.86:59430 -> 10.190.224.100:8284 rto:202 lastsnd:32761 lastrcv:32754
-ESTAB recv=0 send=0 10.190.224.86:39288 -> 10.190.224.100:8284 rto:206 lastsnd:272566 lastrcv:105170
-ESTAB recv=0 send=0 10.190.224.86:43434 -> 10.190.224.97:8284 rto:205 lastsnd:94080 lastrcv:94079
-ESTAB recv=0 send=0 10.190.224.86:59442 -> 10.190.224.100:8284 rto:201 lastsnd:27461 lastrcv:27453
-ESTAB recv=0 send=0 10.190.224.86:37998 -> 10.190.224.101:8284 rto:201 lastsnd:298982 lastrcv:298976
-ESTAB recv=0 send=0 10.190.224.86:35498 -> 10.190.224.97:8284 rto:205 lastsnd:344858 lastrcv:104857
-ESTAB recv=0 send=0 10.190.224.86:60886 -> 10.190.224.100:8284 rto:205 lastsnd:105125 lastrcv:105125
-ESTAB recv=0 send=0 10.190.224.86:39276 -> 10.190.224.100:8284 rto:202 lastsnd:273193 lastrcv:273185
-ESTAB recv=0 send=0 10.190.224.86:39130 -> 10.190.224.101:8284 rto:201 lastsnd:46467 lastrcv:46458
-ESTAB recv=0 send=0 10.190.224.86:52094 -> 10.190.224.99:8284 rto:201 lastsnd:33638 lastrcv:33632
-ESTAB recv=0 send=0 10.190.224.86:45314 -> 10.190.224.99:8284 rto:206 lastsnd:222118 lastrcv:222118
-ESTAB recv=0 send=0 10.190.224.86:39896 -> 10.190.224.98:8284 rto:205 lastsnd:224685 lastrcv:224684
-ESTAB recv=0 send=0 10.190.224.86:47122 -> 10.190.224.101:8284 rto:201 lastsnd:9881 lastrcv:9874
+
 [root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]# grep -E 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 3 | cut -c 1-400
+[root@fcproddruidbroker1 log]# awk '/^[0-9][0-9][0-9][0-9]-/ {keep=($0 ~ /QueryLifecycle/ && $0 ~ /2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c|4d7e4593-fcf7-494f-beb6-8e111624d7a1|ef3598c4-46f0-4a48-b214-a16df6942714/); if(keep){n++;print substr($0,1,400)}} keep && /Caused by:/ {print substr($0,1,300)} END {print "Matched query warnings:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
 2026-12-31T16:36:39,331 WARN [sql[2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284})
 2026-12-31T16:37:07,031 WARN [sql[4d7e4593-fcf7-494f-beb6-8e111624d7a1]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [4d7e4593-fcf7-494f-beb6-8e111624d7a1] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284})
 2026-12-31T16:37:28,439 WARN [sql[ef3598c4-46f0-4a48-b214-a16df6942714]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [ef3598c4-46f0-4a48-b214-a16df6942714] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284})
+Matched query warnings: 3
+[root@fcproddruidbroker1 log]# awk 'FNR==1 {keep=0} /^[0-9][0-9][0-9][0-9]-/ {keep=($0 ~ /^2026-12-31T16:3[67]:/)} keep && /Caused by:|QueryLifecycle.*Faulty channel/ {print FILENAME,FNR,substr($0,1,400)}' /media/production-setup/apache-druid-34.0.0/log/broker{,.20261231}.log | tail -n 45
+awk: cmd. line:1: fatal: cannot open file `/media/production-setup/apache-druid-34.0.0/log/broker.20261231.log' for reading: No such file or directory
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136718 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.97:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136731 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136735 2026-12-31T16:36:30,431 WARN [sql[aea8c778-2998-441d-9f4b-ca5d4d5d5008]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [aea8c778-2998-441d-9f4b-ca5d4d5d5008] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.97:8284})
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136830 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.97:8284}
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136866 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136876 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.97:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 136889 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137015 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.99:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137028 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137032 2026-12-31T16:36:39,331 WARN [sql[2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284})
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137127 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284}
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137163 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137173 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.99:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137186 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137403 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.98:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137416 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137420 2026-12-31T16:37:07,031 WARN [sql[4d7e4593-fcf7-494f-beb6-8e111624d7a1]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [4d7e4593-fcf7-494f-beb6-8e111624d7a1] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284})
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137515 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284}
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137551 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137561 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.98:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137574 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137715 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137728 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137733 2026-12-31T16:37:28,439 WARN [sql[ef3598c4-46f0-4a48-b214-a16df6942714]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [ef3598c4-46f0-4a48-b214-a16df6942714] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284})
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137830 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284}
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137866 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137876 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
+/media/production-setup/apache-druid-34.0.0/log/broker.log 137889 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
 [root@fcproddruidbroker1 log]#
