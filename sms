@@ -1,22 +1,9 @@
 
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]# (set -euo pipefail; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; test -s "$b/original"; if cmp -s "$b/original" "$f"; then echo ALREADY_RESTORED; exit 0; fi; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; command cp -a "$b/original" "$t"; cmp "$t" "$b/original"; command mv -fT "$t" "$f"; echo RESTORED; date -Is; systemctl restart druid-broker.service && echo ROLLBACK_RESTARTED)
-RESTORED
-2026-12-31T17:22:40+05:30
-ROLLBACK_RESTARTED
-[root@fcproddruidbroker1 broker]# systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; ss -lntp 'sport = :8283'
+[root@fcproddruidbroker1 broker]# date -Is; systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; p=$(systemctl show druid-broker.service -p MainPID --value); for i in {1..12}; do if ss -Hlntp 'sport = :8283' | grep -F "pid=$p,"; then echo BROKER_LISTENING; break; fi; sleep 5; done; date -Is
+2026-12-31T17:26:00+05:30
 MainPID=2211759
 ExecMainStartTimestamp=Thu 2026-12-31 17:22:40 IST
 ActiveState=active
 SubState=running
-State                      Recv-Q                      Send-Q                                             Local Address:Port                                             Peer Address:Port                      Process
-[root@fcproddruidbroker1 broker]# start=$(systemctl show druid-broker.service -p ExecMainStartTimestamp --value); since=$(date -d "$start" '+%Y-%m-%dT%H:%M:%S') && tail -n 5000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk -v s="$since" '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>=s && /protocol_version|Failed to handshake|Handshake did not complete|ERROR|Started Server/ {print t,substr($0,1,230)}' | tail -n 15
-2026-12-31T17:23:05 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.100:8284]
-2026-12-31T17:23:05 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-2026-12-31T17:23:05 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.100:8284]
-2026-12-31T17:23:05 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
+2026-12-31T17:27:01+05:30
 [root@fcproddruidbroker1 broker]#
