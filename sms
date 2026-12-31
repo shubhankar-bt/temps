@@ -1,38 +1,58 @@
 
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]# awk '/^[0-9][0-9][0-9][0-9]-/ {keep=($0 ~ /QueryLifecycle/ && $0 ~ /2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c|4d7e4593-fcf7-494f-beb6-8e111624d7a1|ef3598c4-46f0-4a48-b214-a16df6942714/); if(keep){n++;print substr($0,1,400)}} keep && /Caused by:/ {print substr($0,1,300)} END {print "Matched query warnings:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
-2026-12-31T16:36:39,331 WARN [sql[2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284})
-2026-12-31T16:37:07,031 WARN [sql[4d7e4593-fcf7-494f-beb6-8e111624d7a1]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [4d7e4593-fcf7-494f-beb6-8e111624d7a1] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284})
-2026-12-31T16:37:28,439 WARN [sql[ef3598c4-46f0-4a48-b214-a16df6942714]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [ef3598c4-46f0-4a48-b214-a16df6942714] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284})
-Matched query warnings: 3
-[root@fcproddruidbroker1 log]# awk 'FNR==1 {keep=0} /^[0-9][0-9][0-9][0-9]-/ {keep=($0 ~ /^2026-12-31T16:3[67]:/)} keep && /Caused by:|QueryLifecycle.*Faulty channel/ {print FILENAME,FNR,substr($0,1,400)}' /media/production-setup/apache-druid-34.0.0/log/broker{,.20261231}.log | tail -n 45
-awk: cmd. line:1: fatal: cannot open file `/media/production-setup/apache-druid-34.0.0/log/broker.20261231.log' for reading: No such file or directory
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136718 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.97:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136731 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136735 2026-12-31T16:36:30,431 WARN [sql[aea8c778-2998-441d-9f4b-ca5d4d5d5008]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [aea8c778-2998-441d-9f4b-ca5d4d5d5008] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.97:8284})
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136830 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.97:8284}
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136866 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136876 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.97:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 136889 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137015 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.99:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137028 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137032 2026-12-31T16:36:39,331 WARN [sql[2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284})
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137127 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284}
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137163 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137173 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.99:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137186 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137403 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.98:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137416 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137420 2026-12-31T16:37:07,031 WARN [sql[4d7e4593-fcf7-494f-beb6-8e111624d7a1]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [4d7e4593-fcf7-494f-beb6-8e111624d7a1] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284})
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137515 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284}
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137551 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137561 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.98:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137574 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137715 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137728 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137733 2026-12-31T16:37:28,439 WARN [sql[ef3598c4-46f0-4a48-b214-a16df6942714]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [ef3598c4-46f0-4a48-b214-a16df6942714] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284})
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137830 Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284}
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137866 Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137876 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
-/media/production-setup/apache-druid-34.0.0/log/broker.log 137889 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-[root@fcproddruidbroker1 log]#
+[root@fcproddruidhist10 ~]# hostname -s && date -u && systemctl show druid-historical.service -p ActiveState -p MainPID
+fcproddruidhist10
+Thu Dec 31 10:59:47 AM UTC 2026
+MainPID=648537
+ActiveState=active
+[root@fcproddruidhist10 ~]# date -u; for i in {1..60}; do ss -ntOi 'sport = :8284 and dst 10.190.224.86' | awk -v t="$(date -u +%T)" 'NR>1 && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+Thu Dec 31 11:00:59 AM UTC 2026
+Thu Dec 31 11:02:00 AM UTC 2026
+[root@fcproddruidhist10 ~]# date -u; for i in {1..60}; do ss -ntOi 'sport = :8284 and dst 10.190.224.86' | awk -v t="$(date -u +%T)" 'NR>1 && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+Thu Dec 31 11:02:18 AM UTC 2026
+^C
+[root@fcproddruidhist10 ~]# hostname -s && date -Is && systemctl show druid-historical.service -p ActiveState -p ExecMainStartTimestamp -p WorkingDirectory
+fcproddruidhist10
+2026-12-31T16:42:46+05:30
+ExecMainStartTimestamp=Thu 2026-12-31 12:38:16 IST
+WorkingDirectory=/media/production-setup/apache-druid-34.0.0
+ActiveState=active
+[root@fcproddruidhist10 ~]# journalctl -u druid-historical.service --utc --since '2026-12-31 11:06:50 UTC' --until '2026-12-31 11:07:59 UTC' --no-pager -o short-iso | grep -Ei 'WARN|ERROR|handshake|SSL|timeout|reset|rejected|pause|outofmemory|ef3598c4' | cut -c 1-260 | tail -n 25
+[root@fcproddruidhist10 ~]# for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -Ei '2026-12-31[T ](16:36:5[0-9]|16:37:[0-5][0-9]|11:06:5[0-9]|11:07:[0-5][0-9])' "$f" | grep -Ei 'WARN|ERROR|handshake|SSL|timeout|reset|rejected|pause|outofmemory|ef3598c4' | cut -c 1-260 | tail -n 25; done
+/media/production-setup/apache-druid-34.0.0/log/historical.log
+2026-12-31T16:37:41,549 ERROR [SegmentLoadDropHandler-normal-1] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+2026-12-31T16:37:41,550 WARN [SegmentLoadDropHandler-normal-0] org.apache.druid.server.coordination.BatchDataSegmentAnnouncer - No path to unannounce segment[TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:55.738Z]
+2026-12-31T16:37:41,550 WARN [SegmentLoadDropHandler-normal-0] org.apache.druid.segment.loading.SegmentLocalCacheManager - Unable to delete cache file[var/druid/segment-cache/info_dir/TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:
+2026-12-31T16:37:41,550 WARN [SegmentLoadDropHandler-normal-0] org.apache.druid.segment.loading.SegmentLocalCacheManager - [/media/production-setup/apache-druid-34.0.0/var/druid/segment-cache/TESTDATA/2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z/2026-12-3
+2026-12-31T16:37:41,550 WARN [SegmentLoadDropHandler-normal-2] org.apache.druid.segment.loading.SegmentLocalCacheManager - Asked to cleanup something[CBS_INVTOGL_2026-12-26T00:00:00.000Z_2026-12-27T00:00:00.000Z_2026-12-30T10:23:16.114Z_8] that didn't exist.
+2026-12-31T16:37:41,550 ERROR [SegmentLoadDropHandler-normal-2] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+2026-12-31T16:37:41,550 WARN [SegmentLoadDropHandler-normal-0] org.apache.druid.segment.loading.SegmentLocalCacheManager - Asked to cleanup something[TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:55.738Z] that didn't exist.  Skipp
+2026-12-31T16:37:41,550 ERROR [SegmentLoadDropHandler-normal-0] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+2026-12-31T16:37:41,551 WARN [SegmentLoadDropHandler-normal-4] org.apache.druid.server.coordination.BatchDataSegmentAnnouncer - No path to unannounce segment[CBS_GLCCGEN_2026-12-26T00:00:00.000Z_2026-12-27T00:00:00.000Z_2026-12-30T10:23:16.141Z]
+2026-12-31T16:37:41,551 WARN [SegmentLoadDropHandler-normal-4] org.apache.druid.segment.loading.SegmentLocalCacheManager - Unable to delete cache file[var/druid/segment-cache/info_dir/CBS_GLCCGEN_2026-12-26T00:00:00.000Z_2026-12-27T00:00:00.000Z_2026-12-30T10:
+2026-12-31T16:37:41,551 WARN [SegmentLoadDropHandler-normal-4] org.apache.druid.segment.loading.SegmentLocalCacheManager - [/media/production-setup/apache-druid-34.0.0/var/druid/segment-cache/CBS_GLCCGEN/2026-12-26T00:00:00.000Z_2026-12-27T00:00:00.000Z/2026-1
+2026-12-31T16:37:41,551 WARN [SegmentLoadDropHandler-normal-1] org.apache.druid.server.coordination.BatchDataSegmentAnnouncer - No path to unannounce segment[TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:55.738Z]
+2026-12-31T16:37:41,551 WARN [SegmentLoadDropHandler-normal-1] org.apache.druid.segment.loading.SegmentLocalCacheManager - Unable to delete cache file[var/druid/segment-cache/info_dir/TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:
+2026-12-31T16:37:41,551 WARN [SegmentLoadDropHandler-normal-1] org.apache.druid.segment.loading.SegmentLocalCacheManager - [/media/production-setup/apache-druid-34.0.0/var/druid/segment-cache/TESTDATA/2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z/2026-12-3
+2026-12-31T16:37:41,552 WARN [SegmentLoadDropHandler-normal-3] org.apache.druid.segment.loading.SegmentLocalCacheManager - Asked to cleanup something[CBS_INVTOGL_2026-12-26T00:00:00.000Z_2026-12-27T00:00:00.000Z_2026-12-30T10:23:16.114Z_13] that didn't exist.
+2026-12-31T16:37:41,552 ERROR [SegmentLoadDropHandler-normal-3] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+2026-12-31T16:37:41,552 WARN [SegmentLoadDropHandler-normal-1] org.apache.druid.segment.loading.SegmentLocalCacheManager - Asked to cleanup something[TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:55.738Z] that didn't exist.  Skipp
+2026-12-31T16:37:41,552 ERROR [SegmentLoadDropHandler-normal-1] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+2026-12-31T16:37:41,553 WARN [SegmentLoadDropHandler-normal-4] org.apache.druid.segment.loading.SegmentLocalCacheManager - Asked to cleanup something[CBS_GLCCGEN_2026-12-26T00:00:00.000Z_2026-12-27T00:00:00.000Z_2026-12-30T10:23:16.141Z] that didn't exist.  Sk
+2026-12-31T16:37:41,553 ERROR [SegmentLoadDropHandler-normal-4] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+2026-12-31T16:37:41,553 WARN [SegmentLoadDropHandler-normal-2] org.apache.druid.server.coordination.BatchDataSegmentAnnouncer - No path to unannounce segment[TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:55.738Z]
+2026-12-31T16:37:41,553 WARN [SegmentLoadDropHandler-normal-2] org.apache.druid.segment.loading.SegmentLocalCacheManager - Unable to delete cache file[var/druid/segment-cache/info_dir/TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:
+2026-12-31T16:37:41,553 WARN [SegmentLoadDropHandler-normal-2] org.apache.druid.segment.loading.SegmentLocalCacheManager - [/media/production-setup/apache-druid-34.0.0/var/druid/segment-cache/TESTDATA/2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z/2026-12-3
+2026-12-31T16:37:41,553 WARN [SegmentLoadDropHandler-normal-2] org.apache.druid.segment.loading.SegmentLocalCacheManager - Asked to cleanup something[TESTDATA_2026-09-25T00:00:00.000Z_2026-09-26T00:00:00.000Z_2026-12-31T06:54:55.738Z] that didn't exist.  Skipp
+2026-12-31T16:37:41,554 ERROR [SegmentLoadDropHandler-normal-2] org.apache.druid.server.coordination.SegmentLoadDropHandler - Failed to load segment: {exceptionType=org.apache.druid.segment.loading.SegmentLoadingException, exceptionMessage=Exception loading se
+/media/production-setup/apache-druid-34.0.0/log/historical.out
+[root@fcproddruidhist10 ~]# find /media/production-setup /var/log/druid -maxdepth 5 -type f \( -iname '*historical*log*' -o -name 'historical.out' -o -name '*gc.log*' \) -print 2>/dev/null | head -n 25
+/media/production-setup/apache-druid-34.0.0/log/historical.log
+/media/production-setup/apache-druid-34.0.0/log/historical.20261228.log
+/media/production-setup/apache-druid-34.0.0/log/historical.20261225.log
+/media/production-setup/apache-druid-34.0.0/log/historical.20261229.log
+/media/production-setup/apache-druid-34.0.0/log/historical.20261226.log
+/media/production-setup/apache-druid-34.0.0/log/historical.20261230.log
+/media/production-setup/apache-druid-34.0.0/log/historical.out
+/media/production-setup/apache-druid-34.0.0/log/historical.20261227.log
+/media/production-setup/apache-druid-34.0.0/log/historical.20261224.log
+[root@fcproddruidhist10 ~]#
