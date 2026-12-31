@@ -1,39 +1,62 @@
-# Next step | Compare two TLS settings on a test Broker
+# Production | Broker 1 TLS change and rollback
 
-**Use an isolated UAT Broker only.** Keep production Broker 1 (.86) running unchanged. If you have no isolated Broker or TLS 1.2 is outside your approved policy, stop here and report which condition applies.
+**Only fcproddruidbroker1 (10.190.224.86), as root in Bash.** One active Broker means queries will be interrupted during restart and may fail while metadata reloads. Use a low-traffic maintenance window, pause new dashboard traffic through normal operations and let running queries finish. Keep this page and SSH open. Use only where TLS 1.2 is permitted. This tests an outbound client setting and can affect every internal HTTPS destination contacted by the Broker. It does not disable certificate checks.
 
-## 1. Establish a baseline before changing anything
+Copy one whole box at a time. **Stop if the expected marker is missing.** No change to common properties, JVM flags, Historicals, caches or application code. Do not paste command output containing secrets.
 
-Use the same Druid 34 / Java 17 build, TLS settings and a populated UAT datasource. Confirm in the test Broker log that your Console requests reach that Broker. Run one query at a time, up to five times, about 40 seconds apart to exercise new connections. Record successes, elapsed times and handshake errors. Use only a test dataset.
+## 1. Check host and back up
+
+Expect **BACKUP_OK**. This checks the running Broker’s config directory, common TLS setting and absence of a Broker override. The backup directory is /root/fincore-broker-before-tls12. An existing backup stops the command. Keep it.
+
+```bash
+(set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; systemctl is-active druid-broker.service; p=$(systemctl show druid-broker.service -p MainPID --value); tr '\0' '\n' < "/proc/$p/cmdline" | grep -F '/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker' >/dev/null; if tr '\0' '\n' < "/proc/$p/cmdline" | grep -q '^-Ddruid\.client\.https\.protocol='; then exit 1; fi; grep -Ex 'druid\.client\.https\.protocol=TLSv1\.3[[:space:]]*' /media/production-setup/apache-druid-34.0.0/conf/druid/cluster/_common/common.runtime.properties; test "$(grep -Ec '^[[:space:]]*druid\.client\.https\.protocol([[:space:]:=]|$)' "$f")" = 0; umask 077; mkdir "$b"; cp -a "$f" "$b/original"; cmp "$f" "$b/original"; echo BACKUP_OK)
+```
+
+## 2. Add the Broker-only override
+
+Expect **OVERRIDE_OK**. The command checks that the original file has not changed and atomically replaces it with a copy containing one extra setting. The running process remains unchanged until restart.
+
+```bash
+(set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; cmp "$f" "$b/original"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; cp -a "$f" "$t"; printf '\ndruid.client.https.protocol=TLSv1.2\n' >> "$t"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$t"; mv -fT "$t" "$f"; echo OVERRIDE_OK)
+```
+
+## 3. Restart once
+
+**The outage begins here.** Expect **RESTART_RETURNED**. If restart fails go to rollback. An active service alone does not prove readiness.
+
+```bash
+(set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; systemctl restart druid-broker.service; echo RESTART_RETURNED)
+```
+
+## 4. Verify startup before reopening traffic
+
+Run this immediately and again after normal startup time. Expect active, a new nonzero PID and a listener on 8283. If startup fails, the service loops, required destinations reject TLS or the Broker cannot serve its normal queries, roll back.
+
+```bash
+systemctl show druid-broker.service -p ActiveState -p SubState -p MainPID -p NRestarts -p ExecMainStartTimestamp; ss -lnt 'sport = :8283'; tail -n 250 /media/production-setup/apache-druid-34.0.0/log/broker.log | grep -Ei 'ERROR|Failed to handshake|Handshake did not complete|protocol_version|PKIX|no appropriate protocol|Faulty channel' | cut -c 1-220 | tail -n 10
+```
+
+Check timestamps against the new startup time. Ignore older errors. In Console run each query separately.
+
+```sql
+SELECT 1
+```
+
 
 ```sql
 SELECT * FROM "PRODUCT_WISE" LIMIT 10
 ```
 
-**If the 10-second handshake error does not recur, stop.** A healthy baseline cannot show whether a change fixes production.
+Confirm the query went through Broker 1. Repeat the limited query twice about 40 seconds apart, then verify one known Dashboard total and one Analytics drill-down. Do not share result rows. Recheck the log command for fresh errors. If the same stalls recur, restore the baseline. If healthy, resume normal traffic and monitor typical load and idle periods. Verify the negotiated protocol with approved TLS telemetry before attributing improvement to TLS. Restart alone also clears pooled connections.
 
-## 2. Change one setting on the isolated Broker only
+## Rollback only — skip during normal validation
 
-Save the current UAT configuration revision. In the UAT deployment's **Broker-specific** runtime.properties (cluster/query/broker), set this property once. Replace an existing Broker value if present. Leave the shared common file, JVM flags, server protocols, truststore, hostname verification and timeouts alone.
+This checks that only the expected override differs from the backup, restores the original and restarts Broker 1. Expect **RESTORED** and **ROLLBACK_RESTARTED**. If comparison fails, stop and reconcile the competing change with the deployment owner. If RESTORED appears but restart fails, check systemctl status druid-broker.service --no-pager and the service journal immediately. Do not loop restarts.
 
-```properties
-druid.client.https.protocol=TLSv1.2
+```bash
+(set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; cp -a "$b/original" "$t"; cmp "$t" "$b/original"; mv -fT "$t" "$f"; echo RESTORED; systemctl restart druid-broker.service && echo ROLLBACK_RESTARTED)
 ```
 
-Use the normal UAT rollout to restart only the isolated Broker. Verify discovery and datasource visibility. Verify the negotiated protocol on a fresh outbound connection using approved TLS telemetry. A configuration value alone cannot confirm what was negotiated. If the Broker cannot connect, roll back immediately.
+Repeat step 4. Keep the backup private. Record the new PID, restart time, query durations and only new error lines in sms. If retained after validation, reconcile the setting in the managed Broker configuration to avoid losing it on redeployment.
 
-## 3. Compare, then restore
-
-Repeat the same query count and spacing through the same test Broker. Compare only runs that opened fresh connections. Restore the saved revision, restart the test Broker and confirm service health. If possible, repeat the original test after rollback to distinguish the setting from the effect of restarting.
-
-Return only this summary in sms. Do not include result rows or secrets.
-
-| Run | Negotiated TLS | Queries attempted | 10s handshake failures | Other failures | Times in ms |
-|---|---|---:|---:|---:|---|
-| Original | | | | | |
-| Broker override | | | | | |
-| Restored | | | | | |
-
-If the override alone clears reproducible failures and they return after rollback, escalate as a potential TLS interoperability issue. If both fail, stop protocol changes. A short successful test is insufficient for production rollout.
-
-[Druid internal TLS configuration](https://druid.apache.org/docs/latest/development/extensions-core/simple-client-sslcontext/)
+[Druid internal SSLContext reference](https://druid.apache.org/docs/latest/development/extensions-core/simple-client-sslcontext/)
