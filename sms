@@ -1,9 +1,35 @@
 
-[root@fcproddruidbroker1 broker]# date -Is; systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; p=$(systemctl show druid-broker.service -p MainPID --value); for i in {1..12}; do if ss -Hlntp 'sport = :8283' | grep -F "pid=$p,"; then echo BROKER_LISTENING; break; fi; sleep 5; done; date -Is
-2026-12-31T17:26:00+05:30
-MainPID=2211759
-ExecMainStartTimestamp=Thu 2026-12-31 17:22:40 IST
-ActiveState=active
-SubState=running
-2026-12-31T17:27:01+05:30
+[root@fcproddruidbroker1 broker]# ^C
+[root@fcproddruidbroker1 broker]# date -Is; p=$(systemctl show druid-broker.service -p MainPID --value); echo "Main PID $p"; ps -p "$p" -o pid,ppid,comm,etime; ss -lntp 'sport = :8283'; ss -Hlntp | grep -F "pid=$p,"
+2026-12-31T17:28:20+05:30
+Main PID 2211759
+    PID    PPID COMMAND             ELAPSED
+2211759       1 java                  05:41
+State                      Recv-Q                      Send-Q                                             Local Address:Port                                             Peer Address:Port                      Process
+[root@fcproddruidbroker1 broker]# awk '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>="2026-12-31T17:22:40" && !/LoggingRequestLogger/ && /Started|Starting|STARTED|ServerConnector|BindException|Address already in use|[Ii]nitializ|[Mm]etadata[Cc]ache|[Ll]ifecycle|protocol_version|FATAL|ERROR/ {print t,substr($0,1,230)}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 25
+2026-12-31T17:25:36     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.lambda$start$0(BrokerSegmentMetadataCache.java:161)
+2026-12-31T17:26:47     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegmentsForDataSource(AbstractSegmentMetadataCache.java:768)
+2026-12-31T17:26:47     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegments(AbstractSegmentMetadataCache.java:717)
+2026-12-31T17:26:47     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.refresh(BrokerSegmentMetadataCache.java:230)
+2026-12-31T17:26:47     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.cacheExecLoop(AbstractSegmentMetadataCache.java:312)
+2026-12-31T17:26:47     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.lambda$start$0(BrokerSegmentMetadataCache.java:161)
+2026-12-31T17:26:47 2026-12-31T17:26:47,015 WARN [DruidSchema-Cache-0] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [158862ce-b20f-494e-ac67-6cb56926c41d] (QueryInterruptedException{msg=Faulty channel in resource pool,
+2026-12-31T17:26:47 2026-12-31T17:26:47,015 WARN [DruidSchema-Cache-0] org.apache.druid.segment.metadata.AbstractSegmentMetadataCache - Metadata refresh failed, trying again soon.
+2026-12-31T17:26:47     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegmentsForDataSource(AbstractSegmentMetadataCache.java:768)
+2026-12-31T17:26:47     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegments(AbstractSegmentMetadataCache.java:717)
+2026-12-31T17:26:47     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.refresh(BrokerSegmentMetadataCache.java:230)
+2026-12-31T17:26:47     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.cacheExecLoop(AbstractSegmentMetadataCache.java:312)
+2026-12-31T17:26:47     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.lambda$start$0(BrokerSegmentMetadataCache.java:161)
+2026-12-31T17:28:07     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegmentsForDataSource(AbstractSegmentMetadataCache.java:768)
+2026-12-31T17:28:07     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegments(AbstractSegmentMetadataCache.java:717)
+2026-12-31T17:28:07     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.refresh(BrokerSegmentMetadataCache.java:230)
+2026-12-31T17:28:07     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.cacheExecLoop(AbstractSegmentMetadataCache.java:312)
+2026-12-31T17:28:07     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.lambda$start$0(BrokerSegmentMetadataCache.java:161)
+2026-12-31T17:28:07 2026-12-31T17:28:07,605 WARN [DruidSchema-Cache-0] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [273981ec-10c5-4d81-8113-9d3dfd3a7bcb] (QueryInterruptedException{msg=Faulty channel in resource pool,
+2026-12-31T17:28:07 2026-12-31T17:28:07,605 WARN [DruidSchema-Cache-0] org.apache.druid.segment.metadata.AbstractSegmentMetadataCache - Metadata refresh failed, trying again soon.
+2026-12-31T17:28:07     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegmentsForDataSource(AbstractSegmentMetadataCache.java:768)
+2026-12-31T17:28:07     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.refreshSegments(AbstractSegmentMetadataCache.java:717)
+2026-12-31T17:28:07     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.refresh(BrokerSegmentMetadataCache.java:230)
+2026-12-31T17:28:07     at org.apache.druid.segment.metadata.AbstractSegmentMetadataCache.cacheExecLoop(AbstractSegmentMetadataCache.java:312)
+2026-12-31T17:28:07     at org.apache.druid.sql.calcite.schema.BrokerSegmentMetadataCache.lambda$start$0(BrokerSegmentMetadataCache.java:161)
 [root@fcproddruidbroker1 broker]#
