@@ -1,78 +1,62 @@
+| server_type | host           | tls_port | server              |
+| :---------- | :------------- | -------: | :------------------ |
+| broker      | 10.190.224.86  |     8283 | 10.190.224.86:8283  |
+| historical  | 10.190.224.100 |     8284 | 10.190.224.100:8284 |
+| historical  | 10.190.224.101 |     8284 | 10.190.224.101:8284 |
+| historical  | 10.190.224.97  |     8284 | 10.190.224.97:8284  |
+| historical  | 10.190.224.98  |     8284 | 10.190.224.98:8284  |
+| historical  | 10.190.224.99  |     8284 | 10.190.224.99:8284  |
 
 
-2026-12-31 12:01:45.422 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:31:45.422 INFO  [http-nio-9015-exec-1] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 200  
 
-2026-12-31 12:01:48.234 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:31:48.234 ERROR [http-nio-9015-exec-5] c.f.D.s.ProductWiseService: Druid query failed for productType=YSA, dates=[19-05-2026], query={}  
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | org.springframework.web.client.HttpServerErrorException$InternalServerError: 500 Internal Server Error: "{"error":"Unknown exception","errorClass":"org.jboss.netty.channel.ChannelException","host":"10.190.224.98:8284","errorCode":"legacyQueryException","persona":"OPERATOR","category":"RUNTIME_FAILURE","errorMessage":"Faulty channel in resource pool","context":{"host":"10.190.224.98:8284","errorClass":"org.jboss.netty.channel.ChannelException","legacyErrorCode":"Unknown exception"}}" 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.HttpServerErrorException.create(HttpServerErrorException.java:103) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.StatusHandler.createException(StatusHandler.java:135) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.StatusHandler.lambda$createDefaultStatusHandler$1(StatusHandler.java:107) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.StatusHandler.handle(StatusHandler.java:75) 
+| datasource        | active_segments | unavailable | below_two |
+| :---------------- | --------------: | ----------: | --------: |
+| GLIF              |            3075 |         409 |       409 |
+| CBS_INVTOGL       |             308 |         308 |       308 |
+| CBS_GLCCINV       |               2 |           2 |         2 |
+| TESTDATA          |               2 |           2 |         2 |
+| CBS_GLCCGEN       |               2 |           2 |         2 |
+| CBS_GLCCCTA       |               2 |           2 |         2 |
+| TXNS_WISE         |               2 |           2 |         2 |
+| CGL_DICTIONARY    |              94 |           0 |         0 |
+| BOR               |             274 |           0 |         0 |
+| BGL               |              15 |           0 |         0 |
+| PRODUCT_WISE      |             264 |           0 |         0 |
+| GLIF_JUN_30       |             339 |           0 |         0 |
+| INV               |            1512 |           0 |         0 |
+| PNL_REPORT        |              32 |           0 |         0 |
+| GLIF_GL           |            1086 |           0 |         0 |
+| TRANSACTION_WISE  |             170 |           0 |         0 |
+| GLIF_BAL_JULY     |             475 |           0 |         0 |
+| CBS_INVTOGL_OTEST |             301 |           0 |         0 |
+| GLIF_OTEST        |             413 |           0 |         0 |
+| GLIF_AUG_31       |             337 |           0 |         0 |
+| CBS_GLCCINV_OTEST |               2 |           0 |         0 |
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.applyStatusHandlers(DefaultRestClient.java:943) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.lambda$readBody$0(DefaultRestClient.java:932) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient.readWithMessageConverters(DefaultRestClient.java:224) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.readBody(DefaultRestClient.java:931) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.lambda$body$1(DefaultRestClient.java:847) 
 
-2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultRequestBodyUriSpec.exchangeInternal(DefaultRestClient.java:617) 
 
-# Dashboard YSA | Druid HTTP 500 | 31 Dec 2026 12:01:48 IST (06:31:48 UTC)
-# Run only the commands below, one section at a time in Bash on the Druid hosts.
-# The response names Historical 7. Check both ends before attributing the fault.
-# The earlier HTTP 200 came from a different request.
 
-# 1. On Historical 7 and each Broker, check the incident window in systemd.
-# Match the actual service name shown on each host.
-hostname
-date -Is
-systemctl list-units --all --type=service | grep -Ei 'druid|historical|broker'
-read -r -p 'Enter the exact Druid service unit on this host: ' unit
-pattern='Faulty channel|ChannelException|ClosedChannel|Connection reset|Broken pipe|Timeout|OutOfMemory|GC pause|Pause Full|Killed process|Starting|Stopping|PRODUCT_WISE|10\.190\.224\.98:8284'
-if [ -n "$unit" ]; then
-  systemctl show "$unit" -p ActiveState -p MainPID -p NRestarts -p ExecMainStartTimestamp
-  journalctl --utc -u "$unit" --since '2026-12-31 06:29:00 UTC' --until '2026-12-31 06:34:00 UTC' --no-pager | grep -Ei -C 4 "$pattern"
-fi
-journalctl --utc -k --since '2026-12-31 06:29:00 UTC' --until '2026-12-31 06:34:00 UTC' --no-pager | grep -Ei 'oom|killed process|out of memory|link down|reset'
 
-# 2. For file-based logs, run in the Druid log directory on each host.
-# Select the incident day's actual log, including a rotated .gz file if needed.
-ls -lh | grep -Ei 'historical|broker|gc|request'
-read -r -p 'Enter log file path: ' logfile
-if [ -f "$logfile" ]; then
-  zgrep -Ei -C 5 '2026-12-31[T ](06:3[0-3]|12:0[0-3]):' "$logfile" | grep -Ei -C 4 "$pattern"
-fi
-# For other timestamp formats, search the selected incident-day log directly.
-if [ -f "$logfile" ]; then
-  zgrep -Ei -C 5 'Faulty channel|ChannelException|ClosedChannel|Connection reset|OutOfMemory|Timeout' "$logfile" | tail -n 150
-fi
 
-# 3. Current resource snapshot on Historical 7 and Brokers.
-# Compare historical CPU, heap, GC, disk and network graphs at the incident time.
-uptime
-free -h
-vmstat 1 5
-df -h
-ps -C java -o pid,etime,pcpu,pmem,rss,nlwp
-if command -v iostat >/dev/null; then iostat -xz 1 3; fi
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]# hostname -f && date -u
+fcproddruidbroker1
+Thu Dec 31 10:35:48 AM UTC 2026
+[root@fcproddruidbroker1 log]# systemctl list-units --type=service --all --no-pager --plain | grep -i druid
+druid-broker.service                                  loaded    active   running Apache Druid Broker
+[root@fcproddruidbroker1 log]# journalctl -u druid-broker.service --since '30 minutes ago' --utc --no-pager -o short-iso | grep -Ei -C 2 'Faulty channel|Failed to handshake|Handshake did not complete|Caused by:|PKIX|SSLHandshake|Connection refused|Connection reset|OutOfMemory|metadata.*refresh|Pause Full' | tail -n 120
+[root@fcproddruidbroker1 log]# journalctl -u druid-broker.service --since '2026-12-31 06:29:00 UTC' --until '2026-12-31 06:34:00 UTC' --utc --no-pager | grep -Ei -C 3 'Faulty channel|Failed to handshake|Handshake did not complete|Caused by:|PKIX|SSLHandshake|Connection refused|Connection reset|OutOfMemory|metadata.*refresh|Pause Full' | tail -n 100
+[root@fcproddruidbroker1 log]#
 
-# 4. On Historical 7, check listener and TCP states.
-ss -lnt 'sport = :8284'
-ss -Hant 'sport = :8284' | awk '{print $1}' | sort | uniq -c
 
-# 5. From each Broker, check the affected Historical connection only.
-ss -Hant 'dst 10.190.224.98 and dport = :8284' | awk '{print $1}' | sort | uniq -c
-nc -vz -w 5 10.190.224.98 8284
-# A successful TCP connection now cannot establish past pool health.
-# Compare Broker and Historical timestamps, query IDs, resets and GC pauses.
-# Check retained dashboard logs for the same request's completion or fallback.
-# Redact tokens, credentials and business payloads before sharing excerpts.
+
+
