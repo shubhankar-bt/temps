@@ -1,44 +1,7 @@
 
-[root@fcproddruidbroker2 ~]#
-[root@fcproddruidbroker2 ~]#
-[root@fcproddruidbroker2 ~]# hostname -s; date -Is; tail -n 30000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk '/LoggingRequestLogger/ && /PRODUCT_WISE/ && !/broker2_check_1759/ {t=$1; out=""; while(match($0,/"(success|sqlQuery\/time|query\/time|sqlQueryId|queryId)"[[:space:]]*:[[:space:]]*(true|false|[0-9]+|"[a-zA-Z0-9_-]+")|Faulty channel|Object .*not found/)){v=substr($0,RSTART,RLENGTH); if(v ~ /^Object /) v="object missing"; out=out " " v; $0=substr($0,RSTART+RLENGTH)} print t,out}' | tail -n 10
-fcproddruidbroker2
-2026-12-31T18:05:42+05:30
-2026-12-31T14:47:38,244  "query/time":35 "success":true "queryId":"d894a81f-1b01-4176-8fac-295743746f9f" "sqlQueryId":"d894a81f-1b01-4176-8fac-295743746f9f"
-2026-12-31T14:47:38,245  "sqlQuery/time":51 "success":true "sqlQueryId":"d894a81f-1b01-4176-8fac-295743746f9f" "queryId":"d894a81f-1b01-4176-8fac-295743746f9f"
-2026-12-31T17:59:17,892  "query/time":24 "success":true "queryId":"58520a07-8262-4238-af37-3fdbd20cfbfe"
-2026-12-31T18:02:06,880  "query/time":14 "success":true "queryId":"e9a5e9f8-cfe5-4dff-825c-b10e0159f61d" "sqlQueryId":"e9a5e9f8-cfe5-4dff-825c-b10e0159f61d"
-2026-12-31T18:04:47,069  "query/time":20222 "success":false Faulty channel Faulty channel "queryId":"43d95a80-fb78-4cae-a8b9-ec7ddc790957" "sqlQueryId":"43d95a80-fb78-4cae-a8b9-ec7ddc790957"
-2026-12-31T18:04:47,075  "sqlQuery/time":20464 "success":false Faulty channel "sqlQueryId":"43d95a80-fb78-4cae-a8b9-ec7ddc790957" "queryId":"43d95a80-fb78-4cae-a8b9-ec7ddc790957"
-2026-12-31T18:04:58,269  "query/time":10119 "success":false Faulty channel Faulty channel "queryId":"faad4378-e415-4b19-89f6-3b9f7a49e9b0" "sqlQueryId":"faad4378-e415-4b19-89f6-3b9f7a49e9b0"
-2026-12-31T18:04:58,270  "sqlQuery/time":10150 "success":false Faulty channel "sqlQueryId":"faad4378-e415-4b19-89f6-3b9f7a49e9b0" "queryId":"faad4378-e415-4b19-89f6-3b9f7a49e9b0"
-2026-12-31T18:05:18,560  "query/time":10038 "success":false Faulty channel Faulty channel "queryId":"ae6549bb-d01e-4288-97ae-619a64361af0" "sqlQueryId":"ae6549bb-d01e-4288-97ae-619a64361af0"
-2026-12-31T18:05:18,561  "sqlQuery/time":10067 "success":false Faulty channel "sqlQueryId":"ae6549bb-d01e-4288-97ae-619a64361af0" "queryId":"ae6549bb-d01e-4288-97ae-619a64361af0"
-[root@fcproddruidbroker2 ~]#
-
-
-
-
-
-
-
 [root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]# hostname -s; date -Is; tail -n 30000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk '/LoggingRequestLogger/ && /PRODUCT_WISE/ && !/broker2_check_1759/ {t=$1; out=""; while(match($0,/"(success|sqlQuery\/time|query\/time|sqlQueryId|queryId)"[[:space:]]*:[[:space:]]*(true|false|[0-9]+|"[a-zA-Z0-9_-]+")|Faulty channel|Object .*not found/)){v=substr($0,RSTART,RLENGTH); if(v ~ /^Object /) v="object missing"; out=out " " v; $0=substr($0,RSTART+RLENGTH)} print t,out}' | tail -n 10
-fcproddruidbroker1
-2026-12-31T18:07:09+05:30
-2026-12-31T17:36:07,682  "sqlQuery/time":1 "success":false object missing "sqlQueryId":"fe982733-f568-494c-a200-2aaabb438e6d" "queryId":"fe982733-f568-494c-a200-2aaabb438e6d"
-2026-12-31T17:38:34,083  "sqlQuery/time":466 "success":true "sqlQueryId":"3c3aadee-3732-42a3-bebd-f117f68fd9f6" "queryId":"3c3aadee-3732-42a3-bebd-f117f68fd9f6"
-2026-12-31T17:39:10,468  "sqlQuery/time":15 "success":true "sqlQueryId":"0c862fde-c681-433c-90b7-3da551b0da5f" "queryId":"0c862fde-c681-433c-90b7-3da551b0da5f"
-2026-12-31T17:42:14,055  "query/time":10089 "success":false Faulty channel "queryId":"8d047c28-8300-4a06-8aab-95c2d63cd500"
-2026-12-31T17:43:55,938  "sqlQuery/time":1 "success":false object missing "sqlQueryId":"8b16c97e-4890-408b-96c8-1855c9ed0680" "queryId":"8b16c97e-4890-408b-96c8-1855c9ed0680"
-2026-12-31T17:44:04,879  "sqlQuery/time":2 "success":false object missing "sqlQueryId":"e081f99a-e9f4-44f8-8817-405efedaaaa1" "queryId":"e081f99a-e9f4-44f8-8817-405efedaaaa1"
-2026-12-31T18:04:47,602  "sqlQuery/time":2 "success":false object missing "sqlQueryId":"f2993bbe-6c71-40e1-9650-7541fdb77bca" "queryId":"f2993bbe-6c71-40e1-9650-7541fdb77bca"
-2026-12-31T18:05:01,941  "sqlQuery/time":2 "success":false object missing "sqlQueryId":"0385744a-7365-4e4b-8847-f1344a92c7ea" "queryId":"0385744a-7365-4e4b-8847-f1344a92c7ea"
-2026-12-31T18:05:07,980  "sqlQuery/time":2 "success":false object missing "sqlQueryId":"32c6aa46-cae6-490f-9afe-bb8fd20c22fa" "queryId":"32c6aa46-cae6-490f-9afe-bb8fd20c22fa"
-2026-12-31T18:05:19,080  "sqlQuery/time":1 "success":false object missing "sqlQueryId":"b7ce2407-fbf6-49dc-b44a-d127ec8efaad" "queryId":"b7ce2407-fbf6-49dc-b44a-d127ec8efaad"
 [root@fcproddruidbroker1 broker]#
-
-
-
-
-but from fincore ifrontend i have tried to fetch data in drill down screen data is not coming.
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]# awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; id=""; if(match($0,/43d95a80-fb78-4cae-a8b9-ec7ddc790957|faad4378-e415-4b19-89f6-3b9f7a49e9b0|ae6549bb-d01e-4288-97ae-619a64361af0/)) id=substr($0,RSTART,RLENGTH)} id!="" && !/LoggingRequestLogger/ {s=$0; while(match(s,/10[.]190[.]224[.][0-9]+:8284|Handshake did not complete within [0-9]+ms|Failed to handshake|protocol_version|PKIX|Connection refused|Connection reset|ConnectTimeoutException|ReadTimeoutException/)){k=id " " substr(s,RSTART,RLENGTH); if(!seen[k]++){print t,k; n++} s=substr(s,RSTART+RLENGTH)}} END{print "Unique matches:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
+Unique matches: 0
+[root@fcproddruidbroker1 broker]#
