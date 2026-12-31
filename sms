@@ -1,34 +1,7 @@
-SELECT COUNT(*) AS active_count,
-       COALESCE(SUM("is_available"), 0) AS available_count,
-       COALESCE(SUM(CASE WHEN "is_available" = 1
-         AND "start" < '2026-04-01T00:00:00.000Z'
-         AND "end" > '2026-03-31T00:00:00.000Z'
-         THEN 1 ELSE 0 END), 0) AS march31_available
-FROM sys.segments
-WHERE "datasource" = 'PRODUCT_WISE' AND "is_active" = 1
+Error: RUNTIME_FAILURE (OPERATOR)
 
+Faulty channel in resource pool
 
-response :
+org.jboss.netty.channel.ChannelException
 
-
-| active_count | available_count | march31_available |
-| -----------: | --------------: | ----------------: |
-|          264 |             264 |                 3 |
-
-
-
-// ============================
-
-SELECT "TABLE_SCHEMA", "TABLE_NAME"
-FROM INFORMATION_SCHEMA.TABLES
-WHERE UPPER("TABLE_NAME") = 'PRODUCT_WISE'
-
-response : 
-| TABLE_SCHEMA | TABLE_NAME |
-| :----------- | :--------- |
-
-
-
-
-
-did not find the native console
+Host: 10.190.224.97:8284
