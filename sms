@@ -1,46 +1,27 @@
 
-2026-12-31 11:56:02.265 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:995) 
 
-2026-12-31 11:56:02.265 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:481) 
+2026-12-31 12:01:45.422 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:31:45.422 INFO  [http-nio-9015-exec-1] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 200  
 
-2026-12-31 11:56:02.265 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74) 
+2026-12-31 12:01:48.234 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:31:48.234 ERROR [http-nio-9015-exec-5] c.f.D.s.ProductWiseService: Druid query failed for productType=YSA, dates=[19-05-2026], query={}  
 
-2026-12-31 11:56:02.265 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at java.base/java.lang.Thread.run(Thread.java:1570) 
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | org.springframework.web.client.HttpServerErrorException$InternalServerError: 500 Internal Server Error: "{"error":"Unknown exception","errorClass":"org.jboss.netty.channel.ChannelException","host":"10.190.224.98:8284","errorCode":"legacyQueryException","persona":"OPERATOR","category":"RUNTIME_FAILURE","errorMessage":"Faulty channel in resource pool","context":{"host":"10.190.224.98:8284","errorClass":"org.jboss.netty.channel.ChannelException","legacyErrorCode":"Unknown exception"}}" 
 
-2026-12-31 11:56:02.812 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:02.811 WARN  [http-nio-9015-exec-2] c.f.D.s.ProductWiseService: Druid returned data for 0 of 14 expected codes. Missing: [20159, 20197, 01059, 01169, 01069, 20208, 01129, 02767, 20239, 01039, 01149, 01099, 20172, 20190]  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.HttpServerErrorException.create(HttpServerErrorException.java:103) 
 
-2026-12-31 11:56:02.812 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:02.812 WARN  [http-nio-9015-exec-2] c.f.D.s.ProductWiseService: Druid returned 0 rows for productType=YSA, dates=[30-12-2026] — data may not be loaded yet  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.StatusHandler.createException(StatusHandler.java:135) 
 
-2026-12-31 11:56:02.812 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:02.812 INFO  [http-nio-9015-exec-2] c.f.D.s.ProductWiseService: Druid returned 0 rows for productType=YSA (expected 14 codes)  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.StatusHandler.lambda$createDefaultStatusHandler$1(StatusHandler.java:107) 
 
-2026-12-31 11:56:02.819 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:02.818 INFO  [http-nio-9015-exec-2] c.f.D.s.DashboardServiceImpl: Dashboard Load completed in 639 ms (id=6, date=30-12-2026)  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.StatusHandler.handle(StatusHandler.java:75) 
 
-2026-12-31 11:56:02.820 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:02.820 INFO  [http-nio-9015-exec-2] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 200  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.applyStatusHandlers(DefaultRestClient.java:943) 
 
-2026-12-31 11:56:16.251 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:26:16.251 INFO  [http-nio-9015-exec-8] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 401  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.lambda$readBody$0(DefaultRestClient.java:932) 
 
-2026-12-31 11:56:16.360 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:16.358 ERROR [http-nio-9015-exec-9] c.f.D.e.GlobalExceptionHandler: Error processing JSON payload: JSON parse error: Cannot construct instance of `com.fincore.DashboardService.dto.DashboardRequest` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('"EPm059li5k67BhB4:sv9eLc9GmM9hC2DToMPaG/T1IyDN5vNF9qAop5CCQCxqUDnmR36ZzAkcuYY="')  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient.readWithMessageConverters(DefaultRestClient.java:224) 
 
-2026-12-31 11:56:16.360 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:16.360 INFO  [http-nio-9015-exec-9] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 400  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.readBody(DefaultRestClient.java:931) 
 
-2026-12-31 11:56:24.575 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:24.575 INFO  [http-nio-9015-exec-2] c.f.D.c.DashboardController: Received POST request for Dashboard Data with ID: 2 and Date: 23-04-2026  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.lambda$body$1(DefaultRestClient.java:847) 
 
-2026-12-31 11:56:27.801 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:27.800 WARN  [http-nio-9015-exec-2] c.f.D.s.ProductWiseService: Druid returned data for 12 of 14 expected codes. Missing: [02767, 20239]  
-
-2026-12-31 11:56:27.801 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:27.800 INFO  [http-nio-9015-exec-2] c.f.D.s.ProductWiseService: Druid returned 12 rows for productType=YSA (expected 14 codes)  
-
-2026-12-31 11:56:27.806 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:27.806 INFO  [http-nio-9015-exec-2] c.f.D.s.DashboardServiceImpl: Dashboard Load completed in 3231 ms (id=2, date=23-04-2026)  
-
-2026-12-31 11:56:27.808 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:27.808 INFO  [http-nio-9015-exec-2] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 200  
-
-2026-12-31 11:56:35.835 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:35.834 INFO  [http-nio-9015-exec-10] c.f.D.c.DashboardController: Received POST request for Dashboard Data with ID: 2 and Date: 09-07-2026  
-
-2026-12-31 11:56:35.930 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:35.930 WARN  [http-nio-9015-exec-10] c.f.D.s.ProductWiseService: Druid returned data for 0 of 14 expected codes. Missing: [20159, 20197, 01059, 01169, 01069, 20208, 01129, 02767, 20239, 01039, 01149, 01099, 20172, 20190]  
-
-2026-12-31 11:56:35.931 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:35.930 WARN  [http-nio-9015-exec-10] c.f.D.s.ProductWiseService: Druid returned 0 rows for productType=YSA, dates=[09-07-2026] — data may not be loaded yet  
-
-2026-12-31 11:56:35.931 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:35.931 INFO  [http-nio-9015-exec-10] c.f.D.s.ProductWiseService: Druid returned 0 rows for productType=YSA (expected 14 codes)  
-
-2026-12-31 11:56:35.937 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:35.936 INFO  [http-nio-9015-exec-10] c.f.D.s.DashboardServiceImpl: Dashboard Load completed in 101 ms (id=2, date=09-07-2026)  
-
-2026-12-31 11:56:35.938 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:26:35.938 INFO  [http-nio-9015-exec-10] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: POST | URL: https://fincore.sbi/api/dashboard/dashboard-data-by-date | Status: 200  
+2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultRequestBodyUriSpec.exchangeInternal(DefaultRestClient.java:617) 
