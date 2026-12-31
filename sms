@@ -1,3 +1,20 @@
+SELECT "host", "tier", ROUND("current_size" / 1073741824.0, 2) AS used_gib, ROUND("max_size" / 1073741824.0, 2) AS capacity_gib, ROUND(100.0 * "current_size" / NULLIF("max_size", 0), 2) AS used_pct FROM sys.servers WHERE UPPER("server_type") = 'HISTORICAL' ORDER BY 5 DESC
+
+Suggestion: Replace "current_size" with 'current_size'
+
+Error: INVALID_INPUT
+
+Column 'current_size' not found in
+
+
+
+
+SECOND : 
+SELECT "server_type", "host", "tls_port", "server" FROM sys.servers WHERE UPPER("server_type") IN ('BROKER','HISTORICAL') ORDER BY 1, 2
+
+
+RESPONSE :
+
 | server_type | host           | tls_port | server              |
 | :---------- | :------------- | -------: | :------------------ |
 | broker      | 10.190.224.86  |     8283 | 10.190.224.86:8283  |
@@ -10,6 +27,15 @@
 
 
 
+
+| server_type | host           | tls_port | server              |
+| :---------- | :------------- | -------: | :------------------ |
+| broker      | 10.190.224.86  |     8283 | 10.190.224.86:8283  |
+| historical  | 10.190.224.100 |     8284 | 10.190.224.100:8284 |
+| historical  | 10.190.224.101 |     8284 | 10.190.224.101:8284 |
+| historical  | 10.190.224.97  |     8284 | 10.190.224.97:8284  |
+| historical  | 10.190.224.98  |     8284 | 10.190.224.98:8284  |
+| historical  | 10.190.224.99  |     8284 | 10.190.224.99:8284  |
 
 
 
@@ -46,17 +72,164 @@
 
 
 
-
-[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]# pwd
+/media/production-setup/apache-druid-34.0.0/log
+[root@fcproddruidbroker1 log]# ls -lhtr | tail -n 30
+total 107M
+-rw-r--r-- 1 druid druid 5.0M Dec 28 16:46 broker.20261228.log
+-rw-r--r-- 1 druid druid  23M Dec 30 23:59 broker.20261230.log
+-rw-r--r-- 1 druid druid  38M Dec 31 15:38 broker.out
+-rw-r--r-- 1 druid druid  42M Dec 31 16:13 broker.log
+[root@fcproddruidbroker1 log]# journalctl -u druid-broker.service --since '30 minutes ago' --utc --no-pager -o short-iso | tail -n 20
+-- No entries --
 [root@fcproddruidbroker1 log]# hostname -f && date -u
 fcproddruidbroker1
-Thu Dec 31 10:35:48 AM UTC 2026
+Thu Dec 31 10:43:35 AM UTC 2026
 [root@fcproddruidbroker1 log]# systemctl list-units --type=service --all --no-pager --plain | grep -i druid
 druid-broker.service                                  loaded    active   running Apache Druid Broker
 [root@fcproddruidbroker1 log]# journalctl -u druid-broker.service --since '30 minutes ago' --utc --no-pager -o short-iso | grep -Ei -C 2 'Faulty channel|Failed to handshake|Handshake did not complete|Caused by:|PKIX|SSLHandshake|Connection refused|Connection reset|OutOfMemory|metadata.*refresh|Pause Full' | tail -n 120
 [root@fcproddruidbroker1 log]# journalctl -u druid-broker.service --since '2026-12-31 06:29:00 UTC' --until '2026-12-31 06:34:00 UTC' --utc --no-pager | grep -Ei -C 3 'Faulty channel|Failed to handshake|Handshake did not complete|Caused by:|PKIX|SSLHandshake|Connection refused|Connection reset|OutOfMemory|metadata.*refresh|Pause Full' | tail -n 100
-[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]# for i in 97 98 99 100 101; do echo "10.190.224.$i:8284"; nc -vz -w 5 "10.190.224.$i" 8284; done
+10.190.224.97:8284
+Ncat: Version 7.92 ( https://nmap.org/ncat )
+Ncat: Connected to 10.190.224.97:8284.
+Ncat: 0 bytes sent, 0 bytes received in 0.01 seconds.
+10.190.224.98:8284
+Ncat: Version 7.92 ( https://nmap.org/ncat )
+Ncat: Connected to 10.190.224.98:8284.
+Ncat: 0 bytes sent, 0 bytes received in 0.01 seconds.
+10.190.224.99:8284
+Ncat: Version 7.92 ( https://nmap.org/ncat )
+Ncat: Connected to 10.190.224.99:8284.
+Ncat: 0 bytes sent, 0 bytes received in 0.01 seconds.
+10.190.224.100:8284
+Ncat: Version 7.92 ( https://nmap.org/ncat )
+Ncat: Connected to 10.190.224.100:8284.
+Ncat: 0 bytes sent, 0 bytes received in 0.01 seconds.
+10.190.224.101:8284
+Ncat: Version 7.92 ( https://nmap.org/ncat )
+Ncat: Connected to 10.190.224.101:8284.
+Ncat: 0 bytes sent, 0 bytes received in 0.01 seconds.
+[root@fcproddruidbroker1 log]# for i in 97 98 99 100 101; do date -u; echo "10.190.224.$i:8284"; curl -q -sS --connect-timeout 12 --max-time 15 -o /dev/null -w 'HTTP=%{http_code} TCP=%{time_connect} TLS=%{time_appconnect} firstByte=%{time_starttransfer} total=%{time_total}\n' "https://10.190.224.$i:8284/status/health" || echo "curl exit=$?"; done
+Thu Dec 31 10:44:03 AM UTC 2026
+10.190.224.97:8284
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
 
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+HTTP=000 TCP=0.000962 TLS=0.000000 firstByte=0.000000 total=0.011227
+curl exit=60
+Thu Dec 31 10:44:03 AM UTC 2026
+10.190.224.98:8284
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+HTTP=000 TCP=0.000951 TLS=0.000000 firstByte=0.000000 total=0.011036
+curl exit=60
+Thu Dec 31 10:44:03 AM UTC 2026
+10.190.224.99:8284
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+HTTP=000 TCP=0.000820 TLS=0.000000 firstByte=0.000000 total=0.011107
+curl exit=60
+Thu Dec 31 10:44:03 AM UTC 2026
+10.190.224.100:8284
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+HTTP=000 TCP=0.000924 TLS=0.000000 firstByte=0.000000 total=0.011771
+curl exit=60
+Thu Dec 31 10:44:03 AM UTC 2026
+10.190.224.101:8284
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+HTTP=000 TCP=0.000761 TLS=0.000000 firstByte=0.000000 total=0.010266
+curl exit=60
+[root@fcproddruidbroker1 log]# for i in 97 98 99 100 101; do echo "10.190.224.$i:8284"; time timeout 15 openssl s_client -connect "10.190.224.$i:8284" -verify_ip "10.190.224.$i" -verify_return_error -brief </dev/null; echo "exit=$?"; done
+10.190.224.97:8284
+Connecting to 10.190.224.97
+Can't use SSL_get_servername
+depth=2 O=SBI, C=IN, CN=SBI-RCA
+verify error:num=19:self-signed certificate in certificate chain
+40871DFA2E7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2124:
+
+real    0m0.018s
+user    0m0.008s
+sys     0m0.005s
+exit=1
+10.190.224.98:8284
+Connecting to 10.190.224.98
+Can't use SSL_get_servername
+depth=2 O=SBI, C=IN, CN=SBI-RCA
+verify error:num=19:self-signed certificate in certificate chain
+402706AE627F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2124:
+
+real    0m0.017s
+user    0m0.007s
+sys     0m0.004s
+exit=1
+10.190.224.99:8284
+Connecting to 10.190.224.99
+Can't use SSL_get_servername
+depth=2 O=SBI, C=IN, CN=SBI-RCA
+verify error:num=19:self-signed certificate in certificate chain
+40C78859FB7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2124:
+
+real    0m0.017s
+user    0m0.003s
+sys     0m0.009s
+exit=1
+10.190.224.100:8284
+Connecting to 10.190.224.100
+Can't use SSL_get_servername
+depth=2 O=SBI, C=IN, CN=SBI-RCA
+verify error:num=19:self-signed certificate in certificate chain
+4087FD8BAE7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2124:
+
+real    0m0.021s
+user    0m0.008s
+sys     0m0.007s
+exit=1
+10.190.224.101:8284
+Connecting to 10.190.224.101
+Can't use SSL_get_servername
+depth=2 O=SBI, C=IN, CN=SBI-RCA
+verify error:num=19:self-signed certificate in certificate chain
+40F78A6CCC7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:ssl/statem/statem_clnt.c:2124:
+
+real    0m0.017s
+user    0m0.008s
+sys     0m0.004s
+exit=1
+[root@fcproddruidbroker1 log]# hostname -f && date -u
+fcproddruidbroker1
+Thu Dec 31 10:44:31 AM UTC 2026
+[root@fcproddruidbroker1 log]# systemctl show druid-historical.service -p ActiveState -p MainPID -p NRestarts -p ExecMainStartTimestamp
+MainPID=0
+NRestarts=0
+ExecMainStartTimestamp=
+ActiveState=inactive
+[root@fcproddruidbroker1 log]# ss -lnt 'sport = :8284'
+State                          Recv-Q                           Send-Q                                                     Local Address:Port                                                     Peer Address:Port
+[root@fcproddruidbroker1 log]# ss -Hant 'sport = :8284' | awk '{print $1}' | sort | uniq -c
+[root@fcproddruidbroker1 log]# journalctl -u druid-historical.service --since '30 minutes ago' --utc --no-pager | grep -Ei -C 2 'Faulty channel|Failed to handshake|Handshake did not complete|Caused by:|PKIX|SSLHandshake|Connection refused|Connection reset|OutOfMemory|metadata.*refresh|Pause Full|Jetty|RejectedExecution|Broken pipe' | tail -n 100
+[root@fcproddruidbroker1 log]#
 
 
 
