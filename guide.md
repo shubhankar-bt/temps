@@ -1,27 +1,27 @@
-# One remaining check | Run JSON in the existing Query tab
+# Broker 1 | Identify the native scan failure on .97
 
-There is no separate native console. Use the same signed-in Druid Console where you ran the SQL queries.
+No restart or configuration edit. Keep affected reports paused. The native error names .97 but does not give the underlying cause.
 
-1. Click **Query** at the top. Click **+** next to Tab 1 to open a blank tab.
-2. Leave the engine beside **Run** on **Auto**. If the editor contains SQL, click inside and press **Ctrl+A**.
-3. Copy the entire box below, including the opening and closing braces. Paste it alone into the editor. Auto detects JSON. Click **Run** once.
+## 1. On fcproddruidbroker1 run this once
 
-```json
-{
-  "queryType": "scan",
-  "dataSource": "PRODUCT_WISE",
-  "intervals": ["2026-03-31T00:00:00Z/2026-04-01T00:00:00Z"],
-  "columns": ["__time"],
-  "resultFormat": "list",
-  "limit": 1,
-  "context": {"timeout": 15000, "useCache": false, "populateCache": false}
-}
+```bash
+awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; hit=0} /QueryLifecycle.*Faulty channel.*10[.]190[.]224[.]97:8284/ {hit=1; n++; print t,substr($0,1,400)} hit && /Caused by:.*(Failed to handshake|Handshake did not complete|SSLException|ConnectException|TimeoutException|Connection reset|ClosedChannel|PKIX)/ {print t,substr($0,1,240)} END{print "Matching warnings:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 16
 ```
 
-If you see a SQL syntax error at the opening brace, check that the engine is **Auto**, clear the editor and paste only the JSON. If it still fails, capture the engine label and error.
+Match the query ID and time against the failed Console run if available. Broker timestamps are IST. A DruidSchema-Cache warning may belong to a background request. Do not attribute an earlier warning to this scan. If you can identify the scan and its cause, return those lines in sms and stop.
 
-**Return only the outcome in sms** — timestamp returned, empty result, or error with host and time. No credentials or business data.
+## 2. Only if the match is unclear
 
-A timestamp confirms that a native query can read at least one row even though the SQL catalog is empty for PRODUCT_WISE. An empty result is inconclusive. A handshake failure means native access was also affected. Keep affected reports paused. No restart, data reload or configuration changes.
+In Console → Query → Auto, run this once with a unique query ID. Do not reuse the ID for another run.
 
-[Druid native query instructions](https://druid.apache.org/docs/latest/querying/)
+```json
+{"queryType":"scan","dataSource":"PRODUCT_WISE","intervals":["2026-03-31T00:00:00Z/2026-04-01T00:00:00Z"],"columns":["__time"],"resultFormat":"list","limit":1,"context":{"queryId":"fincore-check-20261231-97-a1","timeout":15000,"useCache":false,"populateCache":false}}
+```
+
+On Broker 1, retrieve only the error details for that ID.
+
+```bash
+awk '/^[0-9][0-9][0-9][0-9]-/ {hit=($0 ~ /fincore-check-20261231-97-a1/ && $0 ~ /QueryLifecycle/)} hit && /QueryLifecycle|Caused by:/ {print substr($0,1,400)}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 15
+```
+
+Return only success or error, time, host and matching cause lines. If no lines appear, say so. A different peer on repeat is possible. Do not send financial rows or credentials.
