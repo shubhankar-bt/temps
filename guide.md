@@ -1,27 +1,11 @@
-# Broker 1 | Identify the native scan failure on .97
+# Broker 1 | Identify the native request without replaying it
 
-No restart or configuration edit. Keep affected reports paused. The native error names .97 but does not give the underlying cause.
-
-## 1. On fcproddruidbroker1 run this once
+On **fcproddruidbroker1**, paste this one line. It checks the active request log for PRODUCT_WISE native scans after the restart, skipping background schema warnings. It prints only selected fields.
 
 ```bash
-awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; hit=0} /QueryLifecycle.*Faulty channel.*10[.]190[.]224[.]97:8284/ {hit=1; n++; print t,substr($0,1,400)} hit && /Caused by:.*(Failed to handshake|Handshake did not complete|SSLException|ConnectException|TimeoutException|Connection reset|ClosedChannel|PKIX)/ {print t,substr($0,1,240)} END{print "Matching warnings:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 16
+awk '/^[0-9][0-9][0-9][0-9]-/ && $1 >= "2026-12-31T17:32:41" && /LoggingRequestLogger/ && /PRODUCT_WISE/ && /"queryType"[[:space:]]*:[[:space:]]*"scan"/ {t=$1; n++; s=$0; out=""; while(match(s,/"(queryId|id|success|query\/time)"[[:space:]]*:[[:space:]]*("[A-Za-z0-9_-]+"|true|false|[0-9]+)|10[.]190[.]224[.][0-9]+:8284|Faulty channel|Handshake did not complete within [0-9]+ms/)){out=out " " substr(s,RSTART,RLENGTH);s=substr(s,RSTART+RLENGTH)} print t,out} END{print "Native scan records:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 6
 ```
 
-Match the query ID and time against the failed Console run if available. Broker timestamps are IST. A DruidSchema-Cache warning may belong to a background request. Do not attribute an earlier warning to this scan. If you can identify the scan and its cause, return those lines in sms and stop.
+If the failed scan is listed, return its timestamp, ID, elapsed time and error fields in sms. If the count is zero or the ID is missing, report that and the approximate Console run time in IST. If the original browser request is still in the Network panel, include only its X-Druid-Query-Id response header if present. Do not send request headers, cookies, payloads or a HAR file.
 
-## 2. Only if the match is unclear
-
-In Console → Query → Auto, run this once with a unique query ID. Do not reuse the ID for another run.
-
-```json
-{"queryType":"scan","dataSource":"PRODUCT_WISE","intervals":["2026-03-31T00:00:00Z/2026-04-01T00:00:00Z"],"columns":["__time"],"resultFormat":"list","limit":1,"context":{"queryId":"fincore-check-20261231-97-a1","timeout":15000,"useCache":false,"populateCache":false}}
-```
-
-On Broker 1, retrieve only the error details for that ID.
-
-```bash
-awk '/^[0-9][0-9][0-9][0-9]-/ {hit=($0 ~ /fincore-check-20261231-97-a1/ && $0 ~ /QueryLifecycle/)} hit && /QueryLifecycle|Caused by:/ {print substr($0,1,400)}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 15
-```
-
-Return only success or error, time, host and matching cause lines. If no lines appear, say so. A different peer on repeat is possible. Do not send financial rows or credentials.
+Zero matches can mean the request logger omitted the scan. It does not establish success. Keep affected reports paused. No restart, new query or configuration change.
