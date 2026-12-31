@@ -1,6 +1,5 @@
 
 [root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]#
 [root@fcproddruidbroker1 log]# host=$(hostname -s); echo "$host"; case "$host" in fcproddruidbroker1) unit=druid-broker.service ;; fcproddruidhist7) unit=druid-historical.service ;; *) unit= ;; esac; pid=""; if [ -n "$unit" ]; then pid=$(systemctl show "$unit" -p MainPID --value); fi; echo "PID=$pid"
 fcproddruidbroker1
 PID=2196794
@@ -15,53 +14,25 @@ druid.server.https.includeProtocols=["TLSv1.2","TLSv1.3"]
 druid.client.https.protocol=TLSv1.3
 /media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties
 druid.server.http.numThreads=40
+[root@fcproddruidbroker1 log]# ^C
 [root@fcproddruidbroker1 log]#
-
-
-
-
-
-
-
-
-
-
-[root@fcproddruidhist7 ~]# HOSTNAME
-bash: HOSTNAME: command not found...
-Similar command is: 'hostname'
-[root@fcproddruidhist7 ~]# hostname -i
-10.190.224.98
-[root@fcproddruidhist7 ~]# host=$(hostname -s); echo "$host"; case "$host" in fcproddruidbroker1) unit=druid-broker.service ;; fcproddruidhist7) unit=druid-historical.service ;; *) unit= ;; esac; pid=""; if [ -n "$unit" ]; then pid=$(systemctl show "$unit" -p MainPID --value); fi; echo "PID=$pid"
-fcproddruidhist7
-PID=2573667
-[root@fcproddruidhist7 ~]# j=$(readlink -f "/proc/$pid/exe"); echo "$j"; grep '^JAVA_VERSION=' "$(dirname "$(dirname "$j")")/release"; tr '\0' '\n' < "/proc/$pid/cmdline" | grep -E '^-D(jdk.tls.(client|server).protocols|druid.client.https.protocol|druid.server.https.(includeProtocols|excludeProtocols|requireClientCertificate))='
-/media/production-setup/java_home/bin/java
-JAVA_VERSION="17.0.19"
--Djdk.tls.client.protocols=TLSv1.2,TLSv1.3
--Djdk.tls.server.protocols=TLSv1.2,TLSv1.3
-[root@fcproddruidhist7 ~]# tr '\0:' '\n' < "/proc/$pid/cmdline" | grep -E '/(_common|broker|historical)/?$' | while IFS= read -r dir; do for f in "$dir"/{common.runtime,runtime}.properties; do if [ -r "$f" ]; then echo "$f"; grep -E '^[[:space:]]*druid\.(client\.https\.protocol|server\.https\.(includeProtocols|excludeProtocols|requireClientCertificate|requestClientCertificate)|broker\.http\.numMaxThreads|server\.http\.numThreads)[[:space:]]*=' "$f"; fi; done; done
-/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/_common/common.runtime.properties
-druid.server.https.includeProtocols=["TLSv1.2","TLSv1.3"]
-druid.client.https.protocol=TLSv1.3
-/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/data/historical/runtime.properties
-druid.server.http.numThreads=100
-[root@fcproddruidhist7 ~]# for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -E '2026-12-31[T ](16:52|11:22):[345][0-9]' "$f" | grep -Ei 'SSL|handshake|TLS|Jetty|RejectedExecution|OutOfMemory|pause|reset by peer|broken pipe|42578' | cut -c 1-280 | head -n 20; done
-/media/production-setup/apache-druid-34.0.0/log/historical.log
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/numOpenConnections","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":20,"timestamp":"2026-12-3
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/total","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":108,"timestamp":"2026-12-31
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/idle","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":95,"timestamp":"2026-12-31T0
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/isLowOnThreads","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":0,"timestamp":"202
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/min","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":108,"timestamp":"2026-12-31T0
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/max","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":108,"timestamp":"2026-12-31T0
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/queueSize","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":0,"timestamp":"2026-12-
-2026-12-31T11:22:45,571 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/busy","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":10,"timestamp":"2026-12-31T0
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/numOpenConnections","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":27,"timestamp":"2026-12-3
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/total","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":108,"timestamp":"2026-12-31
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/idle","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":95,"timestamp":"2026-12-31T1
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/isLowOnThreads","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":0,"timestamp":"202
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/min","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":108,"timestamp":"2026-12-31T1
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/max","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":108,"timestamp":"2026-12-31T1
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/queueSize","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":0,"timestamp":"2026-12-
-2026-12-31T16:52:45,614 INFO [MonitorScheduler-0] org.apache.druid.java.util.emitter.core.LoggingEmitter - [metrics] {"feed":"metrics","metric":"jetty/threadPool/busy","service":"druid/historical","host":"10.190.224.98:8284","version":"34.0.0","value":10,"timestamp":"2026-12-31T1
-/media/production-setup/apache-druid-34.0.0/log/historical.out
-[root@fcproddruidhist7 ~]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]# for n in 1 2; do date -u; "$tool" "$pid" Thread.print | awk 'BEGIN{RS="";FS="\n"} /org[.]jboss[.]netty|sun[.]security[.]ssl|io[.]netty|NettyHttpClient|ChannelResourceFactory/ {count++; if($0 ~ /SslHandler|SSLEngine|sun[.]security[.]ssl|ChannelResourceFactory|NettyHttpClient|Thread.State: BLOCKED/ && ++shown<=8){for(i=1;i<=NF && i<=14;i++) print $i; print ""}} END{print "Network stacks:",count+0,"Selected:",shown+0}'; if [ "$n" = 1 ]; then sleep 3; fi; done
+Thu Dec 31 11:36:10 AM UTC 2026
+Network stacks: 0 Selected: 0
+Thu Dec 31 11:36:13 AM UTC 2026
+Network stacks: 0 Selected: 0
+[root@fcproddruidbroker1 log]# for n in 1 2; do date -u; "$tool" "$pid" Thread.print | awk 'BEGIN{RS="";FS="\n"} /org[.]jboss[.]netty|sun[.]security[.]ssl|io[.]netty|NettyHttpClient|ChannelResourceFactory/ {count++; if($0 ~ /SslHandler|SSLEngine|sun[.]security[.]ssl|ChannelResourceFactory|NettyHttpClient|Thread.State: BLOCKED/ && ++shown<=8){for(i=1;i<=NF && i<=14;i++) print $i; print ""}} END{print "Network stacks:",count+0,"Selected:",shown+0}'; if [ "$n" = 1 ]; then sleep 3; fi; done
+Thu Dec 31 11:36:30 AM UTC 2026
+Network stacks: 0 Selected: 0
+Thu Dec 31 11:36:33 AM UTC 2026
+Network stacks: 0 Selected: 0
+[root@fcproddruidbroker1 log]# grep 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 2 | cut -c 1-400
+2026-12-31T17:05:34,935 WARN [sql[51526701-b8d5-42d0-bfa8-8dbdbb9d33dd]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [51526701-b8d5-42d0-bfa8-8dbdbb9d33dd] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284})
+2026-12-31T17:06:31,940 WARN [sql[0ea053c1-ed35-4886-abe2-05459d100056]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [0ea053c1-ed35-4886-abe2-05459d100056] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.100:8284})
+[root@fcproddruidbroker1 log]#
