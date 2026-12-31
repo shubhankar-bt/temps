@@ -1,5 +1,29 @@
 
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]# awk '/^[0-9][0-9][0-9][0-9]-/ && $1 >= "2026-12-31T17:32:41" && /LoggingRequestLogger/ && /PRODUCT_WISE/ && /"queryType"[[:space:]]*:[[:space:]]*"scan"/ {t=$1; n++; s=$0; out=""; while(match(s,/"(queryId|id|success|query\/time)"[[:space:]]*:[[:space:]]*("[A-Za-z0-9_-]+"|true|false|[0-9]+)|10[.]190[.]224[.][0-9]+:8284|Faulty channel|Handshake did not complete within [0-9]+ms/)){out=out " " substr(s,RSTART,RLENGTH);s=substr(s,RSTART+RLENGTH)} print t,out} END{print "Native scan records:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 6
-2026-12-31T17:42:14,055  "query/time":10089 "success":false Faulty channel "queryId":"8d047c28-8300-4a06-8aab-95c2d63cd500"
-Native scan records: 1
+[root@fcproddruidbroker1 broker]# ^C
+[root@fcproddruidbroker1 broker]# awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; exact=index($0,"8d047c28-8300-4a06-8aab-95c2d63cd500"); near=(t>="2026-12-31T17:42:03" && t<"2026-12-31T17:42:16")} (exact || near) && !/LoggingRequestLogger/ {s=$0; out=""; while(match(s,/10[.]190[.]224[.][0-9]+:8284|Faulty channel|Failed to handshake|Handshake did not complete within [0-9]+ms|SSLHandshakeException|ConnectTimeoutException|Connection refused|Connection reset|PKIX/)){out=out " " substr(s,RSTART,RLENGTH); s=substr(s,RSTART+RLENGTH)} if(out!=""){print (exact?"ID":"TIME ONLY"),t,FNR,out; if(exact)n++}} END{print "ID-linked error lines:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
+TIME ONLY 2026-12-31T17:42:11,576 157587  10.190.224.98:8284
+TIME ONLY 2026-12-31T17:42:11,577 157588  10.190.224.97:8284
+ID 2026-12-31T17:42:14,052 157591  10.190.224.97:8284
+ID 2026-12-31T17:42:14,052 157592  Faulty channel
+ID 2026-12-31T17:42:14,052 157705  Failed to handshake 10.190.224.97:8284
+ID 2026-12-31T17:42:14,052 157718  Handshake did not complete within 10000ms
+ID 2026-12-31T17:42:14,054 157723  10.190.224.97:8284
+ID 2026-12-31T17:42:14,054 157724  Faulty channel
+ID 2026-12-31T17:42:14,054 157815  Faulty channel 10.190.224.97:8284
+ID 2026-12-31T17:42:14,054 157845  Faulty channel
+ID 2026-12-31T17:42:14,054 157855  Failed to handshake 10.190.224.97:8284
+ID 2026-12-31T17:42:14,054 157868  Handshake did not complete within 10000ms
+ID 2026-12-31T17:42:14,091 157871  10.190.224.98:8284
+ID 2026-12-31T17:42:14,091 157872  10.190.224.98:8284
+ID 2026-12-31T17:42:14,091 157873  10.190.224.98:8284
+ID 2026-12-31T17:42:14,096 157874  10.190.224.99:8284
+ID 2026-12-31T17:42:14,096 157875  10.190.224.99:8284
+ID 2026-12-31T17:42:14,096 157876  10.190.224.99:8284
+TIME ONLY 2026-12-31T17:42:15,346 157877  10.190.224.97:8284
+TIME ONLY 2026-12-31T17:42:15,346 157878  10.190.224.98:8284
+TIME ONLY 2026-12-31T17:42:15,346 157879  10.190.224.101:8284
+TIME ONLY 2026-12-31T17:42:15,346 157880  10.190.224.99:8284
+TIME ONLY 2026-12-31T17:42:15,346 157881  10.190.224.99:8284
+TIME ONLY 2026-12-31T17:42:15,346 157882  10.190.224.100:8284
+TIME ONLY 2026-12-31T17:42:15,346 157883  10.190.224.100:8284
+ID-linked error lines: 16
