@@ -1,57 +1,44 @@
 
 [root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]# p=$(systemctl show druid-broker.service -p MainPID --value); if [[ $(hostname -s) == fcproddruidbroker1 && $p =~ ^[1-9][0-9]*$ && -x /media/production-setup/java_home/bin/jcmd ]]; then date -u; echo "Broker PID=$p"; /media/production-setup/java_home/bin/jcmd "$p" Thread.print | awk 'BEGIN{RS="";FS="\n"} /Full thread dump/{header=1} /^"/{threads++; if(tolower($0)~/netty|sslengine|sslhandler|channelresourcefactory|sun[.]security[.]ssl|nio worker|nio client/){network++; if($0~/BLOCKED|SslHandler|SSLEngine|ChannelResourceFactory|NettyHttpClient|sun[.]security[.]ssl/ && ++selected<=6){for(i=1;i<=NF && i<=15;i++) print $i;print ""}}} END{print "Dump header:",header+0,"Threads:",threads+0,"Network:",network+0,"Selected:",selected+0}'; echo "jcmd exit=${PIPESTATUS[0]}"; date -u; else echo 'Check Broker host, PID or jcmd path'; fi
-Thu Dec 31 11:40:10 AM UTC 2026
-Broker PID=2196794
-"sql[43c3c74a-1a8e-4a6c-987a-4c77b5072b05]" #146 daemon prio=5 os_prio=0 cpu=146.61ms elapsed=5472.80s tid=0x00007fc4fa6511d0 nid=0x218612 in Object.wait()  [0x00007fc3398f2000]
-   java.lang.Thread.State: WAITING (on object monitor)
-        at java.lang.Object.wait(java.base@17.0.19/Native Method)
-        - waiting on <no object reference available>
-        at java.lang.Object.wait(java.base@17.0.19/Object.java:338)
-        at org.jboss.netty.channel.DefaultChannelFuture.awaitUninterruptibly(DefaultChannelFuture.java:237)
-        - locked <0x00000007bf202b50> (a org.jboss.netty.channel.DefaultChannelFuture)
-        at org.apache.druid.java.util.http.client.NettyHttpClient.go(NettyHttpClient.java:128)
-        at org.apache.druid.java.util.http.client.CredentialedHttpClient.go(CredentialedHttpClient.java:48)
-        at org.apache.druid.client.DirectDruidClient.run(DirectDruidClient.java:462)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable.getSimpleServerResults(CachingClusteredClient.java:733)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable.lambda$addSequencesFromServer$7(CachingClusteredClient.java:695)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable$$Lambda$1060/0x00007fc46891fbb0.accept(Unknown Source)
-        at java.util.TreeMap.forEach(java.base@17.0.19/TreeMap.java:1282)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable.addSequencesFromServer(CachingClusteredClient.java:679)
-
-Dump header: 1 Threads: 206 Network: 85 Selected: 1
-jcmd exit=0
-Thu Dec 31 11:40:11 AM UTC 2026
-[root@fcproddruidbroker1 log]# p=$(systemctl show druid-broker.service -p MainPID --value); if [[ $(hostname -s) == fcproddruidbroker1 && $p =~ ^[1-9][0-9]*$ && -x /media/production-setup/java_home/bin/jcmd ]]; then date -u; echo "Broker PID=$p"; /media/production-setup/java_home/bin/jcmd "$p" Thread.print | awk 'BEGIN{RS="";FS="\n"} /Full thread dump/{header=1} /^"/{threads++; if(tolower($0)~/netty|sslengine|sslhandler|channelresourcefactory|sun[.]security[.]ssl|nio worker|nio client/){network++; if($0~/BLOCKED|SslHandler|SSLEngine|ChannelResourceFactory|NettyHttpClient|sun[.]security[.]ssl/ && ++selected<=6){for(i=1;i<=NF && i<=15;i++) print $i;print ""}}} END{print "Dump header:",header+0,"Threads:",threads+0,"Network:",network+0,"Selected:",selected+0}'; echo "jcmd exit=${PIPESTATUS[0]}"; date -u; else echo 'Check Broker host, PID or jcmd path'; fi
-Thu Dec 31 11:40:25 AM UTC 2026
-Broker PID=2196794
-"sql[3a12df38-20f5-4ef2-93fd-6ab7f40bf02a]" #160 daemon prio=5 os_prio=0 cpu=270.24ms elapsed=5486.93s tid=0x00007fc4f9a18560 nid=0x218620 in Object.wait()  [0x00007fc338ae4000]
-   java.lang.Thread.State: WAITING (on object monitor)
-        at java.lang.Object.wait(java.base@17.0.19/Native Method)
-        - waiting on <no object reference available>
-        at java.lang.Object.wait(java.base@17.0.19/Object.java:338)
-        at org.jboss.netty.channel.DefaultChannelFuture.awaitUninterruptibly(DefaultChannelFuture.java:237)
-        - locked <0x00000007be056028> (a org.jboss.netty.channel.DefaultChannelFuture)
-        at org.apache.druid.java.util.http.client.NettyHttpClient.go(NettyHttpClient.java:128)
-        at org.apache.druid.java.util.http.client.CredentialedHttpClient.go(CredentialedHttpClient.java:48)
-        at org.apache.druid.client.DirectDruidClient.run(DirectDruidClient.java:462)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable.getSimpleServerResults(CachingClusteredClient.java:733)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable.lambda$addSequencesFromServer$7(CachingClusteredClient.java:695)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable$$Lambda$1060/0x00007fc46891fbb0.accept(Unknown Source)
-        at java.util.TreeMap.forEach(java.base@17.0.19/TreeMap.java:1282)
-        at org.apache.druid.client.CachingClusteredClient$SpecificQueryRunnable.addSequencesFromServer(CachingClusteredClient.java:679)
-
-Dump header: 1 Threads: 206 Network: 85 Selected: 1
-jcmd exit=0
-Thu Dec 31 11:40:25 AM UTC 2026
-[root@fcproddruidbroker1 log]# ^C
+[root@fcproddruidbroker1 log]# awk '/^[0-9][0-9][0-9][0-9]-/ {id=""; if(match($0,/43c3c74a-1a8e-4a6c-987a-4c77b5072b05|3a12df38-20f5-4ef2-93fd-6ab7f40bf02a|76e56a5e-8038-4bd2-a341-5df0d6869b59/)){id=substr($0,RSTART,RLENGTH); t=$1}} id!="" && /LoggingRequestLogger|QueryLifecycle|Failed to handshake|Handshake did not complete|Faulty channel/ {line=$0; out=""; while(match(line,/"sqlQuery\/(time|planningTimeMs)" *: *[0-9]+|"success" *: *(true|false)|10[.]190[.]224[.][0-9]+:8284|Faulty channel|Failed to handshake|Handshake did not complete within [0-9]+ms/)){out=out " " substr(line,RSTART,RLENGTH); line=substr(line,RSTART+RLENGTH)} if(out!=""){print t,id,out; n++}} END{print "Matched lines:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
+2026-12-31T17:10:12,935 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel
+2026-12-31T17:10:12,935 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Failed to handshake 10.190.224.98:8284
+2026-12-31T17:10:12,935 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Handshake did not complete within 10000ms
+2026-12-31T17:10:12,945 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel 10.190.224.98:8284
+2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  "success":false Faulty channel 10.190.224.98:8284 Faulty channel 10.190.224.98:8284
+2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel
+2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel 10.190.224.98:8284
+2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel
+2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Failed to handshake 10.190.224.98:8284
+2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Handshake did not complete within 10000ms
+2026-12-31T17:10:12,947 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  "sqlQuery/time":10084 "sqlQuery/planningTimeMs":24 "success":false Faulty channel
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.101:8284
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.99:8284
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.97:8284
+2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel 10.190.224.101:8284
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  "success":false Faulty channel 10.190.224.101:8284 Faulty channel 10.190.224.101:8284
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel 10.190.224.101:8284
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.101:8284
+2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
+2026-12-31T17:10:43,732 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  "sqlQuery/time":30272 "sqlQuery/planningTimeMs":23 "success":false Faulty channel
+2026-12-31T17:10:54,344 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel
+2026-12-31T17:10:54,344 76e56a5e-8038-4bd2-a341-5df0d6869b59  Failed to handshake 10.190.224.101:8284
+2026-12-31T17:10:54,344 76e56a5e-8038-4bd2-a341-5df0d6869b59  Handshake did not complete within 10000ms
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel 10.190.224.101:8284
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  "success":false Faulty channel 10.190.224.101:8284 Faulty channel 10.190.224.101:8284
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel 10.190.224.101:8284
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Failed to handshake 10.190.224.101:8284
+2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Handshake did not complete within 10000ms
+2026-12-31T17:10:54,354 76e56a5e-8038-4bd2-a341-5df0d6869b59  "sqlQuery/time":10098 "sqlQuery/planningTimeMs":19 "success":false Faulty channel
+Matched lines: 39
 [root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]# p=$(systemctl show druid-broker.service -p MainPID --value); if [[ $(hostname -s) == fcproddruidbroker1 && $p =~ ^[1-9][0-9]*$ && -x /media/production-setup/java_home/bin/jcmd ]]; then date -u; echo "Broker PID=$p"; /media/production-setup/java_home/bin/jcmd "$p" Thread.print | awk 'BEGIN{RS="";FS="\n"} /Full thread dump/{header=1} /^"/{threads++; if(tolower($0)~/netty|sslengine|sslhandler|channelresourcefactory|sun[.]security[.]ssl|nio worker|nio client/){network++; if($0~/BLOCKED|SslHandler|SSLEngine|ChannelResourceFactory|NettyHttpClient|sun[.]security[.]ssl/ && ++selected<=6){for(i=1;i<=NF && i<=15;i++) print $i;print ""}}} END{print "Dump header:",header+0,"Threads:",threads+0,"Network:",network+0,"Selected:",selected+0}'; echo "jcmd exit=${PIPESTATUS[0]}"; date -u; else echo 'Check Broker host, PID or jcmd path'; fi
-Thu Dec 31 11:40:47 AM UTC 2026
-Broker PID=2196794
-"sql[76e56a5e-8038-4bd2-a341-5df0d6869b59]" #146 daemon prio=5 os_prio=0 cpu=177.46ms elapsed=5509.25s tid=0x00007fc4fa6511d0 nid=0x218612 in Object.wait()  [0x00007fc3398f2000]
-   java.lang.Thread.State: WAITING (on object monitor)
-        at java.lang.Object.wait(java.base@17.0.19/Native Method)
-        - waiting on <no object reference available>
