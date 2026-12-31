@@ -1,33 +1,37 @@
-# Next step | Compare Broker 1 and Historical 7
+# Next check | Broker 1 during a slow query
 
-Use two hosts only. No more packet capture or query replay. Leave the sole Broker running.
+Use **fcproddruidbroker1 (.86)** and the Druid Console. Leave TLS and thread counts unchanged. No restart.
 
-## 1. Run these three boxes in order once on each host
+## 1. Confirm the diagnostic tool is available
 
-First **fcproddruidbroker1 (.86)**, then **fcproddruidhist7 (.98)**. It reads the service JVM version, selected TLS overrides and active configuration files. No passwords or keys are requested.
-
-```bash
-host=$(hostname -s); echo "$host"; case "$host" in fcproddruidbroker1) unit=druid-broker.service ;; fcproddruidhist7) unit=druid-historical.service ;; *) unit= ;; esac; pid=""; if [ -n "$unit" ]; then pid=$(systemctl show "$unit" -p MainPID --value); fi; echo "PID=$pid"
-```
-
-Stop if the PID is blank or zero. Otherwise stay in this shell.
+Run in Bash as the authorized service operator. Keep the same shell open.
 
 ```bash
-j=$(readlink -f "/proc/$pid/exe"); echo "$j"; grep '^JAVA_VERSION=' "$(dirname "$(dirname "$j")")/release"; tr '\0' '\n' < "/proc/$pid/cmdline" | grep -E '^-D(jdk.tls.(client|server).protocols|druid.client.https.protocol|druid.server.https.(includeProtocols|excludeProtocols|requireClientCertificate))='
+pid=$(systemctl show druid-broker.service -p MainPID --value); tool=/media/production-setup/java_home/bin/jcmd; hostname -s; ps -p "$pid" -o user,pid,comm; test -x "$tool" && echo 'jcmd available' || echo 'jcmd missing'
 ```
 
-Read only the relevant settings.
+Continue only if this is Broker 1, the PID belongs to Java and jcmd is available. If JVM attach is restricted, stop and report it. A thread snapshot can briefly pause Java. Use only during an approved diagnostic window.
+
+## 2. Prepare the query and the command
+
+Paste this query in Console. Have the next terminal command ready before pressing Run.
+
+```sql
+SELECT * FROM "PRODUCT_WISE" LIMIT 10
+```
+
+If the query is still waiting after **three seconds**, run this once. It collects two filtered snapshots three seconds apart. It does not save full thread dumps. If the query is fast, wait for the next naturally slow request instead.
 
 ```bash
-tr '\0:' '\n' < "/proc/$pid/cmdline" | grep -E '/(_common|broker|historical)/?$' | while IFS= read -r dir; do for f in "$dir"/{common.runtime,runtime}.properties; do if [ -r "$f" ]; then echo "$f"; grep -E '^[[:space:]]*druid\.(client\.https\.protocol|server\.https\.(includeProtocols|excludeProtocols|requireClientCertificate|requestClientCertificate)|broker\.http\.numMaxThreads|server\.http\.numThreads)[[:space:]]*=' "$f"; fi; done; done
+for n in 1 2; do date -u; "$tool" "$pid" Thread.print | awk 'BEGIN{RS="";FS="\n"} /org[.]jboss[.]netty|sun[.]security[.]ssl|io[.]netty|NettyHttpClient|ChannelResourceFactory/ {count++; if($0 ~ /SslHandler|SSLEngine|sun[.]security[.]ssl|ChannelResourceFactory|NettyHttpClient|Thread.State: BLOCKED/ && ++shown<=8){for(i=1;i<=NF && i<=14;i++) print $i; print ""}} END{print "Network stacks:",count+0,"Selected:",shown+0}'; if [ "$n" = 1 ]; then sleep 3; fi; done
 ```
 
-## 2. Stay on Historical 7 (.98)
-
-Look for server-side errors during the second stall, 31 December 2026 at 16:52:35–45 IST. The command checks both IST and UTC log formats.
+## 3. Match the failure
 
 ```bash
-for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -E '2026-12-31[T ](16:52|11:22):[345][0-9]' "$f" | grep -Ei 'SSL|handshake|TLS|Jetty|RejectedExecution|OutOfMemory|pause|reset by peer|broken pipe|42578' | cut -c 1-280 | head -n 20; done
+grep 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 2 | cut -c 1-400
 ```
 
-**Stop here.** Put the two labeled outputs and matching log lines in sms. If only filenames appear, say “no matching errors”. Redact sensitive details. No log entry does not rule out a stalled handshake. Keep protocol, certificates and timeouts unchanged until we have evidence for a controlled test.
+Return the two filtered snapshots, the warnings and the Console outcome in sms. Remove sensitive values and omit SQL rows. Snapshot times are UTC. Broker log times are IST, UTC plus 5 hours 30 minutes.
+
+Repeated blocked stacks can point to a shared lock or stalled worker. A waiting query thread alone is inconclusive. Zero selected stacks can also mean an asynchronous wait. Do not change protocol or pool size based on that alone.
