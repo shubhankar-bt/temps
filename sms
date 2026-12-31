@@ -1,105 +1,56 @@
-package com.fincore.analyticsservice.client;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestClient;
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) 
 
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
-import java.net.http.HttpClient;
-import java.nio.charset.StandardCharsets;
-import java.security.KeyManagementException;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
-import java.util.List;
-import java.util.Map;
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:111) 
 
-/**
- * Apache Druid Rest Client upgraded with SSL and Basic Authentication capabilities.
- * Configured using Java 21 Native HTTP client to gracefully handle
- * secure HTTPS, self-signed certificates, and authenticated Druid clusters.
- */
-@Component
-public class DruidRestClient {
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:164) 
 
-    private static final Logger log = LoggerFactory.getLogger(DruidRestClient.class);
-    private final RestClient restClient;
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:77) 
 
-    public DruidRestClient(
-            @Value("${druid.router.url:https://10.177.103.194:8282}") String druidUrl,
-            @Value("${druid.username:}") String druidUsername,
-            @Value("${druid.password:}") String druidPassword) {
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:540) 
 
-        log.info("Initializing Druid REST Client targeting secure endpoint: [{}]", druidUrl);
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115) 
 
-        // Build a secure Java 21 request factory that accepts internal corporate self-signed SSL certificates
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(createSslConfiguredHttpClient());
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:86) 
 
-        RestClient.Builder builder = RestClient.builder()
-                .requestFactory(requestFactory)
-                .baseUrl(druidUrl)
-                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
-                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:71) 
 
-        // Attach Basic Auth header when credentials are provided (required for secured Prod Druid clusters)
-        if (StringUtils.hasText(druidUsername) && druidPassword != null && !druidPassword.isEmpty()) {
-            log.info("Configuring HTTP Basic Authentication for Druid REST Client (user: [{}])", druidUsername);
-            builder.defaultHeaders(headers ->
-                    headers.setBasicAuth(druidUsername, druidPassword, StandardCharsets.UTF_8));
-        } else {
-            log.warn("Druid credentials (druid.username / druid.password) are not set. Requests will be sent unauthenticated.");
-        }
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.valves.RemoteIpValve.invoke(RemoteIpValve.java:743) 
 
-        this.restClient = builder.build();
-    }
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:348) 
 
-    /**
-     * Executes the compiled SQL payload securely against Druid via HTTPS.
-     */
-    public List<Map<String, Object>> executeQuery(Map<String, Object> druidSqlPayload) {
-        log.debug("Executing SSL Druid Query: {}", druidSqlPayload);
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:413) 
 
-        return restClient.post()
-                .uri("/druid/v2/sql")
-                .body(druidSqlPayload)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
-    }
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:71) 
 
-    /**
-     * Creates an HttpClient instance bypassing standard public CA certification paths.
-     * Perfect for internal dev boxes (10.x.x.x) using self-signed certs.
-     */
-    private HttpClient createSslConfiguredHttpClient() {
-        try {
-            TrustManager[] trustAllCerts = new TrustManager[]{
-                    new X509TrustManager() {
-                        public X509Certificate[] getAcceptedIssuers() {
-                            return new X509Certificate[0];
-                        }
-                        public void checkClientTrusted(X509Certificate[] certs, String authType) {}
-                        public void checkServerTrusted(X509Certificate[] certs, String authType) {}
-                    }
-            };
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:1321) 
 
-            SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustAllCerts, new SecureRandom());
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:2203) 
 
-            return HttpClient.newBuilder()
-                    .sslContext(sslContext)
-                    .build();
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:74) 
 
-        } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            log.error("Fatal Error initializing Druid REST Client SSL Context", e);
-            throw new IllegalStateException("Failed to configure secure transport layer for Druid client.", e);
-        }
-    }
-}
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:995) 
+
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:481) 
+
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:74) 
+
+2026-12-31 11:50:36.895 POD: dashboard-deployment-59d5dc656f-l84j7 | 	at java.base/java.lang.Thread.run(Thread.java:1570) 
+
+2026-12-31 11:50:37.448 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:37.447 WARN  [http-nio-9015-exec-5] c.f.D.s.ProductWiseService: Druid returned data for 0 of 14 expected codes. Missing: [20159, 20197, 01059, 01169, 01069, 20208, 01129, 02767, 20239, 01039, 01149, 01099, 20172, 20190]  
+
+2026-12-31 11:50:37.448 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:37.448 WARN  [http-nio-9015-exec-5] c.f.D.s.ProductWiseService: Druid returned 0 rows for productType=YSA, dates=[31-12-2026] — data may not be loaded yet  
+
+2026-12-31 11:50:37.448 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:37.448 INFO  [http-nio-9015-exec-5] c.f.D.s.ProductWiseService: Druid returned 0 rows for productType=YSA (expected 14 codes)  
+
+2026-12-31 11:50:37.463 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:37.462 INFO  [http-nio-9015-exec-5] c.f.D.s.DashboardServiceImpl: Dashboard Load completed in 10711 ms  
+
+2026-12-31 11:50:37.465 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:37.465 INFO  [http-nio-9015-exec-5] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: GET | URL: https://fincore.sbi/api/dashboard/dashboard-data | Status: 200  
+
+2026-12-31 11:50:44.526 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:44.525 WARN  [http-nio-9015-exec-2] c.f.c.s.ContextRbacFilter: Authentication rejected due to token anomaly: The parsed JWT indicates it was signed with the 'RS256' signature algorithm, but the provided javax.crypto.spec.SecretKeySpec key may not be used to verify RS256 signatures.  Because the specified key reflects a specific and expected algorithm, and the JWT does not reflect this algorithm, it is likely that the JWT was not expected and therefore should not be trusted.  Another possibility is that the parser was provided the incorrect signature verification key, but this cannot be assumed for security reasons.  
+
+2026-12-31 11:50:44.526 POD: dashboard-deployment-59d5dc656f-l84j7 | 2026-12-31 06:20:44.526 INFO  [http-nio-9015-exec-2] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: GET | URL: http://192.168.17.138:9015/metrics | Status: 401  
+
+2026-12-31 11:50:59.673 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:20:59.672 WARN  [http-nio-9015-exec-7] c.f.c.s.ContextRbacFilter: Authentication rejected due to token anomaly: The parsed JWT indicates it was signed with the 'RS256' signature algorithm, but the provided javax.crypto.spec.SecretKeySpec key may not be used to verify RS256 signatures.  Because the specified key reflects a specific and expected algorithm, and the JWT does not reflect this algorithm, it is likely that the JWT was not expected and therefore should not be trusted.  Another possibility is that the parser was provided the incorrect signature verification key, but this cannot be assumed for security reasons.  
+
+2026-12-31 11:50:59.673 POD: dashboard-deployment-59d5dc656f-8x7vz | 2026-12-31 06:20:59.673 INFO  [http-nio-9015-exec-7] c.f.c.l.MdcLoggingFilter: API Execution Completed - Method: GET | URL: http://192.168.11.21:9015/metrics | Status: 401  
