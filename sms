@@ -1,44 +1,35 @@
 
-[root@fcproddruidbroker1 log]#
-[root@fcproddruidbroker1 log]# awk '/^[0-9][0-9][0-9][0-9]-/ {id=""; if(match($0,/43c3c74a-1a8e-4a6c-987a-4c77b5072b05|3a12df38-20f5-4ef2-93fd-6ab7f40bf02a|76e56a5e-8038-4bd2-a341-5df0d6869b59/)){id=substr($0,RSTART,RLENGTH); t=$1}} id!="" && /LoggingRequestLogger|QueryLifecycle|Failed to handshake|Handshake did not complete|Faulty channel/ {line=$0; out=""; while(match(line,/"sqlQuery\/(time|planningTimeMs)" *: *[0-9]+|"success" *: *(true|false)|10[.]190[.]224[.][0-9]+:8284|Faulty channel|Failed to handshake|Handshake did not complete within [0-9]+ms/)){out=out " " substr(line,RSTART,RLENGTH); line=substr(line,RSTART+RLENGTH)} if(out!=""){print t,id,out; n++}} END{print "Matched lines:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
-2026-12-31T17:10:12,935 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel
-2026-12-31T17:10:12,935 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Failed to handshake 10.190.224.98:8284
-2026-12-31T17:10:12,935 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Handshake did not complete within 10000ms
-2026-12-31T17:10:12,945 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel 10.190.224.98:8284
-2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  "success":false Faulty channel 10.190.224.98:8284 Faulty channel 10.190.224.98:8284
-2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel
-2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel 10.190.224.98:8284
-2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Faulty channel
-2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Failed to handshake 10.190.224.98:8284
-2026-12-31T17:10:12,946 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  Handshake did not complete within 10000ms
-2026-12-31T17:10:12,947 43c3c74a-1a8e-4a6c-987a-4c77b5072b05  "sqlQuery/time":10084 "sqlQuery/planningTimeMs":24 "success":false Faulty channel
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.101:8284
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.99:8284
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.97:8284
-2026-12-31T17:10:43,730 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel 10.190.224.101:8284
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  "success":false Faulty channel 10.190.224.101:8284 Faulty channel 10.190.224.101:8284
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel 10.190.224.101:8284
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Faulty channel
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Failed to handshake 10.190.224.101:8284
-2026-12-31T17:10:43,731 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  Handshake did not complete within 10000ms
-2026-12-31T17:10:43,732 3a12df38-20f5-4ef2-93fd-6ab7f40bf02a  "sqlQuery/time":30272 "sqlQuery/planningTimeMs":23 "success":false Faulty channel
-2026-12-31T17:10:54,344 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel
-2026-12-31T17:10:54,344 76e56a5e-8038-4bd2-a341-5df0d6869b59  Failed to handshake 10.190.224.101:8284
-2026-12-31T17:10:54,344 76e56a5e-8038-4bd2-a341-5df0d6869b59  Handshake did not complete within 10000ms
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel 10.190.224.101:8284
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  "success":false Faulty channel 10.190.224.101:8284 Faulty channel 10.190.224.101:8284
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel 10.190.224.101:8284
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Faulty channel
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Failed to handshake 10.190.224.101:8284
-2026-12-31T17:10:54,353 76e56a5e-8038-4bd2-a341-5df0d6869b59  Handshake did not complete within 10000ms
-2026-12-31T17:10:54,354 76e56a5e-8038-4bd2-a341-5df0d6869b59  "sqlQuery/time":10098 "sqlQuery/planningTimeMs":19 "success":false Faulty channel
-Matched lines: 39
-[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]# (set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; systemctl is-active druid-broker.service; p=$(systemctl show druid-broker.service -p MainPID --value); tr '\0' '\n' < "/proc/$p/cmdline" | grep -F '/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker' >/dev/null; if tr '\0' '\n' < "/proc/$p/cmdline" | grep -q '^-Ddruid\.client\.https\.protocol='; then exit 1; fi; grep -Ex 'druid\.client\.https\.protocol=TLSv1\.3[[:space:]]*' /media/production-setup/apache-druid-34.0.0/conf/druid/cluster/_common/common.runtime.properties; test "$(grep -Ec '^[[:space:]]*druid\.client\.https\.protocol([[:space:]:=]|$)' "$f")" = 0; umask 077; mkdir "$b"; cp -a "$f" "$b/original"; cmp "$f" "$b/original"; echo BACKUP_OK)
+active
+druid.client.https.protocol=TLSv1.3
+BACKUP_OK
+[root@fcproddruidbroker1 broker]# (set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; cmp "$f" "$b/original"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; cp -a "$f" "$t"; printf '\ndruid.client.https.protocol=TLSv1.2\n' >> "$t"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$t"; mv -fT "$t" "$f"; echo OVERRIDE_OK)
+cp: overwrite '/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties.wvBiWk'? yes
+OVERRIDE_OK
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]# (set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; systemctl restart druid-broker.service; echo RESTART_RETURNED)
+RESTART_RETURNED
+[root@fcproddruidbroker1 broker]# systemctl show druid-broker.service -p ActiveState -p SubState -p MainPID -p NRestarts -p ExecMainStartTimestamp; ss -lnt 'sport = :8283'; tail -n 250 /media/production-setup/apache-druid-34.0.0/log/broker.log | grep -Ei 'ERROR|Failed to handshake|Handshake did not complete|protocol_version|PKIX|no appropriate protocol|Faulty channel' | cut -c 1-220 | tail -n 10
+MainPID=2211477
+NRestarts=0
+ExecMainStartTimestamp=Thu 2026-12-31 17:20:34 IST
+ActiveState=active
+SubState=running
+State                          Recv-Q                           Send-Q                                                     Local Address:Port                                                     Peer Address:Port
+Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
+org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.81:8283]
+Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
+org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.82:8283]
+Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
+org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
+Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.81:8283]
+Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker1 broker]#
