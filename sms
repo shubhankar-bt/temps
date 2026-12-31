@@ -1,7 +1,27 @@
 
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]# awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; id=""; if(match($0,/43d95a80-fb78-4cae-a8b9-ec7ddc790957|faad4378-e415-4b19-89f6-3b9f7a49e9b0|ae6549bb-d01e-4288-97ae-619a64361af0/)) id=substr($0,RSTART,RLENGTH)} id!="" && !/LoggingRequestLogger/ {s=$0; while(match(s,/10[.]190[.]224[.][0-9]+:8284|Handshake did not complete within [0-9]+ms|Failed to handshake|protocol_version|PKIX|Connection refused|Connection reset|ConnectTimeoutException|ReadTimeoutException/)){k=id " " substr(s,RSTART,RLENGTH); if(!seen[k]++){print t,k; n++} s=substr(s,RSTART+RLENGTH)}} END{print "Unique matches:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
-Unique matches: 0
-[root@fcproddruidbroker1 broker]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]# if [ "$(hostname -s)" = fcproddruidbroker2 ]; then echo "Checking Broker 2"; awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; id=""; if(match($0,/43d95a80-fb78-4cae-a8b9-ec7ddc790957|faad4378-e415-4b19-89f6-3b9f7a49e9b0|ae6549bb-d01e-4288-97ae-619a64361af0/)) id=substr($0,RSTART,RLENGTH)} id!="" && !/LoggingRequestLogger/ {s=$0; while(match(s,/10[.]190[.]224[.][0-9]+:8284|Handshake did not complete within [0-9]+ms|Failed to handshake|protocol_version|PKIX|Connection refused|Connection reset|ConnectTimeoutException|ReadTimeoutException/)){k=id " " substr(s,RSTART,RLENGTH); if(!seen[k]++){print t,k; n++} s=substr(s,RSTART+RLENGTH)}} END{print "Unique matches:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log; else echo "STOP: on $(hostname -s). Use fcproddruidbroker2 (10.190.224.87)."; fi
+Checking Broker 2
+2026-12-31T18:04:47,056 43d95a80-fb78-4cae-a8b9-ec7ddc790957 10.190.224.97:8284
+2026-12-31T18:04:47,058 43d95a80-fb78-4cae-a8b9-ec7ddc790957 10.190.224.98:8284
+2026-12-31T18:04:47,065 43d95a80-fb78-4cae-a8b9-ec7ddc790957 10.190.224.100:8284
+2026-12-31T18:04:47,065 43d95a80-fb78-4cae-a8b9-ec7ddc790957 Failed to handshake
+2026-12-31T18:04:47,065 43d95a80-fb78-4cae-a8b9-ec7ddc790957 Handshake did not complete within 10000ms
+2026-12-31T18:04:47,067 43d95a80-fb78-4cae-a8b9-ec7ddc790957 10.190.224.99:8284
+2026-12-31T18:04:58,255 faad4378-e415-4b19-89f6-3b9f7a49e9b0 10.190.224.101:8284
+2026-12-31T18:04:58,259 faad4378-e415-4b19-89f6-3b9f7a49e9b0 10.190.224.97:8284
+2026-12-31T18:04:58,260 faad4378-e415-4b19-89f6-3b9f7a49e9b0 10.190.224.100:8284
+2026-12-31T18:04:58,260 faad4378-e415-4b19-89f6-3b9f7a49e9b0 Failed to handshake
+2026-12-31T18:04:58,260 faad4378-e415-4b19-89f6-3b9f7a49e9b0 Handshake did not complete within 10000ms
+2026-12-31T18:04:58,261 faad4378-e415-4b19-89f6-3b9f7a49e9b0 10.190.224.98:8284
+2026-12-31T18:04:58,268 faad4378-e415-4b19-89f6-3b9f7a49e9b0 10.190.224.99:8284
+2026-12-31T18:05:08,536 ae6549bb-d01e-4288-97ae-619a64361af0 10.190.224.100:8284
+2026-12-31T18:05:08,541 ae6549bb-d01e-4288-97ae-619a64361af0 10.190.224.101:8284
+2026-12-31T18:05:18,550 ae6549bb-d01e-4288-97ae-619a64361af0 10.190.224.97:8284
+2026-12-31T18:05:18,550 ae6549bb-d01e-4288-97ae-619a64361af0 Failed to handshake
+2026-12-31T18:05:18,550 ae6549bb-d01e-4288-97ae-619a64361af0 Handshake did not complete within 10000ms
+2026-12-31T18:05:18,552 ae6549bb-d01e-4288-97ae-619a64361af0 10.190.224.98:8284
+2026-12-31T18:05:18,558 ae6549bb-d01e-4288-97ae-619a64361af0 10.190.224.99:8284
+Unique matches: 20
+[root@fcproddruidbroker2 ~]#
