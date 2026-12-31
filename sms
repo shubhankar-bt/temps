@@ -1,5 +1,63 @@
-| host          | tls_port | server             |
-| :------------ | -------: | :----------------- |
-| 10.190.224.86 |     8283 | 10.190.224.86:8283 |
 
-
+Last login: Thu Dec 31 15:39:01 2026 from 10.190.224.81
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]# hostname -s && date -Is
+fcproddruidbroker2
+2026-12-31T17:58:12+05:30
+[root@fcproddruidbroker2 ~]# systemctl show druid-broker.service -p LoadState -p ActiveState -p SubState -p MainPID -p Result -p ExecMainExitTimestamp -p ExecMainStatus -p NRestarts
+MainPID=0
+Result=exit-code
+NRestarts=0
+ExecMainExitTimestamp=Thu 2026-12-31 15:39:17 IST
+ExecMainStatus=143
+LoadState=loaded
+ActiveState=failed
+SubState=failed
+[root@fcproddruidbroker2 ~]# ss -lntp 'sport = :8283'
+State                      Recv-Q                      Send-Q                                             Local Address:Port                                             Peer Address:Port                      Process
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]# systemctl start druid-broker
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]# systemctl show druid-broker.service -p LoadState -p ActiveState -p SubState -p MainPID -p Result -p ExecMainExitTimestamp -p ExecMainStatus -p NRestarts
+MainPID=483208
+Result=success
+NRestarts=0
+ExecMainExitTimestamp=
+ExecMainStatus=0
+LoadState=loaded
+ActiveState=active
+SubState=running
+[root@fcproddruidbroker2 ~]#
+[root@fcproddruidbroker2 ~]# ss -lntp 'sport = :8283'
+State                   Recv-Q                  Send-Q                                            Local Address:Port                                   Peer Address:Port                 Process
+LISTEN                  0                       4096                                     [::ffff:10.190.224.87]:8283                                              *:*                     users:(("java",pid=483208,fd=575))
+[root@fcproddruidbroker2 ~]# journalctl -u druid-broker.service --no-pager -n 250 -o short-iso | grep -Ei 'Stopping|Stopped|Started|Main process exited|Failed with result|Killed|Out of memory|Start request repeated' | tail -n 12
+2026-12-30T15:22:36+0530 fcproddruidbroker2 systemd[1]: Started Apache Druid Broker.
+2026-12-30T15:22:36+0530 fcproddruidbroker2 systemd[1]: druid-broker.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-30T15:22:36+0530 fcproddruidbroker2 systemd[1]: druid-broker.service: Failed with result 'exit-code'.
+2026-12-30T15:22:36+0530 fcproddruidbroker2 systemd[1]: Stopped Apache Druid Broker.
+2026-12-30T15:22:36+0530 fcproddruidbroker2 systemd[1]: druid-broker.service: Start request repeated too quickly.
+2026-12-30T15:22:36+0530 fcproddruidbroker2 systemd[1]: druid-broker.service: Failed with result 'exit-code'.
+2026-12-30T15:26:37+0530 fcproddruidbroker2 systemd[1]: Started Apache Druid Broker.
+2026-12-31T15:39:17+0530 fcproddruidbroker2 systemd[1]: Stopping Apache Druid Broker...
+2026-12-31T15:39:17+0530 fcproddruidbroker2 systemd[1]: druid-broker.service: Main process exited, code=exited, status=143/n/a
+2026-12-31T15:39:17+0530 fcproddruidbroker2 systemd[1]: druid-broker.service: Failed with result 'exit-code'.
+2026-12-31T15:39:17+0530 fcproddruidbroker2 systemd[1]: Stopped Apache Druid Broker.
+2026-12-31T17:59:02+0530 fcproddruidbroker2 systemd[1]: Started Apache Druid Broker.
+[root@fcproddruidbroker2 ~]# tail -n 3000 /media/production-setup/apache-druid-34.0.0/log/broker.log | grep -Ei 'Stopping|Stopped|Shutdown|Failed to handshake|protocol_version|Metadata refresh failed|BindException|FATAL' | cut -c 1-220 | tail -n 10
+2026-12-31T15:39:17,154 INFO [DruidSchema-Cache-0] org.apache.druid.segment.metadata.AbstractSegmentMetadataCache - Metadata refresh stopped.
+2026-12-31T15:39:17,155 INFO [Thread-55] org.apache.druid.sql.calcite.schema.MetadataSegmentView - MetadataSegmentView is stopping.
+2026-12-31T15:39:17,155 INFO [Thread-55] org.apache.druid.sql.calcite.schema.MetadataSegmentView - MetadataSegmentView is stopped.
+2026-12-31T15:39:17,155 INFO [Thread-55] org.apache.druid.client.HttpServerInventoryView - Stopping executor[FilteredHttpServerInventoryView].
+2026-12-31T15:39:17,155 INFO [Thread-55] org.apache.druid.client.HttpServerInventoryView - Stopped executor[FilteredHttpServerInventoryView].
+2026-12-31T15:39:17,168 INFO [Thread-55] org.apache.druid.security.basic.authorization.db.cache.CoordinatorPollingBasicAuthorizerCacheManager - CoordinatorPollingBasicAuthorizerCacheManager is stopping.
+2026-12-31T15:39:17,168 INFO [Thread-55] org.apache.druid.security.basic.authorization.db.cache.CoordinatorPollingBasicAuthorizerCacheManager - CoordinatorPollingBasicAuthorizerCacheManager is stopped.
+2026-12-31T15:39:17,168 INFO [Thread-55] org.apache.druid.security.basic.authentication.db.cache.CoordinatorPollingBasicAuthenticatorCacheManager - CoordinatorPollingBasicAuthenticatorCacheManager is stopping.
+2026-12-31T15:39:17,169 INFO [Thread-55] org.apache.druid.security.basic.authentication.db.cache.CoordinatorPollingBasicAuthenticatorCacheManager - CoordinatorPollingBasicAuthenticatorCacheManager is stopped.
+2026-12-31T15:39:17,288 INFO [Thread-55] org.apache.druid.java.util.common.lifecycle.Lifecycle - Stopping lifecycle [module] stage [INIT]
+[root@fcproddruidbroker2 ~]#
