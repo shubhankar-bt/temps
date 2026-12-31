@@ -1,43 +1,48 @@
-# Next check | Broker 1 only
+# Next check | Where does the TLS connection stall?
 
-Use **fcproddruidbroker1 (10.190.224.86)**. No Historical login or configuration change. Keep the Druid Console open. Use one Bash window and copy one box at a time.
+Open two SSH windows and the Druid Console. Use the same two SSH windows throughout. No restarts, configuration edits or packet captures. This check records socket statistics only.
 
-## 1. Confirm the Broker process
+## 1. Historical window — 10.190.224.101
 
-```bash
-hostname -s && systemctl show druid-broker.service -p ActiveState -p MainPID -p ExecMainStartTimestamp
-```
-
-Continue only on fcproddruidbroker1 with an active unit and a nonzero Java PID.
-
-## 2. Start a 60-second sample
-
-Paste the line once. Leave it running. It shows the time, TCP counters before and after, and JVM garbage collection totals every two seconds. If jstat is missing or access is denied, paste the error and continue to step 3.
+Check the hostname before continuing. Expect Historical 10, **not** fcproddruidbroker1.
 
 ```bash
-pid=$(systemctl show druid-broker.service -p MainPID --value); date -u; nstat -az TcpRetransSegs TcpExtTCPTimeouts TcpEstabResets; jstat -gcutil -t "$pid" 2000 31; date -u; nstat -az TcpRetransSegs TcpExtTCPTimeouts TcpEstabResets
+hostname -s && date -u && systemctl show druid-historical.service -p ActiveState -p MainPID
 ```
 
-**While the sample runs**, use the Console once. If a normal request is already failing, use that event instead. Record the time, outcome and query ID only. Do not share returned rows.
+If the correct host is inactive, stop and report that result. Otherwise start this 60-second check. It prints only connections to Broker 1 with a nonempty queue or retransmission activity. Switch immediately to the Broker window.
+
+```bash
+date -u; for i in {1..60}; do ss -ntOi 'sport = :8284 and dst 10.190.224.86' | awk -v t="$(date -u +%T)" 'NR>1 && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+```
+
+## 2. Broker window — 10.190.224.86
+
+Start this check on **fcproddruidbroker1**. It includes both recent failure targets, .100 and .101. Leave it running.
+
+```bash
+date -u; for i in {1..60}; do ss -ntOi 'dport = :8284' | awk -v t="$(date -u +%T)" 'NR>1 && $5 ~ /10[.]190[.]224[.]10[01]:8284$/ && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+```
+
+## 3. Console — while both checks run
+
+Run once. If successful, retry once after 10 seconds. Record the UTC time and error host or success. Do not share financial rows.
 
 ```sql
 SELECT * FROM "PRODUCT_WISE" LIMIT 10
 ```
 
-## 3. After the sample, return to the Broker shell
+## 4. Broker window — after the timer finishes
 
-This prints recent matching events without SQL request bodies. Compare timestamps with the sample. Broker log lines previously used IST, 5 hours 30 minutes ahead of UTC.
-
-```bash
-tail -n 6000 /media/production-setup/apache-druid-34.0.0/log/broker.log | grep -E 'Failed to handshake|Handshake did not complete|Faulty channel in resource pool|PKIX|Connection reset|Connection refused' | grep -vE 'LoggingRequestLogger|[{"].*query' | cut -c 1-350 | tail -n 25
-```
-
-Check the current CPU, memory and I/O situation. Ignore the first vmstat data row because it averages activity since boot.
+Get the latest timestamped errors. Match only those inside this check. The Broker timestamps previously used IST, which is UTC plus 5 hours 30 minutes.
 
 ```bash
-vmstat 1 5
+grep -E 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 5 | cut -c 1-400
 ```
 
-**Stop here.** Put the three shell steps and the console outcome in sms. Redact any secrets. If there is no matching event, say so.
+**Stop here.** Put the console outcome, last five errors and the two timestamped socket outputs in sms. If verbose, keep the lines around the failure, including both ports. If only dates print, say so. If ss rejects an option, include its error.
 
-A large jump in GCT or FGCT during the failure warrants checking JVM pause logs. TCP counter increases cover the entire host, so they need peer-specific confirmation. A clean sample outside an incident cannot exclude an intermittent fault. Leave TLS, timeouts and pool sizes unchanged for now.
+- A rising retransmission count on the same connection during a failure warrants network investigation. A single old count is inconclusive.
+- A persistent receive queue on .101 means data is waiting for that process to read. Check the Historical JVM and worker threads next.
+- If only .100 fails, the .101 window cannot explain it. Report the host so the next check follows that peer.
+- Empty output cannot exclude a short-lived connection or an application stall. Do not change TLS settings based on silence.
