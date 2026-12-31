@@ -1,86 +1,26 @@
 
-[root@fcproddruidbroker1 log]# hostname -s && systemctl show druid-broker.service -p ActiveState -p MainPID -p ExecMainStartTimestamp
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]# hostname -s && date -u && systemctl show druid-historical.service -p ActiveState -p MainPID
 fcproddruidbroker1
-MainPID=2196794
-ExecMainStartTimestamp=Thu 2026-12-31 15:38:43 IST
-ActiveState=active
-[root@fcproddruidbroker1 log]# pid=$(systemctl show druid-broker.service -p MainPID --value); date -u; nstat -az TcpRetransSegs TcpExtTCPTimeouts TcpEstabResets; jstat -gcutil -t "$pid" 2000 31; date -u; nstat -az TcpRetransSegs TcpExtTCPTimeouts TcpEstabResets
-Thu Dec 31 10:51:47 AM UTC 2026
-#kernel
-TcpEstabResets                  1520               0.0
-TcpRetransSegs                  34150              0.0
-TcpExtTCPTimeouts               32473              0.0
-Timestamp         S0     S1     E      O      M     CCS    YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT
-         2584.3   0.00  85.25  47.13   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2586.3   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2588.3   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2590.4   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2592.4   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2594.4   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2596.4   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2598.4   0.00  85.25  47.70   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2600.4   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2602.4   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2604.3   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2606.3   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2608.3   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2610.4   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2612.4   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2614.4   0.00  85.25  48.28   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2616.4   0.00  85.25  48.85   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2618.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2620.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2622.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2624.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2626.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2628.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2630.3   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2632.3   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2634.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2636.4   0.00  85.25  49.43   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2638.4   0.00  85.25  50.00   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2640.4   0.00  85.25  50.00   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2642.4   0.00  85.25  50.00   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-         2644.4   0.00  85.25  50.00   0.50  99.08  96.49      9     0.125     0     0.000     8     0.012     0.137
-Thu Dec 31 10:52:47 AM UTC 2026
-#kernel
-TcpEstabResets                  1520               0.0
-TcpRetransSegs                  34152              0.0
-TcpExtTCPTimeouts               32475              0.0
-[root@fcproddruidbroker1 log]# tail -n 6000 /media/production-setup/apache-druid-34.0.0/log/broker.log | grep -E 'Failed to handshake|Handshake did not complete|Faulty channel in resource pool|PKIX|Connection reset|Connection refused' | grep -vE 'LoggingRequestLogger|[{"].*query' | cut -c 1-350 | tail -n 25
-Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-2026-12-31T16:22:22,631 WARN [sql[761636b2-3fc9-4e2b-885c-9c6ea3b95f9e]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [761636b2-3fc9-4e2b-885c-9c6ea3b95f9e] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284})
-org.apache.druid.error.DruidException: Faulty channel in resource pool
-Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284}
-Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
-Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.100:8284]
-Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-2026-12-31T16:22:50,846 WARN [sql[efceb581-3541-44a8-8946-3a5b89e9a1e8]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [efceb581-3541-44a8-8946-3a5b89e9a1e8] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.100:8284})
-org.apache.druid.error.DruidException: Faulty channel in resource pool
-Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.100:8284}
-Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.100:8284]
-Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
-Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-2026-12-31T16:22:51,443 WARN [sql[29da5dbb-4464-4218-a776-181441add382]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [29da5dbb-4464-4218-a776-181441add382] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284})
-org.apache.druid.error.DruidException: Faulty channel in resource pool
-Caused by: QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.101:8284}
-Caused by: org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.101:8284]
-Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
-[root@fcproddruidbroker1 log]# vmstat 1 5
-procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
- r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
- 0  0      0 20482724  83456 6476020    0    0     1    10    2    0  1  0 99  0  0
- 0  0      0 20482884  83456 6476020    0    0     0     0 1706 2990  0  1 100  0  0
- 0  0      0 20482156  83456 6476020    0    0     0    20 2398 3445  1  1 98  0  0
- 0  0      0 20481700  83456 6476048    0    0     0     0 2080 3388  1  1 99  0  0
- 2  0      0 20466388  83456 6476048    0    0     0    12 1891 3029  3  0 97  0  0
+Thu Dec 31 10:56:48 AM UTC 2026
+MainPID=0
+ActiveState=inactive
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]#
+[root@fcproddruidbroker1 log]# date -u; for i in {1..60}; do ss -ntOi 'dport = :8284' | awk -v t="$(date -u +%T)" 'NR>1 && $5 ~ /10[.]190[.]224[.]10[01]:8284$/ && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+Thu Dec 31 11:01:24 AM UTC 2026
+Thu Dec 31 11:02:25 AM UTC 2026
+[root@fcproddruidbroker1 log]# grep -E 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 5 | cut -c 1-400
+2026-12-31T16:24:56,441 WARN [sql[b83998db-13e2-4cfd-9e96-555eaac8bbec]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [b83998db-13e2-4cfd-9e96-555eaac8bbec] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.97:8284})
+2026-12-31T16:25:21,847 WARN [sql[7b2e1791-533e-478a-aad6-07ca29e915c0]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [7b2e1791-533e-478a-aad6-07ca29e915c0] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.100:8284})
+2026-12-31T16:26:14,431 WARN [sql[02732938-462a-41a9-889f-395063a81da1]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [02732938-462a-41a9-889f-395063a81da1] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.99:8284})
+2026-12-31T16:32:07,835 WARN [sql[cac89425-6357-4c43-b877-73856f533d03]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [cac89425-6357-4c43-b877-73856f533d03] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.98:8284})
+2026-12-31T16:32:33,640 WARN [sql[231e9eb3-f45a-43bc-b4ac-db87c376a172]] org.apache.druid.server.QueryLifecycle - Exception while processing queryId [231e9eb3-f45a-43bc-b4ac-db87c376a172] (QueryInterruptedException{msg=Faulty channel in resource pool, code=Unknown exception, class=org.jboss.netty.channel.ChannelException, host=10.190.224.97:8284})
 [root@fcproddruidbroker1 log]#
 
 
@@ -91,14 +31,17 @@ procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
 
 
 
-the below shows the sql queries run in the druid console : sometimes it is giving response and sometimes giving error  : 
+[root@fcproddruidhist10 ~]# hostname -s && date -u && systemctl show druid-historical.service -p ActiveState -p MainPID
+fcproddruidhist10
+Thu Dec 31 10:59:47 AM UTC 2026
+MainPID=648537
+ActiveState=active
+[root@fcproddruidhist10 ~]# date -u; for i in {1..60}; do ss -ntOi 'sport = :8284 and dst 10.190.224.86' | awk -v t="$(date -u +%T)" 'NR>1 && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+Thu Dec 31 11:00:59 AM UTC 2026
+Thu Dec 31 11:02:00 AM UTC 2026
+[root@fcproddruidhist10 ~]# date -u; for i in {1..60}; do ss -ntOi 'sport = :8284 and dst 10.190.224.86' | awk -v t="$(date -u +%T)" 'NR>1 && ($2+0>0 || $3+0>0 || /retrans:|bytes_retrans:/) {print t,$0}'; sleep 1; done; date -u
+Thu Dec 31 11:02:18 AM UTC 2026
 
-SELECT * FROM "PRODUCT_WISE" LIMIT 10
 
-Error: RUNTIME_FAILURE (OPERATOR)
 
-Faulty channel in resource pool
 
-org.jboss.netty.channel.ChannelException
-
-Host: 10.190.224.101:8284
