@@ -1,34 +1,26 @@
-# Production recovery | Roll back Broker 1 now
+# Broker 1 | Verify readiness after rollback
 
-**Keep dashboard and analytics traffic paused.** On fcproddruidbroker1 (.86) only, use root Bash. The trial produced protocol_version alerts for .81 and .82 on 8283. The 17:20:34 IST startup sample showed no Broker listener. Do not change any other node.
+**Do not restart again.** The original file was restored and the Broker restarted at 17:22:40 IST. The first port check returned only a header. Keep traffic paused pending validation.
 
-## 1. Restore the verified backup once
+## 1. On fcproddruidbroker1 (.86), run this one box
 
-This restarts the only Broker if the current file exactly matches the original plus the trial setting. It skips an already restored file. No overwrite prompt.
-
-```bash
-(set -euo pipefail; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; test -s "$b/original"; if cmp -s "$b/original" "$f"; then echo ALREADY_RESTORED; exit 0; fi; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; command cp -a "$b/original" "$t"; cmp "$t" "$b/original"; command mv -fT "$t" "$f"; echo RESTORED; date -Is; systemctl restart druid-broker.service && echo ROLLBACK_RESTARTED)
-```
-
-- **RESTORED and ROLLBACK_RESTARTED** — continue to step 2.
-- **ALREADY_RESTORED** — no restart performed. Check step 2 and confirm the service restarted after the restore.
-- **Files differ, missing backup or any other error** — stop. Do not force overwrite. If RESTORED appeared but restart failed, check service status and escalate to the on-call owner. Do not loop restarts.
-
-## 2. Confirm startup and check only fresh log entries
+It checks the current Broker PID and waits up to one minute for that process to listen on TLS port 8283. Run as root in Bash.
 
 ```bash
-systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; ss -lntp 'sport = :8283'
+date -Is; systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; p=$(systemctl show druid-broker.service -p MainPID --value); for i in {1..12}; do if ss -Hlntp 'sport = :8283' | grep -F "pid=$p,"; then echo BROKER_LISTENING; break; fi; sleep 5; done; date -Is
 ```
 
-Expect active/running, a new PID after rollback and LISTEN on 8283 belonging to that Broker. Allow normal startup time. If absent, keep traffic paused and inspect the command below.
+## 2. If BROKER_LISTENING is missing
+
+Run this on the same host. Keep traffic paused and escalate to the Druid on-call owner with the output. Skip step 3. The timeout to .100 is an outbound failure and does not by itself explain an absent inbound listener.
 
 ```bash
-start=$(systemctl show druid-broker.service -p ExecMainStartTimestamp --value); since=$(date -d "$start" '+%Y-%m-%dT%H:%M:%S') && tail -n 5000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk -v s="$since" '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>=s && /protocol_version|Failed to handshake|Handshake did not complete|ERROR|Started Server/ {print t,substr($0,1,230)}' | tail -n 15
+p=$(systemctl show druid-broker.service -p MainPID --value); ss -Hlntp | grep -F "pid=$p,"; tail -n 12000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>="2026-12-31T17:22:40" && /STARTED|Started|Starting|BindException|Unable to start|Failed to start|initialization|metadata refresh|protocol_version|FATAL|ERROR/ {print t,substr($0,1,220)}' | tail -n 20
 ```
 
-## 3. Verify before restoring traffic
+## 3. If BROKER_LISTENING appears
 
-After the listener returns, run each separately through the normal Druid Console.
+Run each query separately in the normal Druid Console.
 
 ```sql
 SELECT 1
@@ -38,6 +30,6 @@ SELECT 1
 SELECT * FROM "PRODUCT_WISE" LIMIT 10
 ```
 
-Verify a known dashboard total and an Analytics drill-down. If checks fail or new protocol alerts appear, keep traffic paused and involve the incident owner. Otherwise resume under monitoring. This restores the prior configuration only. The original intermittent timeout remains open.
+Check a known Dashboard total and Analytics drill-down through the normal route. If any check fails, keep traffic paused and notify the incident owner. If all pass, coordinate monitored resumption. The intermittent TLS timeout is still open.
 
-Return the markers, PID, listener, sanitized fresh errors and query outcomes in sms. Keep the backup private.
+Return the listener result and either step 2 output or step 3 outcomes in sms. Omit sensitive data and SQL rows.
