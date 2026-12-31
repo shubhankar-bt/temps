@@ -1,26 +1,22 @@
-# Broker 1 | Verify readiness after rollback
+# Broker 1 | Check why readiness is unconfirmed
 
-**Do not restart again.** The original file was restored and the Broker restarted at 17:22:40 IST. The first port check returned only a header. Keep traffic paused pending validation.
+On **fcproddruidbroker1 (.86)** run these two read-only boxes as root. Keep traffic paused pending verification. **Do not restart again.** Notify the Druid on-call owner now if production queries are unavailable.
 
-## 1. On fcproddruidbroker1 (.86), run this one box
-
-It checks the current Broker PID and waits up to one minute for that process to listen on TLS port 8283. Run as root in Bash.
+## 1. Check port 8283 without filtering by PID
 
 ```bash
-date -Is; systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; p=$(systemctl show druid-broker.service -p MainPID --value); for i in {1..12}; do if ss -Hlntp 'sport = :8283' | grep -F "pid=$p,"; then echo BROKER_LISTENING; break; fi; sleep 5; done; date -Is
+date -Is; p=$(systemctl show druid-broker.service -p MainPID --value); echo "Main PID $p"; ps -p "$p" -o pid,ppid,comm,etime; ss -lntp 'sport = :8283'; ss -Hlntp | grep -F "pid=$p,"
 ```
 
-## 2. If BROKER_LISTENING is missing
+A header without LISTEN means no listener was visible in this host network namespace. If a different process owns 8283, keep its PID and name. Do not stop it. The previous filter could hide that row.
 
-Run this on the same host. Keep traffic paused and escalate to the Druid on-call owner with the output. Skip step 3. The timeout to .100 is an outbound failure and does not by itself explain an absent inbound listener.
+## 2. Check startup messages since the rollback
 
 ```bash
-p=$(systemctl show druid-broker.service -p MainPID --value); ss -Hlntp | grep -F "pid=$p,"; tail -n 12000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>="2026-12-31T17:22:40" && /STARTED|Started|Starting|BindException|Unable to start|Failed to start|initialization|metadata refresh|protocol_version|FATAL|ERROR/ {print t,substr($0,1,220)}' | tail -n 20
+awk '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>="2026-12-31T17:22:40" && !/LoggingRequestLogger/ && /Started|Starting|STARTED|ServerConnector|BindException|Address already in use|[Ii]nitializ|[Mm]etadata[Cc]ache|[Ll]ifecycle|protocol_version|FATAL|ERROR/ {print t,substr($0,1,230)}' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 25
 ```
 
-## 3. If BROKER_LISTENING appears
-
-Run each query separately in the normal Druid Console.
+Return both outputs in sms after redacting secrets and business data. If there is no listener, stop here and escalate with the logs. If the Broker is listening, run these separately in the Console and report success or the error only.
 
 ```sql
 SELECT 1
@@ -30,6 +26,4 @@ SELECT 1
 SELECT * FROM "PRODUCT_WISE" LIMIT 10
 ```
 
-Check a known Dashboard total and Analytics drill-down through the normal route. If any check fails, keep traffic paused and notify the incident owner. If all pass, coordinate monitored resumption. The intermittent TLS timeout is still open.
-
-Return the listener result and either step 2 output or step 3 outcomes in sms. Omit sensitive data and SQL rows.
+Verify a known dashboard total and drill-down before resuming traffic. No further configuration edits.
