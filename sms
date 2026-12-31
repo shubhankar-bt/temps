@@ -1,34 +1,21 @@
 
 [root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]# (set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; systemctl is-active druid-broker.service; p=$(systemctl show druid-broker.service -p MainPID --value); tr '\0' '\n' < "/proc/$p/cmdline" | grep -F '/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker' >/dev/null; if tr '\0' '\n' < "/proc/$p/cmdline" | grep -q '^-Ddruid\.client\.https\.protocol='; then exit 1; fi; grep -Ex 'druid\.client\.https\.protocol=TLSv1\.3[[:space:]]*' /media/production-setup/apache-druid-34.0.0/conf/druid/cluster/_common/common.runtime.properties; test "$(grep -Ec '^[[:space:]]*druid\.client\.https\.protocol([[:space:]:=]|$)' "$f")" = 0; umask 077; mkdir "$b"; cp -a "$f" "$b/original"; cmp "$f" "$b/original"; echo BACKUP_OK)
-active
-druid.client.https.protocol=TLSv1.3
-BACKUP_OK
-[root@fcproddruidbroker1 broker]# (set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; cmp "$f" "$b/original"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; cp -a "$f" "$t"; printf '\ndruid.client.https.protocol=TLSv1.2\n' >> "$t"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$t"; mv -fT "$t" "$f"; echo OVERRIDE_OK)
-cp: overwrite '/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties.wvBiWk'? yes
-OVERRIDE_OK
 [root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]#
-[root@fcproddruidbroker1 broker]# (set -eu; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; systemctl restart druid-broker.service; echo RESTART_RETURNED)
-RESTART_RETURNED
-[root@fcproddruidbroker1 broker]# systemctl show druid-broker.service -p ActiveState -p SubState -p MainPID -p NRestarts -p ExecMainStartTimestamp; ss -lnt 'sport = :8283'; tail -n 250 /media/production-setup/apache-druid-34.0.0/log/broker.log | grep -Ei 'ERROR|Failed to handshake|Handshake did not complete|protocol_version|PKIX|no appropriate protocol|Faulty channel' | cut -c 1-220 | tail -n 10
-MainPID=2211477
-NRestarts=0
-ExecMainStartTimestamp=Thu 2026-12-31 17:20:34 IST
+[root@fcproddruidbroker1 broker]# (set -euo pipefail; test "$(hostname -s)" = fcproddruidbroker1; test "$(id -u)" = 0; f=/media/production-setup/apache-druid-34.0.0/conf/druid/cluster/query/broker/runtime.properties; b=/root/fincore-broker-before-tls12; test -f "$f"; test ! -L "$f"; test -s "$b/original"; if cmp -s "$b/original" "$f"; then echo ALREADY_RESTORED; exit 0; fi; { cat "$b/original"; printf '\ndruid.client.https.protocol=TLSv1.2\n'; } | cmp - "$f"; t=$(mktemp "$f.XXXXXX"); trap 'rm -f -- "$t"' EXIT; command cp -a "$b/original" "$t"; cmp "$t" "$b/original"; command mv -fT "$t" "$f"; echo RESTORED; date -Is; systemctl restart druid-broker.service && echo ROLLBACK_RESTARTED)
+RESTORED
+2026-12-31T17:22:40+05:30
+ROLLBACK_RESTARTED
+[root@fcproddruidbroker1 broker]# systemctl show druid-broker.service -p MainPID -p ActiveState -p SubState -p ExecMainStartTimestamp; ss -lntp 'sport = :8283'
+MainPID=2211759
+ExecMainStartTimestamp=Thu 2026-12-31 17:22:40 IST
 ActiveState=active
 SubState=running
-State                          Recv-Q                           Send-Q                                                     Local Address:Port                                                     Peer Address:Port
-Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
-org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.81:8283]
-Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
-org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.82:8283]
-Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
-org.jboss.netty.channel.ChannelException: Faulty channel in resource pool
-Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.81:8283]
-Caused by: javax.net.ssl.SSLHandshakeException: (protocol_version) Received fatal alert: protocol_version
+State                      Recv-Q                      Send-Q                                             Local Address:Port                                             Peer Address:Port                      Process
+[root@fcproddruidbroker1 broker]# start=$(systemctl show druid-broker.service -p ExecMainStartTimestamp --value); since=$(date -d "$start" '+%Y-%m-%dT%H:%M:%S') && tail -n 5000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk -v s="$since" '/^[0-9][0-9][0-9][0-9]-/ {t=substr($0,1,19)} t>=s && /protocol_version|Failed to handshake|Handshake did not complete|ERROR|Started Server/ {print t,substr($0,1,230)}' | tail -n 15
+2026-12-31T17:23:05 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.100:8284]
+2026-12-31T17:23:05 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
+2026-12-31T17:23:05 Caused by: org.jboss.netty.channel.ChannelException: Failed to handshake with host[https://10.190.224.100:8284]
+2026-12-31T17:23:05 Caused by: javax.net.ssl.SSLException: Handshake did not complete within 10000ms
 [root@fcproddruidbroker1 broker]#
 [root@fcproddruidbroker1 broker]#
 [root@fcproddruidbroker1 broker]#
