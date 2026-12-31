@@ -1,20 +1,35 @@
-# Broker 1 only | Retrieve the three failure causes
+# Next check | Historical 10 only
 
-Stay on **fcproddruidbroker1**. No new query, socket monitoring or restart required. The last upload contains the warnings but omits the causes beneath them.
+SSH to **10.190.224.101**. Use one Bash window. No Broker commands, Console queries, restarts or TLS changes.
 
-### 1. Paste this single line in Bash
-
-```bash
-awk '/^[0-9][0-9][0-9][0-9]-/ {keep=($0 ~ /QueryLifecycle/ && $0 ~ /2ec5a1b9-3a8a-4098-84dd-00d3a3f3352c|4d7e4593-fcf7-494f-beb6-8e111624d7a1|ef3598c4-46f0-4a48-b214-a16df6942714/); if(keep){n++;print substr($0,1,400)}} keep && /Caused by:/ {print substr($0,1,300)} END {print "Matched query warnings:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
-```
-
-### 2. Check the last line
-
-- **3 matches with causes** — put just the warnings and all matching **Caused by** lines in sms. Stop here.
-- **Missing matches or no causes** — also run the box below. It checks the same time window in the current and dated logs. Lines are marked by file and line number. Nearby errors may belong to other requests.
+## 1. Confirm the server and clock
 
 ```bash
-awk 'FNR==1 {keep=0} /^[0-9][0-9][0-9][0-9]-/ {keep=($0 ~ /^2026-12-31T16:3[67]:/)} keep && /Caused by:|QueryLifecycle.*Faulty channel/ {print FILENAME,FNR,substr($0,1,400)}' /media/production-setup/apache-druid-34.0.0/log/broker{,.20261231}.log | tail -n 45
+hostname -s && date -Is && systemctl show druid-historical.service -p ActiveState -p ExecMainStartTimestamp -p WorkingDirectory
 ```
 
-If the dated file is absent, report that along with any output. Redact secrets and business data. The key detail is the deepest cause under each warning at 16:36:39, 16:37:07 and 16:37:28 IST.
+Expect **fcproddruidhist10**. If the hostname differs, stop and switch hosts. The failed query ended on 31 December 2026 at **16:37:28 IST / 11:07:28 UTC**. Check the preceding seconds as well.
+
+## 2. Look for server-side errors during the same minute
+
+Run both boxes. The first checks systemd. The second checks existing plain or compressed Druid files using both UTC and IST timestamps. It skips missing archives.
+
+```bash
+journalctl -u druid-historical.service --utc --since '2026-12-31 11:06:50 UTC' --until '2026-12-31 11:07:59 UTC' --no-pager -o short-iso | grep -Ei 'WARN|ERROR|handshake|SSL|timeout|reset|rejected|pause|outofmemory|ef3598c4' | cut -c 1-260 | tail -n 25
+```
+
+```bash
+for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -Ei '2026-12-31[T ](16:36:5[0-9]|16:37:[0-5][0-9]|11:06:5[0-9]|11:07:[0-5][0-9])' "$f" | grep -Ei 'WARN|ERROR|handshake|SSL|timeout|reset|rejected|pause|outofmemory|ef3598c4' | cut -c 1-260 | tail -n 25; done
+```
+
+If no filenames appear, run this to locate the logs.
+
+```bash
+find /media/production-setup /var/log/druid -maxdepth 5 -type f \( -iname '*historical*log*' -o -name 'historical.out' -o -name '*gc.log*' \) -print 2>/dev/null | head -n 25
+```
+
+## 3. Check for a matching resource stall
+
+In your monitoring dashboard select **fcproddruidhist10**, 31 Dec, **16:36:50–16:37:59 IST**. Look for GC pauses, CPU saturation, busy Jetty threads versus maximum, and network drops around **16:37:18–28**. If graphs are unavailable, say so.
+
+**Stop here.** Put the hostname, matching errors and any spike times in sms. Redact tokens, credentials and query contents. If no events match, include the filenames and say “no matching lines”. A handshake can stall before a query reaches the server request log, so silence alone does not clear the host.
