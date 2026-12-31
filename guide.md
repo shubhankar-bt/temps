@@ -1,25 +1,33 @@
-# Live query failure | Broker 1 only
+# Next step | Compare Broker 1 and Historical 7
 
-**Open the Console first.** On fcproddruidbroker1 (.86), run the next box once in an authorized diagnostic session. No service changes. Leave it running for 60 seconds. If tcpdump is missing or capture is restricted, stop and report the message. Do not install anything.
+Use two hosts only. No more packet capture or query replay. Leave the sole Broker running.
 
-```bash
-TZ=UTC timeout 60s tcpdump -i any -p -nn -tttt -S -l -s 128 'tcp and host 10.190.224.86 and port 8284 and (host 10.190.224.97 or host 10.190.224.98 or host 10.190.224.99 or host 10.190.224.100 or host 10.190.224.101)' | awk '/Flags \[/ {for(i=3;i<=NF;i++) if($i==">"){a=$(i-1); b=$(i+1); sub(/:$/,"",b); k=(a ~ /[.]8284$/ ? b : a); if($(i+3)=="[S],") seen[k]=1; if(seen[k] && ++n[k]<=18){printf "%s %s %s > %s %s",$1,$2,a,b,$(i+3); for(j=i+4;j<NF;j++) if($j=="seq" || $j=="ack" || $j=="length") printf " %s %s",$j,$(j+1); print ""; fflush()} break}}'
-```
+## 1. Run these three boxes in order once on each host
 
-**Immediately after “listening on” appears**, run this in Druid Console. If it succeeds, repeat once after 10 seconds. Record the error host or success. Do not share result rows.
-
-```sql
-SELECT * FROM "PRODUCT_WISE" LIMIT 10
-```
-
-**When the terminal returns**, paste this line on Broker 1.
+First **fcproddruidbroker1 (.86)**, then **fcproddruidhist7 (.98)**. It reads the service JVM version, selected TLS overrides and active configuration files. No passwords or keys are requested.
 
 ```bash
-grep -E 'QueryLifecycle.*Faulty channel in resource pool' /media/production-setup/apache-druid-34.0.0/log/broker.log | tail -n 3 | cut -c 1-400
+host=$(hostname -s); echo "$host"; case "$host" in fcproddruidbroker1) unit=druid-broker.service ;; fcproddruidhist7) unit=druid-historical.service ;; *) unit= ;; esac; pid=""; if [ -n "$unit" ]; then pid=$(systemctl show "$unit" -p MainPID --value); fi; echo "PID=$pid"
 ```
 
-**Stop here.** In sms include the console outcome, timing lines for the failed peer only, capture counters and the three warnings. If empty, report that. The command prints up to 18 TCP summaries per newly observed Broker port, without payloads or a capture file. Times are UTC. Broker log timestamps previously used IST (UTC + 5:30).
+Stop if the PID is blank or zero. Otherwise stay in this shell.
 
-We need to see whether TCP connects, whether the Broker sends bytes and whether the Historical replies before the 10-second deadline. A TCP acknowledgement alone cannot establish TLS success. No new connection in the sample is inconclusive.
+```bash
+j=$(readlink -f "/proc/$pid/exe"); echo "$j"; grep '^JAVA_VERSION=' "$(dirname "$(dirname "$j")")/release"; tr '\0' '\n' < "/proc/$pid/cmdline" | grep -E '^-D(jdk.tls.(client|server).protocols|druid.client.https.protocol|druid.server.https.(includeProtocols|excludeProtocols|requireClientCertificate))='
+```
 
-Keep the GLIF storage investigation separate. Preserve /tmp and all segment caches. Leave the sole Broker running.
+Read only the relevant settings.
+
+```bash
+tr '\0:' '\n' < "/proc/$pid/cmdline" | grep -E '/(_common|broker|historical)/?$' | while IFS= read -r dir; do for f in "$dir"/{common.runtime,runtime}.properties; do if [ -r "$f" ]; then echo "$f"; grep -E '^[[:space:]]*druid\.(client\.https\.protocol|server\.https\.(includeProtocols|excludeProtocols|requireClientCertificate|requestClientCertificate)|broker\.http\.numMaxThreads|server\.http\.numThreads)[[:space:]]*=' "$f"; fi; done; done
+```
+
+## 2. Stay on Historical 7 (.98)
+
+Look for server-side errors during the second stall, 31 December 2026 at 16:52:35–45 IST. The command checks both IST and UTC log formats.
+
+```bash
+for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -E '2026-12-31[T ](16:52|11:22):[345][0-9]' "$f" | grep -Ei 'SSL|handshake|TLS|Jetty|RejectedExecution|OutOfMemory|pause|reset by peer|broken pipe|42578' | cut -c 1-280 | head -n 20; done
+```
+
+**Stop here.** Put the two labeled outputs and matching log lines in sms. If only filenames appear, say “no matching errors”. Redact sensitive details. No log entry does not rule out a stalled handshake. Keep protocol, certificates and timeouts unchanged until we have evidence for a controlled test.
