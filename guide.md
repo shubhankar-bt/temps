@@ -1,35 +1,25 @@
-# Next check | Historical 10 only
+# Historical 10 | Recover the missing error details
 
-SSH to **10.190.224.101**. Use one Bash window. No Broker commands, Console queries, restarts or TLS changes.
+Stay on **fcproddruidhist10 (10.190.224.101)**. Run the two boxes in Bash. No SQL, restart or cache cleanup.
 
-## 1. Confirm the server and clock
+## 1. Check the exact Broker timeout window
 
-```bash
-hostname -s && date -Is && systemctl show druid-historical.service -p ActiveState -p ExecMainStartTimestamp -p WorkingDirectory
-```
-
-Expect **fcproddruidhist10**. If the hostname differs, stop and switch hosts. The failed query ended on 31 December 2026 at **16:37:28 IST / 11:07:28 UTC**. Check the preceding seconds as well.
-
-## 2. Look for server-side errors during the same minute
-
-Run both boxes. The first checks systemd. The second checks existing plain or compressed Druid files using both UTC and IST timestamps. It skips missing archives.
+This reads 16:37:10–16:37:30 IST on 31 December. It includes the seconds before the Broker failed at 16:37:28. It skips the later 16:37:41 burst. If there are more than 20 matches, the count tells us.
 
 ```bash
-journalctl -u druid-historical.service --utc --since '2026-12-31 11:06:50 UTC' --until '2026-12-31 11:07:59 UTC' --no-pager -o short-iso | grep -Ei 'WARN|ERROR|handshake|SSL|timeout|reset|rejected|pause|outofmemory|ef3598c4' | cut -c 1-260 | tail -n 25
+awk '/^[0-9][0-9][0-9][0-9]-/ {w=($0 ~ /^2026-12-31T16:37:(1[0-9]|2[0-9]|30)/)} w && /WARN|ERROR|Caused by:|ef3598c4|[Hh]andshake|[Pp]ause/ {n++; if(n<=20) print FNR,$0} END {print "Window matches:",n+0}' /media/production-setup/apache-druid-34.0.0/log/historical.log
 ```
+
+Zero matches means no matching log evidence in that window. A TLS failure may happen before a SQL request reaches the Historical.
+
+## 2. Extract the later segment failure without cutting the message
+
+This shows the first two complete load errors and nested causes from 16:37:41. Include the last **Caused by** line if present.
 
 ```bash
-for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -Ei '2026-12-31[T ](16:36:5[0-9]|16:37:[0-5][0-9]|11:06:5[0-9]|11:07:[0-5][0-9])' "$f" | grep -Ei 'WARN|ERROR|handshake|SSL|timeout|reset|rejected|pause|outofmemory|ef3598c4' | cut -c 1-260 | tail -n 25; done
+awk '/^[0-9][0-9][0-9][0-9]-/ {w=($0 ~ /^2026-12-31T16:37:41/); if(w && /Failed to load segment/) {n++; if(n<=2) print FNR,$0}} w && /Caused by:|FileNotFoundException|AccessControlException|Permission denied|No space left|UnknownHostException|SocketTimeoutException/ && !/Failed to load segment/ {if(++c<=12) print FNR,$0} END {print "Load errors:",n+0}' /media/production-setup/apache-druid-34.0.0/log/historical.log
 ```
 
-If no filenames appear, run this to locate the logs.
+If both counts are zero or the file has rotated, use the same commands with historical.20261231.log in place of historical.log only if that archive exists.
 
-```bash
-find /media/production-setup /var/log/druid -maxdepth 5 -type f \( -iname '*historical*log*' -o -name 'historical.out' -o -name '*gc.log*' \) -print 2>/dev/null | head -n 25
-```
-
-## 3. Check for a matching resource stall
-
-In your monitoring dashboard select **fcproddruidhist10**, 31 Dec, **16:36:50–16:37:59 IST**. Look for GC pauses, CPU saturation, busy Jetty threads versus maximum, and network drops around **16:37:18–28**. If graphs are unavailable, say so.
-
-**Stop here.** Put the hostname, matching errors and any spike times in sms. Redact tokens, credentials and query contents. If no events match, include the filenames and say “no matching lines”. A handshake can stall before a query reaches the server request log, so silence alone does not clear the host.
+**Stop here.** Put both results in sms. Keep exception types and error text. Remove credentials, tokens, signed URLs and business data. If monitoring history is available, include any JVM pauses or CPU spikes on .101 at 16:37:18–28 IST. Leave storage and TLS settings unchanged.
