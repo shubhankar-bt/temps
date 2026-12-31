@@ -1,24 +1,15 @@
-# Next step | Verify the real application route
+# Drill-down outage | Broker 2 only
 
-Broker 2 served the marked scan in 59 ms. Both Brokers are registered. Keep both running and leave TLS and routing unchanged during this check.
+Keep affected reports paused. Both Brokers failed during the test. Do not move all traffic to .87, restart either Broker or change TLS. Notify the Druid and network incident owners now.
 
-## 1. Use a controlled Dashboard and Analytics session
+## Run once on fcproddruidbroker2 (.87)
 
-Through the normal application route, choose a known populated report date and authorized filters with independently verified totals. Record the start time in IST. Run one Dashboard load and one Analytics drill-down. Compare totals and expected codes. Repeat after one minute. If a request fails, record its time and stop. Avoid clearing caches. Note any cache hits.
-
-## 2. Run this same read-only command on both .86 and .87
-
-Run promptly after the checks. It shows the latest PRODUCT_WISE request times, outcomes and durations without printing SQL or financial rows. Ignore events before your start time, including the original 18:02:06 test. Match request IDs when available. Timestamps alone may be ambiguous under load.
+This reads existing logs for the three failed SQL IDs at 18:04:47, 18:04:58 and 18:05:18 IST. No frontend retry is necessary.
 
 ```bash
-hostname -s; date -Is; tail -n 30000 /media/production-setup/apache-druid-34.0.0/log/broker.log | awk '/LoggingRequestLogger/ && /PRODUCT_WISE/ && !/broker2_check_1759/ {t=$1; out=""; while(match($0,/"(success|sqlQuery\/time|query\/time|sqlQueryId|queryId)"[[:space:]]*:[[:space:]]*(true|false|[0-9]+|"[a-zA-Z0-9_-]+")|Faulty channel|Object .*not found/)){v=substr($0,RSTART,RLENGTH); if(v ~ /^Object /) v="object missing"; out=out " " v; $0=substr($0,RSTART+RLENGTH)} print t,out}' | tail -n 10
+awk '/^[0-9][0-9][0-9][0-9]-/ {t=$1; id=""; if(match($0,/43d95a80-fb78-4cae-a8b9-ec7ddc790957|faad4378-e415-4b19-89f6-3b9f7a49e9b0|ae6549bb-d01e-4288-97ae-619a64361af0/)) id=substr($0,RSTART,RLENGTH)} id!="" && !/LoggingRequestLogger/ {s=$0; while(match(s,/10[.]190[.]224[.][0-9]+:8284|Handshake did not complete within [0-9]+ms|Failed to handshake|protocol_version|PKIX|Connection refused|Connection reset|ConnectTimeoutException|ReadTimeoutException/)){k=id " " substr(s,RSTART,RLENGTH); if(!seen[k]++){print t,k; n++} s=substr(s,RSTART+RLENGTH)}} END{print "Unique matches:",n+0}' /media/production-setup/apache-druid-34.0.0/log/broker.log
 ```
 
-## 3. Report the outcome
+Return the short output in sms. The count is distinct ID and evidence pairs, not failed requests. A listed address alone does not prove that peer failed. If there are no matches, preserve the original logs for the incident team.
 
-Return both host outputs, test times, response durations and whether totals matched in sms. No financial values, payloads or credentials.
-
-- If .86 fails while equivalent .87 requests consistently succeed, ask the routing owner to assess .87 capacity and a reversible drain of .86. Do not stop either process.
-- If both fail, keep affected reports paused and preserve the failing query IDs.
-- If no matching request appears, the test may have used a cache or another route. Do not infer Broker health.
-- Resume only validated reports under monitoring with the incident owner. One successful scan does not validate every datasource.
+**Incident handoff:** Compare Broker 2 outbound and Historical inbound TLS events for 31 Dec 2026, 12:34:25–12:35:21 UTC. Check whether the server received the handshake and whether the response reached the Broker. Correlate the Analytics request IDs or timestamps before assigning attempts to a particular click. Broker 1 also returned four object lookup errors. A passing LIMIT query cannot establish drill-down recovery. Require correct totals for the same authorized drill-down through the application before reopening.
