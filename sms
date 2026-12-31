@@ -25,3 +25,54 @@
 2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.lambda$body$1(DefaultRestClient.java:847) 
 
 2026-12-31 12:01:48.235 POD: dashboard-deployment-59d5dc656f-8x7vz | 	at org.springframework.web.client.DefaultRestClient$DefaultRequestBodyUriSpec.exchangeInternal(DefaultRestClient.java:617) 
+
+# Dashboard YSA | Druid HTTP 500 | 31 Dec 2026 12:01:48 IST (06:31:48 UTC)
+# Run only the commands below, one section at a time in Bash on the Druid hosts.
+# The response names Historical 7. Check both ends before attributing the fault.
+# The earlier HTTP 200 came from a different request.
+
+# 1. On Historical 7 and each Broker, check the incident window in systemd.
+# Match the actual service name shown on each host.
+hostname
+date -Is
+systemctl list-units --all --type=service | grep -Ei 'druid|historical|broker'
+read -r -p 'Enter the exact Druid service unit on this host: ' unit
+pattern='Faulty channel|ChannelException|ClosedChannel|Connection reset|Broken pipe|Timeout|OutOfMemory|GC pause|Pause Full|Killed process|Starting|Stopping|PRODUCT_WISE|10\.190\.224\.98:8284'
+if [ -n "$unit" ]; then
+  systemctl show "$unit" -p ActiveState -p MainPID -p NRestarts -p ExecMainStartTimestamp
+  journalctl --utc -u "$unit" --since '2026-12-31 06:29:00 UTC' --until '2026-12-31 06:34:00 UTC' --no-pager | grep -Ei -C 4 "$pattern"
+fi
+journalctl --utc -k --since '2026-12-31 06:29:00 UTC' --until '2026-12-31 06:34:00 UTC' --no-pager | grep -Ei 'oom|killed process|out of memory|link down|reset'
+
+# 2. For file-based logs, run in the Druid log directory on each host.
+# Select the incident day's actual log, including a rotated .gz file if needed.
+ls -lh | grep -Ei 'historical|broker|gc|request'
+read -r -p 'Enter log file path: ' logfile
+if [ -f "$logfile" ]; then
+  zgrep -Ei -C 5 '2026-12-31[T ](06:3[0-3]|12:0[0-3]):' "$logfile" | grep -Ei -C 4 "$pattern"
+fi
+# For other timestamp formats, search the selected incident-day log directly.
+if [ -f "$logfile" ]; then
+  zgrep -Ei -C 5 'Faulty channel|ChannelException|ClosedChannel|Connection reset|OutOfMemory|Timeout' "$logfile" | tail -n 150
+fi
+
+# 3. Current resource snapshot on Historical 7 and Brokers.
+# Compare historical CPU, heap, GC, disk and network graphs at the incident time.
+uptime
+free -h
+vmstat 1 5
+df -h
+ps -C java -o pid,etime,pcpu,pmem,rss,nlwp
+if command -v iostat >/dev/null; then iostat -xz 1 3; fi
+
+# 4. On Historical 7, check listener and TCP states.
+ss -lnt 'sport = :8284'
+ss -Hant 'sport = :8284' | awk '{print $1}' | sort | uniq -c
+
+# 5. From each Broker, check the affected Historical connection only.
+ss -Hant 'dst 10.190.224.98 and dport = :8284' | awk '{print $1}' | sort | uniq -c
+nc -vz -w 5 10.190.224.98 8284
+# A successful TCP connection now cannot establish past pool health.
+# Compare Broker and Historical timestamps, query IDs, resets and GC pauses.
+# Check retained dashboard logs for the same request's completion or fallback.
+# Redact tokens, credentials and business payloads before sharing excerpts.
