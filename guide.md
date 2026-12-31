@@ -1,23 +1,27 @@
-# Next step | Check the receiving side of Broker 2 timeouts
+# FinCore production incident | Druid and network on-call handoff
 
-All three SQL IDs show a 10-second TLS handshake timeout. Do not repeat SQL, change TLS or restart services. Keep affected reports paused. Do not shift all traffic to Broker 2.
+**Impact:** Drill-down data appears intermittently. A failed lookup can be mistaken for an empty result. Treat affected results as unavailable until reconciled. No further operator test loop is requested.
 
-## 1. Run this same box on Historical 9 (.100), then Historical 6 (.97)
+## Contain now
 
-These are candidate peers based on matching timestamps. The previous summary listed each address only once per query, so it cannot conclusively identify the failed peer. The command checks the host before reading logs.
+- Incident owner: pause affected reports or display “Data temporarily unavailable”. Do not present failures as zero balances. Use a reconciled, timestamped reporting source only if already approved.
+- Leave both Brokers running. Neither is a verified failover target. Do not repeat the TLS override, increase timeouts, clear caches or restart nodes as a trial.
+- Broker 1 (.86) has a temporary druid.sql.planner.awaitInitializationOnStart=false setting. It can listen before SQL schemas are ready. The earlier client TLS 1.2 trial caused protocol_version alerts and was rolled back. Preserve current state until a validated recovery path exists.
 
-```bash
-case "$(hostname -s)" in fcproddruidhist9|fcproddruidhist6) hostname -s; for f in /media/production-setup/apache-druid-34.0.0/log/historical{.log,.out,.20261231.log,.20261231.log.gz}; do [ -f "$f" ] || continue; echo "$f"; zgrep -E '^2026-12-31T(18:04:[2345]|18:05:[012]|12:34:[2345]|12:35:[012])' "$f" | grep -Ei 'SSLHandshake|handshake|protocol_version|connection reset|broken pipe|RejectedExecution|OutOfMemory|Pause Full|jetty/threadPool/(queueSize|isLowOnThreads|idle)|43d95a80|faad4378|ae6549bb' | grep -v 'LoggingRequestLogger' | cut -c 1-300 | tail -n 30; done ;; *) echo "STOP: $(hostname -s) is not Historical 9 or 6" ;; esac
-```
+## One coordinated investigation by service owners
 
-## 2. Correlate with the network team in parallel
+**31 December 2026, 12:34:20–12:35:30 UTC (18:04:20–18:05:30 IST).** Correlate existing Broker 2 (.87) and Historical (.97–.101, TCP 8284) telemetry. All addresses share 10.190.224. The three SQL requests below each logged a 10,000 ms handshake timeout. Peer lists in the extract are deduplicated and cannot assign each failure to a single server.
 
-Ask for existing connection records from Broker 2 (10.190.224.87) to the Historical tier (.97–.101) on TCP 8284, 31 Dec 2026, **12:34:20–12:35:30 UTC**. Compare both ends for retransmissions, resets and any available TLS handshake timing. Confirm which peer received data and whether its response reached the Broker. No packet payloads needed.
+| SQL query ID | Elapsed |
+|---|---:|
+| 43d95a80-fb78-4cae-a8b9-ec7ddc790957 | 20,464 ms |
+| faad4378-e415-4b19-89f6-3b9f7a49e9b0 | 10,150 ms |
+| ae6549bb-d01e-4288-97ae-619a64361af0 | 10,067 ms |
 
-| Broker failure time IST | Query ID prefix | Candidate peer |
-|---|---|---|
-| 18:04:47 | 43d95a80 | .100 |
-| 18:04:58 | faad4378 | .100 |
-| 18:05:18 | ae6549bb | .97 |
+Network and Druid owners should jointly identify the first missing handshake exchange using matching connection tuples and timestamps. If historical telemetry is insufficient, collect synchronized endpoint evidence during normal failing traffic under production controls. Distinguish loss in transit from a stalled TLS endpoint before changing settings. Validate any correction on an isolated path with rollback available.
 
-Return the hostname and sanitized results for each node in sms. If only filenames appear, say so. An empty server log cannot rule out a handshake failure. No further Broker log filtering is needed.
+Broker 1 also returned object lookup failures in 1–2 ms. PRODUCT_WISE had 264/264 available segments in the earlier snapshot. A known native query (8d047c28-8300-4a06-8aab-95c2d63cd500) timed out to .97. The missing GLIF local storage path is a separate recovery concern. Preserve surviving segment copies.
+
+## Restore only after validation
+
+Require successful schema refresh on each serving Broker, repeated uncached reads over fresh connections and after idle periods, and matching Dashboard totals and drill-down results through normal routing against a trusted financial reference. Check for new errors during representative load. One successful query is insufficient. Remove the temporary startup override only after metadata refresh is reliable and another validated Broker can cover the restart.
